@@ -306,6 +306,10 @@ class Workbench:
             if TASKS[k].get("group_id") == "limited-events" and k != "RUN_WISH_POOL_REWARD":
                 if k not in allowed or windows.get(k,{}).get("state") != "open":
                     continue
+            if k == "RUN_REBIRTH_TRIAL":
+                options = state["task_options"].get(k) or {}
+                if options.get("mode","run_claim") != "claim_only" and not options.get("target_layer"):
+                    continue
             plan.append(k)
         for k, task in TASKS.items():
             window = windows.get(k, {})
@@ -321,6 +325,10 @@ class Workbench:
                                str(window.get("challenge_end",window.get("end","")))))
             periods[k] = period
             if k=="RUN_ANCIENT_FORMULA" and options.get("mode","claim")!="claim":
+                continue
+            # No default floor: an unconfigured trial is not runnable and must
+            # not auto-select itself or block saving unrelated daily settings.
+            if k=="RUN_REBIRTH_TRIAL" and options.get("mode","run_claim")!="claim_only" and not options.get("target_layer"):
                 continue
             if k not in plan and skipped.get(k) != period:
                 plan.append(k)
@@ -2248,6 +2256,9 @@ class Workbench:
                 for key, values in options.items():
                     # Validate all imported selections even when not currently
                     # checked. This does not launch or schedule a game task.
+                    if key=="RUN_REBIRTH_TRIAL" and key not in payload["plan"] and values.get("mode")!="claim_only" and not values.get("target_layer"):
+                        # The normalized unselected draft is valid storage, not execution.
+                        continue
                     self.engine.validate([key],{key:execution_options(key,values)})
                 if payload["plan"]:
                     self.engine.validate(payload["plan"],{
@@ -2298,6 +2309,8 @@ class Workbench:
                         normalized[key] = normalize_options(key, values)
                         if normalized[key] != values:
                             raise ValueError("选项已变更，请刷新后重选。")
+                        if key=="RUN_REBIRTH_TRIAL" and key not in plan and normalized[key].get("mode")!="claim_only" and not normalized[key].get("target_layer"):
+                            continue
                         self.engine.validate([key], {key: execution_options(key,normalized[key])})
                     if plan:
                         merged = {**state["task_options"], **normalized}

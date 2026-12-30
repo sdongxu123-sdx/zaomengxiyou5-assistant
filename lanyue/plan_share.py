@@ -87,6 +87,8 @@ def export_plan(plan, options, allowed):
             local_only=local_only or original.get(field,default)!=default
         portable=_portable_options(key,original,strict=False)
         defaults=_portable_options(key,default_options(key),strict=False)
+        if key=="RUN_REBIRTH_TRIAL" and key in selected and portable.get("mode")!="claim_only" and not portable.get("target_layer"):
+            local_only=True
         if local_only:
             # Never run a changed target/strategy just because a local-only
             # field was excluded; require the importer to explicitly select it.

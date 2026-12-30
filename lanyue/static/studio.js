@@ -575,8 +575,15 @@
         const boot=runtime.boot, plan=[...desk.plan], changes=JSON.stringify(desk.edits);
         const next=await apiJson('/api/plan',{method:'PUT',body:{plan,changes:JSON.parse(changes),revision:boot.daily_revision,event_periods:boot.event_periods||{},preserve_saved_plan:true}});
         const sameKeys=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
+        const projected=dailyPlan(next).filter(findTask),trial='RUN_REBIRTH_TRIAL',trialEdit=JSON.parse(changes)[trial];
+        // A previously unconfigured trial may become eligible for auto-selection
+        // when its draft is saved. Accept only that exact projection change.
+        const trialActivated=!!(trialEdit&&(trialEdit.mode==='claim_only'||trialEdit.target_layer)&&
+          !plan.includes(trial)&&projected.includes(trial)&&
+          sameKeys(projected.filter(k=>k!==trial),plan)&&
+          boot.event_periods?.[trial]&&boot.event_periods[trial]===next.event_periods?.[trial]);
         if(boot!==runtime.boot||scopeId(next)!==scopeId(boot)||!next.daily_revision||
-          next.plan_tabs?.active!==boot.plan_tabs?.active||!sameKeys(dailyPlan(next).filter(findTask),plan)){
+          next.plan_tabs?.active!==boot.plan_tabs?.active||(!sameKeys(projected,plan)&&!trialActivated)){
           desk.uncertain=true;throw Error('方案状态已变化，请刷新核对');
         }
         // Edits made during the request (including reverting to the old value) must survive.
@@ -593,6 +600,7 @@
         desk.edits={};
         for(const [key,v] of pending)putEdit(findTask(key),v);
         desk.warning='';
+        if(trialActivated)renderApp(true);
       }
       return true;
     }catch(e){
@@ -3662,7 +3670,7 @@
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.3 · 11034';
+    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.3 · 11036';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');
