@@ -1,21 +1,15 @@
 {
-  "tag_name": "v1.3-build11023",
+  "tag_name": "v1.4-build11025",
   "draft": false,
   "prerelease": false,
-  "body": "## Android v1.3 修复版（build 11023）\r\n- 优化挂机对战子页的参数区、状态与执行确认、文案及移动端响应式布局，保留既有业务导航。\n- 世界BOSS、联盟BOSS新增最长等待；斗神大会、灵宠乱斗开放原有停止次数和相关保护参数。默认值、执行流程和原有保护上限保持一致，可选设置只允许更早停止，不延长原保护期限。\n- 挂机对战设置按当前存档保存和恢复默认；保存设置不发送战斗请求，执行前仍需明确确认。擂台竞猜保留原有读取、选择和单次确认，不增加任何自动猜奖/提交。\n- 保留原有一键日常方案和其他已设参数。双端公开版本号不变，仅内部构建号增加。\r\n\n- 一键日常新增勾选锁，锁定后不可误勾选或取消，仍可调整参数和执行；锁定状态跨重启保留。\n- 世界/联盟 BOSS 进房后展示服务器推送的实时血量、本人累计伤害及排行；世界分高低档，排行榜仅展示服务端实际返回的前列名次与伤害占比，不推算其他玩家绝对伤害。\n- 修正明确无伤害技能段和异常数值处理，保留原有战斗逻辑。双端模拟回归通过，未使用真实账号进行战斗验证。\n\r\n- 修复联盟仓库的库存及背包汇总读取、职务限购额度、购买/捐献参数和费用校验；交易前保留确认，结果回读核实，异常不自动重发。双端模拟验证通过，未执行真实交易。\r\n",
-  "published_at": "2026-12-30T12:44:44Z",
+  "body": "## Android v1.4\r\n- 世界 BOSS 与联盟 BOSS 页面新增独立、常驻的「房间实时战况 / 输出排行」区域，未进房时也有清楚入口和待接收提示。\r\n- 对照游戏界面展示 BOSS 当前/最大生命、真实参战人数、本人伤害占比、服务器返回的排名；世界 BOSS 按高战/普通排行展示，包含有效0%数据，未下发的字段不推算。\r\n- 区分只读刷新房间列表和实际挑战入房：列表可以读取房间人数与血量快照，真实排行由当前入房会话推送，挑战次数为0不会绕过限制。\r\n- 修复斗神大会及灵宠乱斗内容卡片边距；删去世界BOSS错误的面板战力、世界币展示，检查联盟BOSS布局。\r\n- 不改变原执行逻辑，不修改已保存日常方案。官方客户端字段核对与离线模拟回归通过，未进行真实战斗；实际进房推送需有挑战次数时验收。\r\n\r\n- 实时排行下方独立输出调节区；在本次预先确认的参数范围内，对当前策略实际适用的参数提供即时生效回执，不新增挑战、不恢复已结束或已挂机攻击。\r\n- 按屏幕容纳情况将过长的挂机对战模块分为可切换的两页，不强制更改原本合适的布局。\r\n",
+  "published_at": "2026-12-30T13:20:51Z",
   "assets": [
     {
+      "size": 36472071,
+      "digest": "sha256:892229bbfd718da9dc56689aa6ef3a0279843b64386ca4d3d9fc09d3304380f3",
       "name": "Lanyue-Android.apk",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11023/Lanyue-Android.apk",
-      "digest": "sha256:cebc29b0fc80175b6aa3578cb3f07c1404dd6ef6e56c4fe6d2eefd3477a00578",
-      "size": 36459783
-    },
-    {
-      "name": "Lanyue-Windows-update.zip",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11023/Lanyue-Windows-update.zip",
-      "digest": "sha256:3d84f1ec8ae33bf93e35f56ef72e45a2da759ea8836ac0ecbf60bec69191a0ce",
-      "size": 15312539
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.4-build11025/Lanyue-Android.apk"
     }
   ]
 }
