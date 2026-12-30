@@ -1,21 +1,21 @@
 {
-  "tag_name": "v1.3-build11015",
+  "tag_name": "v1.3-build11017",
   "draft": false,
   "prerelease": false,
-  "body": "## Android v1.3 修复版（build 11015）\n- 月牙星轨启动动画与 Windows 统一，适配浅色和深色，取消额外等待，准备完成即进入工作台。\n- Android 公告仅展示安卓历史版本，取消跨平台切换。\n- 角色养成末尾新增轮回试炼专页，支持当前进度、设置、阶段领奖与日常方案联动。\n- 轮回按官方动态配表识别30层和7个奖励档位；挑战与领奖窗口独立。自动挑战至20层，21层起投票机制未核实，不自动猜测；原目标和保存方案保持不变。14–20层通过离线替身验证，未用真实账号挑战。\n\n保持 Android 公共版本 v1.3，仅提升内部构建号。应用内直接检查更新，按系统提示覆盖安装。附 Windows 更新文件仅作旧共用清单迁移兼容。\r\n",
-  "published_at": "2026-12-30T10:58:43Z",
+  "body": "## Android v1.3 修复版（build 11017）\r\n- 核对真实官方客户端与配表，确认21层投票影响下一期妖王，不阻碍本期继续挑战。轮回试炼目标开放至30层，不自动投票。\r\n- 逐层严格核对战力、期次、关卡、结算回包以及单人免耗条件；遇需真实战报、联机或不明回包停止，不猜测也不伪造录像。14至30层经离线替身验证，未实际使用真实账号在线挑战。原方案、目标保留。目标下拉按1至30层顺序，显示人阶、地阶、天阶各十重的官方名称，默认13层不变。\r\n- Windows/Android 侧栏更新公告和新版本更新按钮缩小并排，仅有新版时显示；历史公告限当前平台。\r\n- 动态开场增强：月牙展开、星光绕行呼吸、标题淡入及短时平滑过渡；支持系统减弱动画。\r\n\r\n公共版本号不变，仅增加内部构建号。已有安装通过应用内检查更新，原账号和方案不变。\r\n首次系统安装授权后确认覆盖升级，勿先卸载。附 Windows 更新包仅用于旧版共用清单迁移兼容。\r\n",
+  "published_at": "2026-12-30T11:20:54Z",
   "assets": [
     {
       "name": "Lanyue-Android.apk",
-      "size": 36431111,
-      "digest": "sha256:a00ed45fa2883e26a22d4f6ecd0de5e5bb6d01e14ca5e8cd231cb4c44522f182",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11015/Lanyue-Android.apk"
+      "size": 36435207,
+      "digest": "sha256:cd494ea58fa14334ed659ac22ef60107e4b8226af505bdc811e5b53129198bbe",
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11017/Lanyue-Android.apk"
     },
     {
       "name": "Lanyue-Windows-update.zip",
-      "size": 15283164,
-      "digest": "sha256:9411b8b691129779b277f51700f3fef52801416de497e30f6a7a286bc75c2a84",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11015/Lanyue-Windows-update.zip"
+      "size": 15287329,
+      "digest": "sha256:e8c631e51faddb6c6dd2f5ac3260f91edda653c8399e1399bc872b10b14c269e",
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11017/Lanyue-Windows-update.zip"
     }
   ]
 }

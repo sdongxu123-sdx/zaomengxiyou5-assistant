@@ -1,21 +1,21 @@
 {
-  "tag_name": "v1.2-build11014",
+  "tag_name": "v1.2-build11016",
   "draft": false,
   "prerelease": false,
-  "body": "## Windows v1.2 修复版（build 11014）\n- 原生月牙星轨启动动画，适配浅色和深色，准备完成即进入工作台，异常时保留错误信息。\n- Windows 公告只显示 Windows 本身历史版本，取消跨平台切换。\n- 角色养成末尾加入轮回试炼专页，支持当前进度、设置、阶段领奖、加入日常方案。\n- 轮回试炼按官方动态配置识别30层和7个奖励档位；挑战与领奖窗口独立同步。已核实同机制的自动挑战至20层，21层起投票机制未核验，不自动执行；原目标及日常配置保持不变。14–20层通过离线替身验证，未用真实账号挑战。\n\n保持 Windows 公共版本 v1.2，仅提升内部构建号。已有版本可直接在应用内检查更新。\r\n",
-  "published_at": "2026-12-30T10:58:41Z",
+  "body": "## Windows v1.2 修复版（build 11016）\r\n- 核对真实官方客户端与配表，确认21层投票影响下一期妖王，不阻碍本期继续挑战。轮回试炼目标开放至30层，不自动投票。\r\n- 逐层严格核对战力、期次、关卡、结算回包以及单人免耗条件；遇需真实战报、联机或不明回包停止，不猜测也不伪造录像。14至30层经离线替身验证，未实际使用真实账号在线挑战。原方案、目标保留。目标下拉按1至30层顺序，显示人阶、地阶、天阶各十重的官方名称，默认13层不变。\r\n- Windows/Android 侧栏更新公告和新版本更新按钮缩小并排，仅有新版时显示；历史公告限当前平台。\r\n- 动态开场增强：月牙展开、星光绕行呼吸、标题淡入及短时平滑过渡；支持系统减弱动画。\r\n\r\n公共版本号不变，仅增加内部构建号。已有安装通过应用内检查更新，原账号和方案不变。\r\n",
+  "published_at": "2026-12-30T11:20:52Z",
   "assets": [
     {
       "name": "Lanyue-Windows-portable.zip",
-      "size": 34695666,
-      "digest": "sha256:5a4d3befb26252424435f6aab5c5c4e7915e65e199a68d290bc4ae688e53b51e",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.2-build11014/Lanyue-Windows-portable.zip"
+      "size": 34699831,
+      "digest": "sha256:15266122e0de13c08af4a25ded6ed5de8a0cc9c2d0d8d955188c400fdd6a05f1",
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.2-build11016/Lanyue-Windows-portable.zip"
     },
     {
       "name": "Lanyue-Windows-update.zip",
-      "size": 15283164,
-      "digest": "sha256:9411b8b691129779b277f51700f3fef52801416de497e30f6a7a286bc75c2a84",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.2-build11014/Lanyue-Windows-update.zip"
+      "size": 15287329,
+      "digest": "sha256:e8c631e51faddb6c6dd2f5ac3260f91edda653c8399e1399bc872b10b14c269e",
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.2-build11016/Lanyue-Windows-update.zip"
     }
   ]
 }
