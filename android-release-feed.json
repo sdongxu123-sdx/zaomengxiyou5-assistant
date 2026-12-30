@@ -1,14 +1,14 @@
 {
-  "tag_name": "v1.4-build11035",
+  "tag_name": "v1.4-build11037",
   "draft": false,
   "prerelease": false,
-  "body": "母选项整行支持展开与收起，展开或收起时保留侧栏，点击子选项才关闭。保留原有设置和功能，版本号不变。",
-  "published_at": "2026-12-30T14:44:53Z",
+  "body": "修复轮回试炼未设置目标时阻塞其他日常任务保存；未启用的设置草稿可保存，设置目标后正常加入方案，仍保留执行校验。版本号不变。",
+  "published_at": "2026-12-30T15:28:23Z",
   "assets": [
     {
       "name": "Lanyue-Android.apk",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.4-build11035/Lanyue-Android.apk",
-      "digest": "sha256:9f59deb9046c2b8661e124c9c16bd4eb56d51c9b07503cb2da67a0fb29dc3e86",
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.4-build11037/Lanyue-Android.apk",
+      "digest": "sha256:8a19fde190bb552ce12de35c41110aca2a3e5b92c6bc5f7f55dbbe0aed03be91",
       "size": 36476167
     }
   ]
