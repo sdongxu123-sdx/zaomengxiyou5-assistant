@@ -3,6 +3,26 @@
   "items": [
     {
       "platform": "android",
+      "version": "1.5",
+      "build": 11027,
+      "date": "2026-12-30",
+      "title": "BOSS设置布局优化",
+      "items": [
+        "将世界与联盟 BOSS 的挑战目标、等待和执行选项合并为紧凑设置区，减少空白，保留现有功能与设置。"
+      ]
+    },
+    {
+      "platform": "windows",
+      "version": "1.4",
+      "build": 11026,
+      "date": "2026-12-30",
+      "title": "BOSS设置布局优化",
+      "items": [
+        "将世界与联盟 BOSS 的挑战目标、等待和执行选项合并为紧凑设置区，减少空白，保留现有功能与设置。"
+      ]
+    },
+    {
+      "platform": "android",
       "version": "1.4",
       "build": 11025,
       "date": "2026-12-30",

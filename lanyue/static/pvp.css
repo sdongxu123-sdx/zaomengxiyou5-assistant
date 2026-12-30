@@ -270,3 +270,12 @@ select.pvp-input{padding-right:28px;cursor:pointer}
 .pvp-page-tabs button[aria-pressed=true]{background:light-dark(#e7f0ff,#263e60);color:light-dark(#2d69cf,#a2c1fd)}
 .lx-main:has(.pvp-paged){scroll-padding-top:52px}
 @media(max-width:1000px){.pvp-page-switch{gap:5px;padding:4px 5px;margin-bottom:5px;border-radius:9px}.pvp-page-tabs{gap:2px}.pvp-page-tabs button{padding:7px 6px;font-size:11px;white-space:normal}.pvp-page-switch>.pvp-stop{padding:5px 6px;white-space:nowrap;font-size:11px}.lx-main:has(.pvp-paged){scroll-padding-top:48px}}
+
+/* BOSS setup is one compact form: two key fields, then aligned execution options. */
+.pvp-board .pvp-boss-config{grid-column:1/-1}
+.pvp-board .pvp-boss-config .pvp-form-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px 16px}
+.pvp-board .pvp-boss-config .pvp-boss-switches{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 0}
+.pvp-board .pvp-boss-config-union .pvp-boss-switches{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pvp-board .pvp-boss-config .pvp-check{align-items:flex-start;min-height:0;padding:8px 10px;white-space:normal}
+.pvp-boss-current-name{display:flex;align-items:center;height:37px;padding:0 11px;border:1px solid light-dark(#dce7f5,#30445e);border-radius:9px;background:light-dark(#f3f7fc,var(--ly-1c2b41,#1c2b41));color:light-dark(#294b72,#c5d6ec);font-size:13px;font-weight:600;box-sizing:border-box}
+@media(max-width:1000px){.pvp-board .pvp-boss-config .pvp-form-grid,.pvp-board .pvp-boss-config .pvp-boss-switches{grid-template-columns:minmax(0,1fr)}.pvp-board .pvp-boss-config .pvp-boss-switches{margin:9px 0 0;gap:5px!important}.pvp-boss-current-name{height:36px}}

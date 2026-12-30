@@ -190,17 +190,17 @@
     return `<input class="pvp-input" type="number" inputmode="numeric" step="1" min="${min}" max="${max}" data-pvp-field="${key}" value="${esc(value)}" ${placeholder?'placeholder="'+esc(placeholder)+'"':''}>`;
   }
   function waitField(c){return field('最长等待（秒）',number('max_seconds',c.max_seconds,0,1800),'0＝按原机制自动结束；可设 60–1800 秒，仅提前停止。');}
+  function bossSettings(kind,c,head){
+    const world=kind==='world';
+    return `<section class="pvp-section pvp-boss-config pvp-boss-config-${kind}"><div class="pvp-section-title"><h3>挑战设置与执行方式</h3><small>${world?'实际档位、伤害及奖励以游戏服务器记录为准；可提前停止。':'进房后识别联盟阶数；可提前停止，不会延长官方等待。'}</small></div>${grid([head,waitField(c)])}<div class="pvp-switches pvp-boss-switches">${world?check('auto_boss','自动选档','按当前存档信息自动推荐档位。',c.auto_boss):''}${check('attack_target','按目标占比切换','关闭后不以目标伤害为切换点。',c.attack_target)}${check('idle_mode','挂机模式','有目标时达标后挂机；未设目标则直接挂机。',c.idle_mode)}</div></section>`;
+  }
   function worldForm(c) {
     const list=bossChoices();
     const boss=list.length?`<select class="pvp-input" data-pvp-field="boss_id">${options(list.map(x=>[x.id,x.name]),c.boss_id)}</select>`:`<input class="pvp-input" type="number" min="1" step="1" data-pvp-field="boss_id" value="${esc(c.boss_id)}">`;
-    return section('挑战设置',grid([
-      field('目标首领',boss,'自动选档开启时为备选档位。')
-    ]),'实际档位、伤害及奖励以游戏服务器记录为准。')+
-    section('执行方式',`<div class="pvp-switches">${check('auto_boss','自动选档','按当前存档信息自动推荐档位。',c.auto_boss)}${check('attack_target','按目标占比切换','关闭后不以目标伤害为切换点。',c.attack_target)}${check('idle_mode','挂机模式','有目标时达标后挂机；未设目标则直接挂机。',c.idle_mode)}</div>`+grid([waitField(c)]), '可提前停止；不会延长官方等待。');
+    return bossSettings('world',c,field('目标首领',boss,'自动选档开启时为备选档位。'));
   }
   function unionForm(c) {
-    return section('挑战设置',note('当前首领','九灵元圣：进房后识别当前联盟阶数，不需手填。'))+
-    section('执行方式',`<div class="pvp-switches">${check('attack_target','按目标占比切换','关闭后不以目标伤害为切换点。',c.attack_target)}${check('idle_mode','挂机模式','有目标时达标后继续挂机；未设目标则直接挂机。',c.idle_mode)}</div>`+grid([waitField(c)]),'可提前停止；不会延长官方等待。');
+    return bossSettings('union',c,`<div class="pvp-field pvp-boss-current"><span class="pvp-field-label">当前首领</span><div class="pvp-boss-current-name">九灵元圣</div><small>进房后自动识别当前阶数，无需手填。</small></div>`);
   }
   function outputFields(kind,c){
     const union=kind==='union';
