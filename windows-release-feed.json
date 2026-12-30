@@ -1,21 +1,21 @@
 {
-  "tag_name": "v1.3-build11034",
+  "tag_name": "v1.3-build11036",
   "draft": false,
   "prerelease": false,
-  "body": "母选项整行支持展开与收起，收起时不切换当前子页面。保留原有设置和功能，版本号不变。",
-  "published_at": "2026-12-30T14:44:14Z",
+  "body": "修复轮回试炼未设置目标时阻塞其他日常任务保存；未启用的设置草稿可保存，设置目标后正常加入方案，仍保留执行校验。版本号不变。",
+  "published_at": "2026-12-30T15:27:06Z",
   "assets": [
     {
       "name": "Lanyue-Windows-portable.zip",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11034/Lanyue-Windows-portable.zip",
-      "digest": "sha256:994d0e9a716a4bed12644bf13f37d1230f76e9e3562098fcf35ade6690125b00",
-      "size": 34734183
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11036/Lanyue-Windows-portable.zip",
+      "digest": "sha256:ee0d29c6e30cf5135b37e0a840c59cc9517b754fecd4fc013030299a54beb94c",
+      "size": 34734815
     },
     {
       "name": "Lanyue-Windows-update.zip",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11034/Lanyue-Windows-update.zip",
-      "digest": "sha256:016b7d4986a618ee65ba6dd14b93c0b68e482a4dd0f08c8b8dcfa0580c80d21f",
-      "size": 15321681
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11036/Lanyue-Windows-update.zip",
+      "digest": "sha256:97cf113acd3038c547459ec5ca5c76e332a014f0084042d41c752ea1b9c0aa68",
+      "size": 15322313
     }
   ]
 }
