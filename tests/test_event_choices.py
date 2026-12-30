@@ -50,10 +50,13 @@ class EventChoices(unittest.TestCase):
     def test_options(self):
         engine=object.__new__(LegacyEngine)
         key="RUN_REBIRTH_TRIAL"
-        self.assertEqual(normalize_options(key,{"mode":"claim_only","wait":"20"}),{"mode":"claim_only"})
+        self.assertEqual(normalize_options(key,{"mode":"claim_only","wait":"20"}),{"mode":"claim_only","target_layer":""})
         cfg=engine.validate([key],{key:dict(mode="run_only",target_layer="5",wait="20")})
         self.assertEqual((cfg["REBIRTH_TRIAL_MODE"],cfg["REBIRTH_TRIAL_MAX_LAYER"],cfg["REBIRTH_TRIAL_WAIT"]),("run_only",5,20))
         with self.assertRaises(ValueError):
-            engine.validate([key],{key:{"target_layer":"14"}})
+            engine.validate([key],{key:{"target_layer":"100"}})
+        with self.assertRaises(ValueError):
+            engine.validate([key],{key:{}})
+        self.assertIsNone(engine.validate([key],{key:{"mode":"claim_only"}})["REBIRTH_TRIAL_MAX_LAYER"])
         k="RUN_THANKSGIVING_LOGIN"
         self.assertTrue(engine.validate([k],{k:{"mode":"preview"}})["LANDING_PREVIEW"])

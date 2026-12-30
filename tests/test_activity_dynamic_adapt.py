@@ -318,7 +318,7 @@ class RebirthRunnerTests(unittest.TestCase):
              mock.patch.object(tt, "enter", side_effect=enter):
             with redirect_stdout(io.StringIO()):
                 with self.assertRaisesRegex(RuntimeError, "标记未按预期变化"):
-                    rebirth_runner.run(flow, initial, 0, sleep=lambda s: None, wait=10)
+                    rebirth_runner.run(flow, initial, 0, sleep=lambda s: None, wait=10, max_layer=13)
 
         reward_routes = [p for r, p in flow.route_calls if r.endswith("getReward")]
         self.assertEqual(reward_routes, [{"id": 1800103}, {"id": 1800106}], "第3层领1次，第6层失败只发1次且不重试，未达标的第9层不领")

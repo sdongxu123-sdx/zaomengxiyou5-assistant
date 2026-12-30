@@ -2069,11 +2069,11 @@ def _rebirth_label(layer, official_name=""):
 
 TASKS["RUN_REBIRTH_TRIAL"].update(options=[
     _strategy("mode","本轮执行方式",[("run_claim","挑战并领取阶段奖励","挑战结束后领取"),("claim_only","仅领取已达标奖励","不挑战"),("run_only","只挑战不领奖","保留奖励")],"仅免费操作"),
-    _choice("target_layer","目标层数","13",_choices(*[(str(i),_rebirth_label(i),"战力或机制不满足时提前停止") for i in range(1,31)]),"保留已选目标；实际按最新官方配置安全上限执行",kind="select"),
+    _choice("target_layer","目标层数","",_choices(("","请选择目标层数","挑战前必须选择"),*[(str(i),_rebirth_label(i),"战力或机制不满足时提前停止") for i in range(1,31)]),"保留已选目标；实际按最新官方配置安全上限执行",kind="select"),
     _strategy("wait","每层结算等待",[(str(i),f"{i} 秒","开局后等待") for i in (10,15,20,30)],"最短 10 秒")],
     note="按所选方式执行，战力不足时不再开新层。", summary=lambda o: "仅领取已达标奖励" if o.get("mode")=="claim_only" else
-        ("只挑战" if o.get("mode")=="run_only" else "挑战并领奖")+f" · 至第 {o.get('target_layer','13')} 层 · 等待 {o.get('wait','10')} 秒")
-for _o in TASKS["RUN_REBIRTH_TRIAL"]["options"][1:]:
+        ("只挑战" if o.get("mode")=="run_only" else "挑战并领奖")+(f" · 至第 {o['target_layer']} 层" if o.get("target_layer") else " · 请选择目标层数")+f" · 等待 {o.get('wait','10')} 秒")
+for _o in TASKS["RUN_REBIRTH_TRIAL"]["options"][2:]:
     _o["visible_if"]=_event_visible
 TASKS["RUN_THANKSGIVING_LOGIN"].update(options=[
     _strategy("mode","执行方式",[("claim","领取今日可领档位","每日最多一档"),("preview","仅预览今日奖励","不发送领取请求")],"不补签、不购买")],
@@ -2138,7 +2138,7 @@ def task_view(task_key):
         rewards="、".join(map(str,limits["reward_layers"]))
         data["note"]=f"当前官方{maximum}层，自动挑战最多{cap}层，奖励档位{rewards}；遇未知机制停止。"
         data["rules"][1]=f"当前官方上限{maximum}层，按已核实的免费协议与战力自动挑战最多{cap}层；投票是选择下期妖王，不影响当期通关，本任务不投票。目标超过安全上限时仅运行到安全上限。"
-        data["rules"][3]=f"当前阶段奖励档位：{rewards}层。只领服务器标记为可领取且已达到的奖励，核对奖励入包与无消耗。官方客户端协议已确认，14–30层仅离线验证，尚未在线验收。"
+        data["rules"][3]=f"当前阶段奖励档位：{rewards}层。只领服务器标记为可领取且已达到的奖励，核对奖励入包与无消耗。"
         option=next(o for o in data["options"] if o["key"]=="target_layer")
         existing={c["value"]:c for c in option["choices"]}
         # Never remove any old valid target on a configuration refresh: the
@@ -2149,7 +2149,7 @@ def task_view(task_key):
             row["label"]=_rebirth_label(i,limits.get("floor_names",{}).get(key,""))+("（遇机制停止）" if i>cap else "")
             row["description"]=("本期安全执行上限%d层，保存目标不变"%cap if i>cap else "战力不足时提前停止")
             existing[key]=row
-        option["choices"]=[existing[str(i)] for i in range(1,max(30,maximum)+1)]
+        option["choices"]=[existing[""]]+[existing[str(i)] for i in range(1,max(30,maximum)+1)]
         option["help"]=f"当前官方{maximum}层；最多自动挑战{cap}层。已保存目标不随配置刷新改变。"
         return data
     if task_key in BOSS_KEYS:

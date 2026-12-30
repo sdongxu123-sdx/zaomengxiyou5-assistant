@@ -36,3 +36,42 @@ class BulletinTests(unittest.TestCase):
             with self.assertRaises(ValueError):a.validate(data)
             with patch.object(a,'urlopen',return_value=Response(data)):
                 self.assertEqual(a.read()['source'],'local')
+
+
+    def test_local_public_versions_unique_and_latest_build_preserved(self):
+        with patch.object(a,"urlopen",side_effect=OSError("offline")):
+            result=a.read()
+        keys=[(x["platform"],x["version"]) for x in result["items"]]
+        self.assertEqual(len(keys),len(set(keys)))
+        self.assertTrue({"1.1","1.2"}.issubset({x["version"] for x in result["items"] if x["platform"]=="windows"}))
+        self.assertTrue({"1.1","1.2","1.3"}.issubset({x["version"] for x in result["items"] if x["platform"]=="android"}))
+        self.assertGreaterEqual(next(x["build"] for x in result["items"] if x["platform"]=="windows" and x["version"]=="1.2"),11020)
+
+    def test_duplicate_build_not_duplicate_public_version(self):
+        old={**item(100),"items":["old","shared"]}
+        new={**item(200),"items":["new","shared"]}
+        other={**new,"platform":"windows"}
+        rows=a.by_version([old,new,other])
+        self.assertEqual(len(rows),2)
+        self.assertEqual(rows[("android","8.0")]["build"],200)
+        self.assertEqual(rows[("android","8.0")]["items"],["new","shared","old"])
+        self.assertEqual(rows[("windows","8.0")]["items"],["new","shared"])
+
+    def test_curated_online_summary_replaces_same_version_history(self):
+        with patch.object(a,"urlopen",side_effect=OSError("offline")):
+            local=a.read()
+        latest=next(x for x in local["items"] if x["platform"]=="windows" and x["version"]=="1.2")
+        row={**latest,"title":"summary","items":["curated"]}
+        with patch.object(a,"urlopen",return_value=Response({"schema":1,"items":[row]})):
+            result=a.read()
+        windows=[x for x in result["items"] if (x["platform"],x["version"])==("windows","1.2")]
+        self.assertEqual(windows,[row])
+        self.assertTrue(any(x["platform"]=="android" for x in result["items"]))
+
+    def test_remote_stale_build_does_not_replace_newer_local(self):
+        row=dict(platform="android",version="1.3",build=11013,date="2026-12-30",title="old",items=["stale"])
+        with patch.object(a,"urlopen",return_value=Response({"schema":1,"items":[row]})):
+            result=a.read()
+        latest=next(x for x in result["items"] if (x["platform"],x["version"])==("android","1.3"))
+        self.assertGreaterEqual(latest["build"],11021)
+        self.assertNotIn("stale",latest["items"])

@@ -15,14 +15,32 @@ def validate(data):
         if (p,b) in seen: raise ValueError("duplicate bulletin")
         seen.add((p,b));result.append(dict(platform=p,version=v,build=b,date=d,title=t,items=i))
     return result
+def by_version(items):
+    """One announcement per platform and public version, preserving newest metadata."""
+    groups={}
+    for row in sorted(items,key=lambda x:x["build"],reverse=True):
+        key=(row["platform"],row["version"])
+        if key not in groups:
+            groups[key]={**row,"items":list(row["items"])}
+        else:
+            existing=groups[key]["items"]
+            existing.extend(t for t in row["items"] if t not in existing and len(existing)<30)
+    return groups
+
 def read():
     local=validate(json.loads((Path(__file__).parent/"static"/"release-announcements.json").read_text(encoding="utf8")))
-    records={(x["platform"],x["build"]):x for x in local};source="local"
+    records=by_version(local);source="local"
     try:
         with urlopen(Request(URL,headers={"User-Agent":"LanyueWorkbench-Bulletins/1","Accept":"application/json"}),timeout=6) as resp:
             if urlsplit(resp.geturl()).scheme!="https" or urlsplit(resp.geturl()).hostname!="raw.githubusercontent.com": raise ValueError("invalid redirect")
             body=resp.read(LIMIT+1)
             if len(body)>LIMIT: raise ValueError("bulletin too large")
-        records.update({(x["platform"],x["build"]):x for x in validate(json.loads(body))});source="online"
+        remote=by_version(validate(json.loads(body)))
+        for key,row in remote.items():
+            # The curated online summary replaces stale same-version history,
+            # but never discards a locally installed newer public build.
+            if key not in records or row["build"]>=records[key]["build"]:
+                records[key]=row
+        source="online"
     except (OSError,ValueError,TypeError): pass
     return {"schema":1,"items":sorted(records.values(),key=lambda x:x["build"],reverse=True),"source":source}

@@ -36,13 +36,45 @@ class VoteTests(TestCase):
         f=Fake()
         with mock.patch.object(vote,"require_open"):
             self.assertEqual(vote.read(f,info(20),P)["status"],"locked")
-            self.assertEqual(f.calls,[])
-            self.assertEqual(vote.read(f,info(),P)["counts"],[10,20,0,0])
             self.assertEqual(f.calls,[(vote.GET,{})])
+            self.assertEqual(vote.read(f,info(),P)["counts"],[10,20,0,0])
+            self.assertEqual(f.calls,[(vote.GET,{}),(vote.GET,{})])
         with mock.patch.object(vote,"require_open",side_effect=RuntimeError("closed")):
             self.assertEqual(vote.read(f,info(),P)["status"],"closed")
         with self.assertRaises(RuntimeError):vote.parse({"code":200,"vote":{}},P)
         with self.assertRaises(RuntimeError):vote.parse({"code":200,"vote":{"4":1},"voteNum":0},P)
+    def test_compatible_read_shapes_without_weakening_authorization(self):
+        for mark in (0,False,"0","false",0.0):
+            v=vote.parse({"code":200,"vote":[4,"5",None,0.0],"voteNum":mark},P)
+            self.assertEqual((v["status"],v["counts"]),("ready",[4,5,0,0]))
+        for mark in (1,True,"1","true",1.0):
+            self.assertEqual(vote.parse({"code":200,"vote":{"0":"4"},"voteNum":mark},P)["status"],"voted")
+        for mark in (None,"",{},[],1.5):
+            with self.assertRaises(RuntimeError):vote.parse({"code":200,"vote":{},"voteNum":mark},P)
+        f=Fake()
+        with mock.patch.object(vote,"require_open"):
+            self.assertEqual(vote.read(f,info(20),P)["counts"],[10,20,0,0])
+            f.mark=None
+            self.assertEqual(vote.read(f,info(21),P)["status"],"unknown")
+            self.assertFalse(f.writes())
+    def test_actual_server_shape_string_counts_and_single_submission(self):
+        class ServerShape(Fake):
+            def request(self,route,payload):
+                result=super().request(route,payload)
+                if route in (vote.GET,vote.VOTE):
+                    result["vote"]={str(i):str(result["vote"].get(str(i),0)) for i in range(len(P["vote_names"]))}
+                return result
+        f=ServerShape()
+        with mock.patch.object(vote,"require_open"):
+            before=vote.read(f,info(),P)
+            self.assertEqual((before["status"],before["counts"]),("ready",[10,20,0,0]))
+            result=vote.submit(f,info(),lambda:info(),P,[0,2],before["fingerprint"],2106)
+            self.assertEqual((result["status"],result["counts"]),("voted",[11,20,1,0]))
+            self.assertEqual(f.writes(),[{"voteList":[0,2]}])
+            f.mark=None
+            unknown=vote.read(f,info(),P)
+            self.assertEqual((unknown["status"],unknown["issue"]),("unknown","marker_invalid"))
+            self.assertEqual(len(f.writes()),1)
     def test_single_submission_and_refuse_second(self):
         f=Fake();fp=vote.binding(P)["fingerprint"];stages=[]
         with mock.patch.object(vote,"require_open"):

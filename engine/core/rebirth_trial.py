@@ -4,7 +4,7 @@ from pathlib import Path
 from datetime import datetime
 ROOT=Path(__file__).resolve().parent
 from lanyue_rebirth_policy import load_policy, public_limits
-MAX_LAYER=13  # Preserve the historical default; not the official current cap.
+MAX_LAYER=None  # Explicit selection is required before challenge.
 REWARDS=(3,6,9,11,13)  # Historical compatibility; execute via reward_layers().
 
 def reward_layers(policy=None):
@@ -148,6 +148,7 @@ def main():
     from teacher_trial import connect,enter
     p=argparse.ArgumentParser();p.add_argument('--action',choices=['query','run','reward'],default='query');p.add_argument('--account');p.add_argument('--slot',type=int);p.add_argument('--act-id',type=int);p.add_argument('--wait',type=float,default=10);p.add_argument('--max-layer',type=int,default=MAX_LAYER);args=p.parse_args()
     from activity_availability import require_open
+    if args.action=='run' and (type(args.max_layer) is not int or not 1<=args.max_layer<=99):p.error('请选择目标层数 --max-layer')
     if args.action!='query':require_open('RUN_REBIRTH_TRIAL' if args.action=='run' else 'RUN_REBIRTH_REWARD')
     a=json.loads((ROOT/'account.local.json').read_text(encoding='utf-8-sig'));slot=int(a['record_index']);name=str(a.get('username',''));f=None
     try:

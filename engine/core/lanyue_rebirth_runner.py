@@ -1,7 +1,7 @@
 """Dynamic current-period free challenge and confirmed stage-reward runner."""
 import time
 
-MAX_LAYER=13
+MAX_LAYER=None
 
 def _fail(message):
     raise RuntimeError("[轮回试炼] "+message)
@@ -12,8 +12,8 @@ def stop_requested():
     return bool(flag and os.path.isfile(flag))
 
 def run(flow,info,record_index,*,sleep=time.sleep,wait=10,mode="run_claim",max_layer=MAX_LAYER):
-    if mode not in ("run_claim","run_only","claim_only") or type(max_layer) is not int or not 1<=max_layer<=99:
-        raise ValueError("轮回试炼设置无效")
+    if mode not in ("run_claim","run_only","claim_only") or (mode!="claim_only" and (type(max_layer) is not int or not 1<=max_layer<=99)):
+        raise RuntimeError("轮回试炼：请选择目标层数后再挑战")
     if type(record_index) is not int or not 0<=record_index<=7 or not isinstance(info,dict):
         raise ValueError("轮回试炼存档资料无效")
     from activity_availability import require_open, rebirth_task_window

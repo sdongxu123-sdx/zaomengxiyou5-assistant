@@ -284,21 +284,58 @@
     renderApp(false);
     const main=$('.lx-main');if(main)main.scrollTop=0;
   }
-  function goNavLeaf(id){
+  function navHash(leaf,group=''){
+    const params=new URLSearchParams();
+    if(leaf.sub!==undefined)params.set('leaf',leaf.id);
+    if(group)params.set('group',group);
+    return '#/'+leaf.route+(params.size?'?'+params.toString():'');
+  }
+  function navGroupView(){
+    const params=new URLSearchParams(location.hash.split('?')[1]||'');
+    const group=branches.get(params.get('group'));
+    const leaf=group?.children.find(navLeafActive);
+    return leaf?{group,leaf}:null;
+  }
+  function goNavLeaf(id,groupId=''){
     const leaf=NAV_LEAVES.get(id);
     if(!leaf||desk.busy||auth.busy||auth.pending)return;
+    if(groupId&&!branches.get(groupId)?.children.some(n=>n.id===id))return;
     if(id==='daily'&&isLegacyDesk()){desk.group='';desk.query='';state.taskFilter='all';state.dailyTab='all';}
-    const old=REFERENCE_NAV.find(x=>x.route===leaf.route&&(leaf.route==='today'&&x.route==='daily'||x.route===leaf.route));
-    if(leaf.sub!==undefined&&Object.hasOwn(gameSub,leaf.route)){
-      if(leaf.route==='tools'&&leaf.sub!=='boat')gameSub.tools=leaf.sub;
-      else gameSub[leaf.route]=leaf.sub;
-    }
-    if(old){
-      if(state.route===old.route&&(leaf.sub===undefined||gameSub[leaf.route]===leaf.sub)){renderApp(false);return;}
-      trail.length=0;extra.filter='';state.route=old.route;history.replaceState(null,'','#/'+state.route);renderApp(false);const main=$('.lx-main');if(main)main.scrollTop=0;return;
-    }
-    trail.length=0;extra.filter='';state.route=leaf.route;history.replaceState(null,'','#/'+leaf.route);renderApp(false);const main=$('.lx-main');if(main)main.scrollTop=0;
+    if(leaf.sub!==undefined&&Object.hasOwn(gameSub,leaf.route))gameSub[leaf.route]=leaf.sub;
+    if(groupId)navOpen[groupId]=true;
+    trail.length=0;extra.filter='';state.route=leaf.route;
+    history.replaceState(null,'',navHash(leaf,groupId));renderApp(false);
+    const main=$('.lx-main');if(main)main.scrollTop=0;
   }
+  // Group-specific navigation is injected into the existing card header;
+  // operation tabs and the underlying renderer remain exactly as before.
+  function applyNavGroup(){
+    const view=navGroupView();if(!view)return;
+    const main=$('.lx-main-inner');if(!main)return;
+    let header=main.querySelector('.ref-card-head');
+    if(!header){
+      const card=main.firstElementChild;
+      // Async feature slots supply their own header after data mounts. For
+      // a real, headerless card use a small generic parent header instead.
+      if(!card||!card.childElementCount)return;
+      card.insertAdjacentHTML('afterbegin',`<header class="ref-card-head"><span class="ref-card-icon">${icon(view.group.icon,19)}</span><h1>${esc(view.group.label)}</h1></header>`);
+      header=card.firstElementChild;
+    }
+    let h=header.querySelector('h1');
+    if(!h){header.insertAdjacentHTML('afterbegin',`<h1>${esc(view.group.label)}</h1>`);h=header.querySelector('h1');}
+    if(h.textContent!==view.group.label)h.textContent=view.group.label;
+    if(!header.classList.contains('group-card-head')){
+      header.classList.add('group-card-head');const mark=header.querySelector('.ref-card-icon');if(mark)mark.innerHTML=icon(view.group.icon,19);
+    }
+    const next=header.nextElementSibling;
+    // Some hybrid pages replace their first card asynchronously; discard any
+    // old rail that belonged to a previous header rather than duplicating it.
+    for(const rail of main.querySelectorAll('[data-nav-group-tabs]'))if(rail!==next)rail.remove();
+    if(next?.dataset.navGroupTabs===view.group.id&&next.dataset.navActive===view.leaf.id)return;
+    if(next?.hasAttribute('data-nav-group-tabs'))next.remove();
+    header.insertAdjacentHTML('afterend',`<div class="dgr-tabs nav-group-tabs" role="tablist" aria-label="${esc(view.group.label)}" data-nav-group-tabs="${view.group.id}" data-nav-active="${view.leaf.id}">${view.group.children.map(n=>`<button type="button" role="tab" aria-selected="${n.id===view.leaf.id}" class="${n.id===view.leaf.id?'is-active':''}" data-nav-group-leaf="${n.id}">${esc(n.label)}</button>`).join('')}</div>`);
+  }
+
 
   const state = {route:'today',taskFilter:'all',dailyTab:'all',modal:null,logs:[],toastTimer:null};
 
@@ -685,7 +722,7 @@
   const trail=[];
   const scrollAreas=['.lx-nav','.lx-main','.v-body','.lx-daily-body','.rt','.plan-list'];
   function rememberPage(){
-    const prev={route:state.route,group:desk.group,query:desk.query,filter:state.taskFilter,tab:state.dailyTab,
+    const prev={route:state.route,hash:location.hash,group:desk.group,query:desk.query,filter:state.taskFilter,tab:state.dailyTab,
       tool:extra.tool,search:extra.filter,sub:{...gameSub},brush:refView.brushTab,label:currentRef()?.label||'上一级',
       scroll:scrollAreas.map(s=>$(s)?.scrollTop||0),left:$('.plan-list')?.scrollLeft||0};
     trail.push(prev);
@@ -708,7 +745,7 @@
       desk.group=p.group;desk.query=p.query;state.taskFilter=p.filter;state.dailyTab=p.tab;
       extra.tool=p.tool;extra.filter=p.search;Object.assign(gameSub,p.sub);refView.brushTab=p.brush;
     }
-    history.replaceState(null,'','#/'+state.route);renderApp(false);
+    history.replaceState(null,'',p?.hash||'#/'+state.route);renderApp(false);
     if(p&&$('.plan-list'))$('.plan-list').scrollLeft=p.left;
     if(p)scrollAreas.forEach((sel,i)=>{const el=$(sel);if(el)el.scrollTop=p.scroll[i];});
   }
@@ -848,14 +885,18 @@
 
   // 账号选择与存档选择分开；浮层不替换当前工作区。
   const qp={kind:'',slot:null,reading:false,seq:0,owner:''};
+  const mobileQuickPick=()=>!!$('.lx-app.mobile-shell');
+  // Android has a single visible account/save trigger. Desktop maintains
+  // its original independent sidebar and top-bar buttons.
+  const pickTrigger=kind=>mobileQuickPick()?$('.mobile-shell .lx-top-account'):$('[data-quick-pick="'+kind+'"]');
   function closePick(focus=false){
-    const trigger=qp.kind&&$('[data-quick-pick="'+qp.kind+'"]');
+    const trigger=qp.kind&&pickTrigger(qp.kind);
     if(trigger){trigger.setAttribute('aria-expanded','false');if(focus)trigger.focus({preventScroll:true});}
     qp.kind='';qp.slot=null;qp.seq++;qp.reading=false;
     $('#quickPick')?.remove();
   }
   function placePick(){
-    const el=$('#quickPick'),b=$('[data-quick-pick="'+qp.kind+'"]');
+    const el=$('#quickPick'),b=pickTrigger(qp.kind);
     if(!el||!b)return;
     const r=b.getBoundingClientRect(),up=qp.kind==='saves';
     el.style.maxHeight=Math.max(100,up?r.top-18:innerHeight-r.bottom-18)+'px';
@@ -871,8 +912,8 @@
       el=document.createElement('section');el.id='quickPick';el.setAttribute('role','dialog');
       document.body.append(el);
     }
-    const accounts=qp.kind==='accounts',p=activeProfile(),list=accountLibrary()?.profiles||[];
-    const title=accounts?'游戏账号 · '+list.length:'选择游戏存档 · 共 8 个位置';
+    const accounts=qp.kind==='accounts',p=activeProfile(),list=accountLibrary()?.profiles||[],mobile=mobileQuickPick();
+    const title=accounts?'游戏账号 · '+list.length:mobile?'快捷切换存档':'选择游戏存档 · 共 8 个位置';
     el.setAttribute('aria-label',title);
     const off=!!pickLocked(),lock=disabled(off),snap=auth.saves;
     let body='';
@@ -893,7 +934,7 @@
       <small>创建将写入游戏存档，并切换到新角色。</small>
       <div><button data-qp-back class="lx-btn outline sm">返回</button><button data-qp-create class="lx-btn primary sm" ${lock}>核对并创建</button></div></div>`;
     }else if(!snap)body=`<p>${esc(auth.savesError||'暂未读取，请点击右上角刷新。')}</p>`;
-    else body=Array.from({length:8},(_,index)=>{
+    else body=Array.from({length:8},(_,index)=>index).filter(index=>!mobile||snap.slots.some(row=>row.index===index&&row.status===1)).map(index=>{
       const row=snap.slots.find(x=>x.index===index),filled=row?.status===1,empty=row?.status===0,current=filled&&index===snap.active_slot;
       const names=[row?.p1?.name,row?.p2?.name].filter(Boolean).join(' / ');
       const info=[row?.p1,row?.p2].map((v,i)=>Number.isFinite(v?.level)?(i+1)+'P Lv.'+v.level:'').filter(Boolean).join(' · ');
@@ -901,11 +942,12 @@
       return `<button class="qp-row ${current?'qp-on':''} ${filled?'':'qp-empty'}" ${empty?'data-qp-new':'data-qp-slot'}="${index}" ${disabled(off||current||(!filled&&!empty))}>
         <span><b>${slotName(index)} · ${esc(name)}</b>${filled&&info?'<small>'+esc(info)+'</small>':''}</span>
         ${current?icon('check',16):empty?icon('plus',17):!filled?icon('lock',14):''}</button>`;
-    }).join('');
+    }).join('')||(mobile?'<p>当前账号没有已读取的角色存档，请刷新或前往账号与存档管理。</p>':'');
     el.innerHTML=`<header>${title}<button data-qp-refresh aria-label="刷新列表" title="刷新列表" ${disabled(off||qp.reading||(!accounts&&!p))}>${icon('refresh',15)}</button></header>
       <div class="qp-list">${body}</div>${off?'<small class="qp-wait">操作进行中或方案尚未保存，请稍后再切换。</small>':''}
+      ${mobile&&!accounts&&p?`<button class="qp-manage" data-qp-accounts ${lock}>切换游戏账号 ${icon('chevronRight',13)}</button>`:''}
       <button class="qp-manage" data-qp-manage ${lock}>账号与存档管理 ${icon('chevronRight',13)}</button>`;
-    $('[data-quick-pick="'+qp.kind+'"]')?.setAttribute('aria-expanded','true');
+    pickTrigger(qp.kind)?.setAttribute('aria-expanded','true');
     placePick();
   }
   async function openPick(kind,refresh=false){
@@ -1353,7 +1395,7 @@
         ${closed||(main&&!other.length) ? '' : !opts.length ? '<span>'+esc(brief)+'</span>' : `<button type="button" class="dy-more${actionClass}" data-options="${key}" title="${esc(actionTitle)}" aria-label="${esc(name+' '+actionTitle)}" ${disabled(!canEdit())}> <span>${esc(action)}</span>${icon('chevronRight',11)}</button>`}</div>
       ${!closed && count ? picker(t,count,v[count.key],true) : !closed&&listMode?`<button type="button" class="dy-more" data-options="${key}">逐关清单</button>`:'<span class="dy-none">—</span>'}
       <span class="lx-daily-state ${row?.status==='failed'?'dy-error':''}" title="${esc(row?.message||'')}">${esc(status || (on?'待执行':'—'))}</span>
-      <button class="lx-row-run" data-one="${key}" ${disabled(closed||(!on&&t.paid)||!canRun())}>${icon('play',11)}执行</button>
+      <button class="lx-row-run" data-one="${key}" ${disabled(closed||rebirthNeedTarget(key)||(!on&&t.paid)||!canRun())}>${icon('play',11)}执行</button>
     </div>`;
   }
   function renderToday() {
@@ -2589,6 +2631,7 @@
       msg(info,desk.warning||issue?'dy-error':'')+`<div class="v-actions">${(!activeProfile()||running||farmRunning()||desk.uncertain)?fallbackButtons():run}</div>`);
   }
   let rebirthVoteDraft={request:'',selection:[]};
+  function rebirthNeedTarget(key){const t=findTask(key);if(key!=='RUN_REBIRTH_TRIAL'||!t)return false;const v=values(t);return v.mode!=='claim_only'&&!v.target_layer;}
   function rebirthVoteView(){
     const t=findTask('RUN_REBIRTH_TRIAL'),q=scopedQuery('rebirth_trial'),w=eventWindow('RUN_REBIRTH_TRIAL')||{};
     const limits=t?.rebirth_limits||{},vote=q?.rebirth?.vote;
@@ -2605,11 +2648,12 @@
     const x=rebirthVoteView();
     if(!x.names.length)return '';
     const picked=rebirthVoteDraft.selection;
+    const diagnostic=({server_refused:'服务器拒绝读取投票',marker_missing:'回包缺少投票标记 voteNum',marker_invalid:'投票标记 voteNum 格式异常',vote_shape:'投票票数 vote 未返回对象或数组',index_invalid:'候选编号或数量异常',count_invalid:'票数字段格式异常',consume_invalid:'读取回包消耗字段异常',read_failed:'投票读取请求失败'})[x.vote?.issue]||'';
     const status=x.current&&rebirthVoteRunning()?x.current.summary:x.prior?.status==='unknown'?'本期投票结果待核对，请在游戏内核对，不会重发。':
       x.prior?.status==='done'||(x.matching&&x.vote.status==='voted')?'本期已投票。':x.current?.status==='failed'?(x.current.message||'未提交，请重新读取资格。'):x.w.challenge_state!=='open'?'投票窗口未开放。':
-      x.matching&&x.vote.status==='locked'?'通关第 '+x.vote.floor+' 层后可投票。':x.allowed?'请选择 1–'+x.max+' 项妖王，再确认投票。':'请先读取进度，核对当前投票状态。';
+      x.matching&&x.vote.status==='locked'?'通关第 '+x.vote.floor+' 层后可投票。':['failed','error'].includes(x.q?.status)?'投票读取失败，请重新读取。':x.q?.status==='done'&&(!x.matching||x.vote.status==='unknown')?(diagnostic||'投票期次或候选配置与当前官方活动不一致')+'，请重新读取；仍失败请在游戏内核对。':x.allowed?'请选择 1–'+x.max+' 项妖王，再确认投票。':'请先读取进度，核对当前投票状态。';
     return `<div class="rt-sub">下期妖王投票 <small>最多 ${x.max} 项 · 已选 ${picked.length}</small></div>
-      <div class="v-sub">${esc(status)}</div><div class="rebirth-rows">${x.names.map((name,i)=>{
+      <div class="v-sub">${esc(status)}</div><div class="v-actions">${readBtn('rebirth_trial','读取投票')}</div><div class="rebirth-rows">${x.names.map((name,i)=>{
         const on=picked.includes(i),n=x.matching&&x.vote.counts?.length===x.names.length?x.vote.counts[i]:null;
         const total=x.matching&&x.vote.counts?.length===x.names.length?x.vote.counts.reduce((a,b)=>a+b,0):0;
         const label=n===null?'待读取':n.toLocaleString()+' 票'+(total?' · '+(100*n/total).toFixed(1)+'%':'');
@@ -2666,7 +2710,7 @@
       const status=valid?q.rows?.find(r=>r.title===name)?.detail||'待核对':'待读取';
       return infoRow(name,status);
     }).join('');
-    const issue=blocked(t.key)||(!limits.configured?'轮回官方配置待同步':'')||(w.reward_only&&v.mode==='run_only'?'挑战期已结束，请改为领奖模式。':'');
+    const issue=blocked(t.key)||(rebirthNeedTarget(t.key)?'请选择目标层数':'')||(!limits.configured?'轮回官方配置待同步':'')||(w.reward_only&&v.mode==='run_only'?'挑战期已结束，请改为领奖模式。':'');
     const facts=[['当前已通关',valid?q.rebirth.current+' 层':'待读取'],['本轮总分',valid?q.rebirth.total_score:'待读取'],
       ['官方最大层数',limits.configured?limits.official_max+' 层':'待同步'],['安全自动挑战上限',limits.configured?limits.challenge_max+' 层':'待同步']];
     const body=`<div class="rebirth-detail"><div class="rt-facts">${facts.map(([label,value])=>`<span>${esc(label)} <b>${esc(value)}</b></span>`).join('')}</div>
@@ -3059,7 +3103,9 @@
     const tab=refView.brushTab;
     const body=tab==='stones'?stonePage():tab==='common'?dungeonPage():tab==='elite'?dungeonPage(true):tab==='advanced'?dungeonPage(false,true):tab==='clear'?routePage():tab==='dungeon'?dungeonFirstPage():mainPage();
     const nav=`<nav class="ot-tabs" style="padding:0 18px;margin-top:6px" aria-label="一键刷图">${REF_BRUSH_TABS.map(([id,label])=>`<button type="button" data-ref-tab="${id}" aria-pressed="${id===tab}">${esc(label)}</button>`).join('')}</nav>`;
-    return body.includes('</header>')?body.replace('</header>','</header>'+nav):nav+body;
+    // The card owns the common workspace; the selected tab names its specific operation.
+    const workspace=body.replace(/(<h1[^>]*>)[\s\S]*?(<\/h1>)/,'$1一键刷图$2');
+    return workspace.includes('</header>')?workspace.replace('</header>','</header>'+nav):nav+workspace;
   }
   function brushChange(e){
     const t=e.target,k=t.dataset.vpick,value=t.value,d=refView.draft;
@@ -3597,7 +3643,7 @@
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.2 · 11018';
+    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.2 · 11020';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');
@@ -4327,6 +4373,7 @@
 
   const featureMarks={rebirthTrial:'shield',petOverview:'paw',gearAdvance:'shield',heartOverview:'sparkles',magicWeapon:'zap',stove:'box',monthlyCard:'calendar',featherBag:'feather',runeBag:'note'};
   window.lanyueMark=id=>icon(featureMarks[id]||'layers',19);
+
   function overviewPage(group){
     const section=n=>{
       if(n.children)return `<h3 class="home-sub">${esc(n.label)}</h3>${n.children.map(section).join('')}`;
@@ -4609,6 +4656,7 @@
       const mine=!single&&myWindow()?{tab:dailyTab(),favorites:[...marks()]}:null;
       if(mine&&!runtime.boot.favorite_pinned)return true;
       if(!keys.length||keys.some(blocked))return true;
+      if(keys.some(rebirthNeedTarget)){showToast('轮回试炼：请先选择目标层数，或选择仅领取已达标奖励。');return true;}
       const options=Object.fromEntries(keys.map(key=>{
         const t=findTask(key), v=values(t);
         return [key,Object.fromEntries(fields(t,v).map(o=>[o.key,v[o.key]]))];
@@ -4804,6 +4852,7 @@
     const mainScroll = keepScroll && prevMain ? prevMain.scrollTop : 0;
     const dailyScroll = keepScroll && prevDaily ? prevDaily.scrollTop : 0;
     root.innerHTML = `<div class="lx-app">${renderSidebar()}<div class="${dailyView()?'lx-workspace ly-daily':'lx-workspace ly-daily ly-compact'}">${renderTopbar()}<main class="lx-main" tabindex="-1"><div class="lx-main-inner">${RENDERERS[state.route]()}</div></main>${renderLogDock()}</div></div>`;
+    applyNavGroup();
     tickSites();
     if(!dailyView()){
       const tools=$('.lx-main-inner>.v11>.v-body>.lx-status:first-child+.v-tools,.lx-main-inner>.v11>.v-body>.v-tools:first-child');
@@ -5124,11 +5173,21 @@
   }
 
   function routeFromHash() {
-    const raw = location.hash.replace(/^#\/?/, '');
-    // 保留显式书签。
-    if (!raw) { history.replaceState(null, '', '#/daily'); return 'daily'; }
-    const id = raw === 'today' ? 'daily' : raw;
-    return roots.has(id) ? id : 'account';
+    const raw=location.hash.replace(/^#\/?/,'');
+    if(!raw){history.replaceState(null,'','#/daily');return 'daily';}
+    const [base,query='']=raw.split('?'),params=new URLSearchParams(query);
+    const id=base==='today'?'daily':base;
+    const branch=branches.get(id);
+    if(branch){
+      const leaf=branch.children[0];
+      if(leaf.sub!==undefined&&Object.hasOwn(gameSub,leaf.route))gameSub[leaf.route]=leaf.sub;
+      navOpen[id]=true;history.replaceState(null,'',navHash(leaf,id));return leaf.route;
+    }
+    const leaf=NAV_LEAVES.get(params.get('leaf'));
+    if(leaf?.route===id&&leaf.sub!==undefined&&Object.hasOwn(gameSub,id))gameSub[id]=leaf.sub;
+    const group=branches.get(params.get('group'));
+    if(group?.children.some(n=>n.route===id&&(n.sub===undefined||gameSub[id]===n.sub)))navOpen[group.id]=true;
+    return roots.has(id)?id:'account';
   }
 
   document.addEventListener('click', async event => {
@@ -5187,19 +5246,19 @@
       }
       return;
     }
+    const groupTab=target.closest('[data-nav-group-leaf]');
+    if(groupTab){const view=navGroupView();if(view)goNavLeaf(groupTab.dataset.navGroupLeaf,view.group.id);return;}
     const navGroup=target.closest('[data-nav-group]');
     if(navGroup){
-      const id=navGroup.dataset.navGroup;
-      // 母项只负责展开或收起；实际页面只由带 data-nav-leaf 的入口打开。
-      navOpen[id]=!navOpen[id];
-      renderApp(true);
+      const id=navGroup.dataset.navGroup,group=branches.get(id);
+      // The label opens the group's first child. The chevron is the explicit
+      // fold control, so either behavior remains available.
+      if(!target.closest('.nav-caret')&&group?.children.length){goNavLeaf(group.children[0].id,id);return;}
+      navOpen[id]=!navOpen[id];renderApp(true);
       const opened=$('.lx-nav [data-nav-group="'+id+'"]');
-      if(opened){
-        const group=opened.parentElement,nav=opened.closest('.lx-nav');
-        const focus=navOpen[id]&&group.offsetHeight<=nav.clientHeight-16?group:opened;
-        focus.scrollIntoView({block:'nearest'});
-        opened.focus({preventScroll:true});
-      }
+      if(opened){const parent=opened.parentElement,nav=opened.closest('.lx-nav');
+        (navOpen[id]&&parent.offsetHeight<=nav.clientHeight-16?parent:opened).scrollIntoView({block:'nearest'});
+        opened.focus({preventScroll:true});}
       return;
     }
     const overview=target.closest('[data-overview]');
@@ -5335,7 +5394,7 @@
     const routeBtn = target.closest('[data-route]');
     if (routeBtn) {
       const id = routeBtn.dataset.route;
-      if (roots.has(id) && state.route !== id) {
+      if (roots.has(id) && (state.route !== id || navGroupView())) {
         if(desk.busy || auth.busy)return;
         if(id==='legacy')state.catalogGroup='';
         if(id==='daily'||id==='legacy'||id==='today'){desk.query='';desk.group='';state.taskFilter='all';}
@@ -5404,12 +5463,14 @@
       else if (logFloat.open)toggleFloatingLog();
     }
   });
-  window.addEventListener('hashchange', () => { const id = routeFromHash(); if (id !== state.route) { state.route = id; renderApp(false); } });
+  window.addEventListener('hashchange', () => { state.route=routeFromHash();renderApp(false); });
 
   window.addEventListener('beforeunload',e=>{if(dirty()||auto.promise||auto.waiting||stationBusy()||native.pending||native.view?.busy){e.preventDefault();e.returnValue='';}});
   state.route = routeFromHash();
   // 一键日常作为启动首页时，保留所有一级菜单的收起状态。
-  if (state.route === 'daily') navRoute = state.route;
+  if (state.route === 'daily'&&!navGroupView()) navRoute = state.route;
+  let groupRenderPending=false;
+  new MutationObserver(()=>{if(!navGroupView()||groupRenderPending)return;groupRenderPending=true;requestAnimationFrame(()=>{groupRenderPending=false;applyNavGroup();});}).observe($('#lxApp'),{childList:true,subtree:true});
   renderApp(false);
   void refreshBootstrap(true).then(()=>checkUpdateQuietly());
 })();

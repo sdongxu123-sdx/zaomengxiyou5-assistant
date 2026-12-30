@@ -550,7 +550,6 @@
     const note=S.requeue?'已记下刷新，当前读取结束后会重新读取最新存档。':rBusy?`${r.label||'养成助手'}正在处理，结束后会显示核对结果。`:'只作用于当前已登录账号与存档；数值与奖励以游戏内为准。';
     const accountIssue=!s&&S.error&&/没有已连接的游戏账号|尚未连接|账号或存档|请先选择账号/.test(S.error);
     root.innerHTML=`<header class="ref-card-head"><span class="ref-card-icon">${window.lanyueMark(S.active)}</span><h1>${FEATURES[S.active]||'角色养成'}</h1><button type="button" class="lx-btn outline sm lx-right" data-gr-refresh ${rBusy&&r.kind!=='read'?'disabled':''}>${rBusy&&r.kind==='read'?'读取中…':'重新读取当前存档'}</button></header>
-      ${isGrowth?`<div class="dgr-tabs" role="tablist">${TABS.map(([id,label,ico])=>`<button type="button" role="tab" aria-selected="${id===S.active}" class="${id===S.active?'is-active':''}" data-gr-tab="${id}">${window.lanyueMark(id)}${label}</button>`).join('')}</div>`:''}
       <div class="dgr-body">${renderRecord()}${S.error&&!accountIssue?`<div class="dgr-error">${esc(S.error)}</div>`:''}${!rBusy?shortcuts(S.active):''}${body}
         ${rBusy&&!S.requeue?'':`<div class="dgr-toolbar"><span>${esc(note)}</span></div>`}
       </div>`;
@@ -735,7 +734,6 @@
         }
         box.scrollIntoView({block:'center'});$('[data-fg-part]',box).focus({preventScroll:true});return;
       }
-      const tab=e.target.closest('[data-gr-tab]');if(tab){location.hash='#/'+tab.dataset.grTab;return;}
       const op=e.target.closest('[data-forge],[data-pet-do],[data-gr-feather]');if(op){prepareOperation(op);return;}
       const stoveTab=e.target.closest('[data-stove-tab]');
       if(stoveTab){

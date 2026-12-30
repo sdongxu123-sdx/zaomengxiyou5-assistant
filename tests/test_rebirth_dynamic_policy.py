@@ -43,7 +43,9 @@ class TestPolicy(unittest.TestCase):
         tables=fixture();tables[0]["a"]["id"]=102
         with self.assertRaises(ValueError):policy.from_tables(*tables)
     def test_catalog_preserves_13_and_no_config_no_submission(self):
-        self.assertEqual(default_options("RUN_REBIRTH_TRIAL")["target_layer"],"13")
+        self.assertEqual(default_options("RUN_REBIRTH_TRIAL")["target_layer"],"")
+        self.assertEqual(normalize_options("RUN_REBIRTH_TRIAL",{"target_layer":"13"})["target_layer"],"13")
+        self.assertEqual(normalize_options("RUN_REBIRTH_TRIAL",{"target_layer":"30","mode":"claim_only"})["target_layer"],"30")
         with mock.patch("engine.core.lanyue_rebirth_policy.public_limits",return_value={"configured":False}):
             task=task_view("RUN_REBIRTH_TRIAL")
             self.assertEqual(task["key"],"RUN_REBIRTH_TRIAL")
@@ -67,15 +69,15 @@ class TestPolicy(unittest.TestCase):
                   "地阶叁重（第13层）","地阶拾重（第20层）","天阶壹重（第21层）","天阶拾重（第30层）"]
         with mock.patch("engine.core.lanyue_rebirth_policy.public_limits",return_value=limits):
             o=next(o for o in task_view("RUN_REBIRTH_TRIAL")["options"] if o["key"]=="target_layer")
-            self.assertEqual([c["value"] for c in o["choices"]],list(map(str,range(1,31))))
-            self.assertEqual(o["default"],"13")
-            self.assertEqual([o["choices"][i-1]["label"] for i in (1,10,11,13,20,21,30)],expected)
+            self.assertEqual([c["value"] for c in o["choices"]],[""]+list(map(str,range(1,31))))
+            self.assertEqual(o["default"],"")
+            self.assertEqual([o["choices"][i]["label"] for i in (1,10,11,13,20,21,30)],expected)
             self.assertEqual(normalize_options("RUN_REBIRTH_TRIAL",{"target_layer":"27"})["target_layer"],"27")
         with mock.patch("engine.core.lanyue_rebirth_policy.public_limits",return_value={"configured":False}):
             o=next(o for o in task_view("RUN_REBIRTH_TRIAL")["options"] if o["key"]=="target_layer")
-            self.assertEqual([c["value"] for c in o["choices"]],list(map(str,range(1,31))))
-            self.assertEqual(o["default"],"13")
-            self.assertEqual(o["choices"][12]["label"],expected[3])
+            self.assertEqual([c["value"] for c in o["choices"]],[""]+list(map(str,range(1,31))))
+            self.assertEqual(o["default"],"")
+            self.assertEqual(o["choices"][13]["label"],expected[3])
 
     def test_window_reward_only_and_expiry(self):
         trial={"id":101,"status":"expired","end":"2027-01-03","source":"same"}
@@ -158,7 +160,7 @@ class TestPolicy(unittest.TestCase):
                 rt.run(None,bad,lambda:bad,lambda *a:calls.append(a),sleep=lambda _:None,log=lambda _:None,max_layer=21,policy=p)
         self.assertEqual(calls,[])
         self.assertEqual(normalize_options("RUN_REBIRTH_TRIAL",{"target_layer":"30"})["target_layer"],"30")
-        self.assertEqual(default_options("RUN_REBIRTH_TRIAL")["target_layer"],"13")
+        self.assertEqual(default_options("RUN_REBIRTH_TRIAL")["target_layer"],"")
 
     def test_no_duplicate_settlement_after_mismatched_confirmation(self):
         p=policy.from_tables(*fixture())

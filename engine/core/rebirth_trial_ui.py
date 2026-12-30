@@ -10,20 +10,23 @@ class RebirthTrialPage:
         if parent is None:
             self.page=ttk.Frame(notebook,padding=12);notebook.add(self.page,text='轮回试炼')
         else:
-            self.page=ttk.LabelFrame(parent,text='轮回试炼 · 前13层及领奖',padding=12)
+            self.page=ttk.LabelFrame(parent,text='轮回试炼',padding=12)
             self.page.pack(fill='x',padx=4,pady=6)
             self.page._default_expanded=True
         self.summary=tk.StringVar(value='请先查询当前账号与存档的轮回试炼进度。')
         ttk.Label(self.page,textvariable=self.summary).pack(anchor='w',pady=8)
         row=ttk.Frame(self.page);row.pack(fill='x')
-        for label,action in [('查询进度','query'),('挑战至第13层','run'),('领取已达成奖励（至13层）','reward')]:
+        for label,action in [('查询进度','query'),('挑战至目标层','run'),('领取已达成奖励','reward')]:
             button=ttk.Button(row,text=label,command=lambda a=action:self.launch(a));button.pack(side='left',padx=4);self.buttons.append(button)
             if action!='query':button._activity_key='RUN_REBIRTH_TRIAL' if action=='run' else 'RUN_REBIRTH_REWARD'
+        self.target=tk.StringVar(value='')
         self.wait=tk.StringVar(value='10')
         row=ttk.Frame(self.page);row.pack(fill='x',pady=12)
+        ttk.Label(row,text='目标层数：').pack(side='left')
+        ttk.Combobox(row,textvariable=self.target,values=[str(i) for i in range(1,31)],state='readonly',width=6).pack(side='left',padx=4)
         ttk.Label(row,text='每关等待（秒，最低10）：').pack(side='left')
         ttk.Spinbox(row,from_=10,to=3600,textvariable=self.wait,width=8).pack(side='left')
-        ttk.Label(self.page,text='最高仅挑战到第13层。1～10层要求出战角色战力14万，11～13层要求56万；不叠加双人战力。战力不足时停在已完成层数，遇到录像要求或异常停止。\n可领取的奖励档位：3、6、9、11、13层。领奖单独确认，不受当前战力限制，不自动购买或重置。',wraplength=950).pack(anchor='w',pady=8)
+        ttk.Label(self.page,text='按官方配置和所选目标层数挑战；不叠加双人战力。战力不足时停在已完成层数，遇到录像要求或异常停止。\n按最新官方配置领取已达标奖励。领奖单独确认，不受当前战力限制，不自动购买或重置。',wraplength=950).pack(anchor='w',pady=8)
     def refresh_availability(self,states=None):
         from activity_availability import availability_snapshot
         states=states if states is not None else availability_snapshot()
@@ -37,7 +40,7 @@ class RebirthTrialPage:
 
     def render(self,data):
         self.data=data
-        available=[str(n) for n in (3,6,9,11,13) if data['cur']>=n and data.get('reward',{}).get(str(1800100+n))==1]
+        available=[str(n) for n in data.get('reward_layers',()) if data['cur']>=n and data.get('reward',{}).get(str(1800100+n))==1]
         source=data.get('score_source','query')
         total=data.get('total_score')
         if total is None:total=float(data.get('score',0))+(0 if source=='settlement' else data['cur']*10000)
@@ -56,16 +59,20 @@ class RebirthTrialPage:
                 if not d or d['account']!=str(a.get('username','')) or d['slot']!=int(self.app.cmb_slot.get()):raise ValueError('请先查询当前账号与槽位')
                 wait=float(self.wait.get())
                 if not 10<=wait<=3600:raise ValueError('间隔须为10～3600秒')
-                if action=='run' and d['cur']>=13:
-                    messagebox.showinfo('已完成','当前已达到13层，无需挑战。',parent=self.page);return
                 if action=='run':
+                    from rebirth_trial import required_power
+                    raw=self.target.get()
+                    if not raw.isdecimal() or not 1<=int(raw)<=d.get('official_max',0):raise ValueError('请选择有效目标层数')
+                    goal=int(raw)
+                    if d['cur']>=goal:
+                        messagebox.showinfo('已完成','当前已达到目标层，无需挑战。',parent=self.page);return
                     actor=d.get('combat_power')
                     if not actor:raise ValueError('请先查询确认出战角色战力')
-                    need=140000 if d['cur']<10 else 560000
+                    need=required_power(d['cur']+1)
                     if actor['value']<need:raise ValueError('出战角色战力不足下一层要求%s'%need)
-                    goal=13 if actor['value']>=560000 else 10
                     text='出战%sP，战力%g\n从已通关%s层最多推进到第%s层，每关等待%s秒。确认挑战？'%(actor['index']+1,actor['value'],d['cur'],goal,wait)
-                else:text='领取当前已达成的3、6、9、11、13层奖励，确认领取？'
+                    args+=['--max-layer',str(goal)]
+                else:text='领取当前已达成的阶段奖励，确认领取？'
                 if not messagebox.askyesno('轮回试炼',text,parent=self.page):return
                 args+=['--account',d['account'],'--slot',str(d['slot']),'--act-id',str(d['actId']),'--wait',str(wait)]
             self.data=None;self.app._launch(args)

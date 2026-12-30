@@ -18,28 +18,62 @@ def binding(policy):
     candidate["fingerprint"]=hashlib.sha256(json.dumps(candidate,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode("utf8")).hexdigest()
     return candidate
 
+class VoteReadError(RuntimeError):
+    """Fixed, non-sensitive field diagnostic."""
+
+def _nonnegative(value, *, mark=False):
+    # JSON adapters may represent ActionScript numbers as integer strings or
+    # integral floats. Never infer an absent or ambiguous voted marker.
+    if isinstance(value,bool):
+        if mark:return int(value)
+        raise VoteReadError("count_invalid")
+    if type(value) is str and value in ("true","false") and mark:
+        return int(value=="true")
+    if type(value) is str and value.isascii() and value.isdecimal() and len(value)<=10:
+        value=int(value)
+    if type(value) is float and value.is_integer() and 0<=value<=10**9:
+        value=int(value)
+    if type(value) is not int or not 0<=value<=10**9:
+        raise VoteReadError("marker_invalid" if mark else "count_invalid")
+    return value
+
 def parse(reply,policy):
-    rt.checked(reply)
-    if reply.get('consume')!={}:rt._not_consumed(reply)
+    if not isinstance(reply,dict) or reply.get("code")!=200 or reply.get("error"):
+        raise VoteReadError("server_refused")
+    if reply.get("consume")!={}:
+        try:rt._not_consumed(reply)
+        except RuntimeError:raise VoteReadError("consume_invalid") from None
     base=binding(policy)
-    raw=reply.get("vote");mark=reply.get("voteNum")
-    if not isinstance(raw,dict) or type(mark) not in (int,bool) or mark<0:
-        raise RuntimeError("服务器未明确返回投票状态")
-    valid={str(i) for i in range(len(base["names"]))}
-    if any(k not in valid or type(v) is not int or not 0<=v<=10**9 for k,v in raw.items()):
-        raise RuntimeError("投票总数回包异常")
-    return {**base,"status":"voted" if bool(mark) else "ready",
-            "counts":[raw.get(str(i),0) for i in range(len(base["names"]))]}
+    raw=reply.get("vote")
+    if "voteNum" not in reply:raise VoteReadError("marker_missing")
+    mark=_nonnegative(reply.get("voteNum"),mark=True)
+    n=len(base["names"])
+    if isinstance(raw,list):
+        if len(raw)>n:raise VoteReadError("index_invalid")
+        raw={str(i):v for i,v in enumerate(raw) if v is not None}
+    if not isinstance(raw,dict):
+        raise VoteReadError("vote_shape")
+    valid={str(i) for i in range(n)}
+    if any(k not in valid for k in raw):
+        raise VoteReadError("index_invalid")
+    return {**base,"status":"voted" if mark else "ready",
+            "counts":[_nonnegative(raw.get(str(i),0)) for i in range(n)]}
 
 def read(flow,info,policy):
     base=binding(policy)
     state=rt.state(info);rt._assert_period(state,policy)
-    if state["cur"]<base["floor"]:
-        return {**base,"status":"locked","counts":[]}
     try:require_open("RUN_REBIRTH_TRIAL")
     except RuntimeError:
         return {**base,"status":"closed","counts":[]}
-    return parse(flow.request(GET,{}),policy)
+    locked=state["cur"]<base["floor"]
+    try:
+        result=parse(flow.request(GET,{}),policy)
+    except VoteReadError as exc:
+        return {**base,"status":"locked" if locked else "unknown","counts":[],"issue":str(exc)}
+    except (ValueError,RuntimeError,TypeError,KeyError,OSError):
+        return {**base,"status":"locked" if locked else "unknown","counts":[],"issue":"read_failed"}
+    if locked:result["status"]="locked"
+    return result
 
 def submit(flow,info,refresh,policy,selection,fingerprint,period,on_boundary=lambda:None,on_verify=lambda:None):
     base=binding(policy)

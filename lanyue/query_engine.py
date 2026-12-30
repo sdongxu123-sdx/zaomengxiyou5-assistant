@@ -144,7 +144,7 @@ DEFINITIONS = (
         "id": "rebirth_trial",
         "label": "轮回试炼进度",
         "eyebrow": "轮回试炼 · 只读",
-        "description": "读取服务器当前层数、累计总分与出战参考战力；原脚本托管上限为 13 层。",
+        "description": "读取服务器当前层数、累计总分、参考战力与投票状态。",
         "boundary": "只用 --action query；不开启挑战、不结算、不领取阶段奖励。",
         "script": "rebirth_trial.py",
         "marker": "__REBIRTH_STATE__",
@@ -816,21 +816,23 @@ class ReadOnlyQueryRunner:
                     names=vote_info.get("names");counts=vote_info.get("counts");limit=vote_info.get("max")
                     fp=vote_info.get("fingerprint");kind=vote_info.get("status")
                     if (type(period) is int and vote_info.get("period")==period and vote_info.get("floor")==vote
-                            and kind in ("ready","voted","locked","closed") and isinstance(names,list)
+                            and kind in ("ready","voted","locked","closed","unknown") and isinstance(names,list)
                             and 1<=len(names)<=30 and all(isinstance(n,str) and 1<=len(n)<=40 and n.isprintable() for n in names)
                             and len(set(names))==len(names) and type(limit) is int and 1<=limit<=min(3,len(names))
                             and isinstance(fp,str) and re.fullmatch(r"[0-9a-f]{64}",fp)
-                            and isinstance(counts,list) and ((kind in ("locked","closed") and not counts) or
-                                (kind in ("ready","voted") and len(counts)==len(names) and all(type(c) is int and 0<=c<=10**9 for c in counts)))):
+                            and isinstance(counts,list) and ((kind in ("locked","closed","unknown") and not counts) or
+                                (kind in ("ready","voted","locked") and len(counts)==len(names) and all(type(c) is int and 0<=c<=10**9 for c in counts)))):
                         normalized_vote={"status":kind,"period":period,"floor":vote,"names":list(names),
                                          "max":limit,"fingerprint":fp,"counts":list(counts)}
+                        if vote_info.get("issue") in ("server_refused","marker_missing","marker_invalid","vote_shape","index_invalid","count_invalid","consume_invalid","read_failed"):
+                            normalized_vote["issue"]=vote_info["issue"]
                 return self._result(query_id, f"服务器记录第 {current} 层 · 总分 {total_score}",facts,rows,
-                    "按当前官方配置显示；14–30层已核对官方客户端协议，仅离线验证，需录像或联机即停止。未开启挑战、提交结算或领取奖励。",
+                    "按当前官方配置显示；需录像或联机即停止。未开启挑战、提交结算或领取奖励。",
                     rebirth={"period":period,"current":current,"total_score":total_score,"vote":normalized_vote})
             if current < legacy_maximum:
                 needed = 140000 if current + 1 <= 10 else 560000
                 facts.append({"label": "下一层参考战力", "value": f"{needed:,}"})
-            return self._result(query_id, f"服务器记录第 {current} 层 · 总分 {total_score}", facts, [], "仅展示服务器真实进度，不把当前层数截成原脚本上限。原脚本只托管前 13 层；本结果不表示已通关或可领奖。没有开启挑战、提交战斗结算或领取阶段奖励。")
+            return self._result(query_id, f"服务器记录第 {current} 层 · 总分 {total_score}", facts, [], "仅展示服务器真实进度；配置未核实时不推断可挑战或可领奖状态。未开启挑战、结算或领取奖励。")
         if query_id == "relic_explore":
             pages = _int(raw.get("pages"))
             raw_nodes = raw.get("nodes")
