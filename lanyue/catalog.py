@@ -536,8 +536,8 @@ _REAL_DUNGEON_GUIDES = {
 }
 TASKS["RUN_ANCIENT_FORMULA"].update({
         "key": "RUN_ANCIENT_FORMULA",
-        "label": "上古丹方 · 免费炼制与任务领奖",
-        "original_name": "上古丹方 · 免费炼制与任务领奖",
+        "label": "炼制丹方 · 免费炼制与任务领奖",
+        "original_name": "炼制丹方 · 免费炼制与任务领奖",
         "group": "活动副本",
         "group_id": "limited-events",
         "note": "当期开放的限时活动 · 只领已完成丹方任务 · 可选免费材料炼制一次",
@@ -861,8 +861,8 @@ TASKS["RUN_DEMON_TOWER2"].update({
 })
 _mh_names = "九江穴 瑶碧山 太山 鹿吴之山 谯明之河 小次之山 极渊 北极柜山 荒域 圭阝山 钩吾山谷 洪蒙金山 北冥".split()
 TASKS["RUN_MANHUANG"].update({
-    "key": "RUN_MANHUANG", "label": "蛮荒 · 自选关卡免费宝箱",
-    "original_name": "蛮荒 · 自选关卡免费宝箱",
+    "key": "RUN_MANHUANG", "label": "上古蛮荒 · 自选关卡免费宝箱",
+    "original_name": "上古蛮荒 · 自选关卡免费宝箱",
     "note": "周常 · 单账号免费宝箱；组队报名与多人领奖在独立工具",
     "short_summary": "自选已通关关卡 · 最多5轮 · 共享宝箱逐项核对",
     "paid": False,

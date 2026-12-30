@@ -330,7 +330,7 @@ class WeeklyCatalogPolicyTests(unittest.TestCase):
         rows = {t["key"]: t for t in public_catalog()["tasks"]}
         for key, label, original, summary in (
             (TOWER, "镇妖塔", "镇妖塔 · 免费挑战与灵符符魂领取", "最高纪录层段（不切层） · 最多 {n} 轮"),
-            (MAN, "蛮荒 · 自选关卡免费宝箱", "蛮荒 · 自选关卡免费宝箱", "单人版最高已通关 · 最多{n}轮 · 只领共享宝箱材料"),
+            (MAN, "上古蛮荒 · 自选关卡免费宝箱", "上古蛮荒 · 自选关卡免费宝箱", "单人版最高已通关 · 最多{n}轮 · 只领共享宝箱材料"),
         ):
             with self.subTest(key=key):
                 task = TASKS[key]

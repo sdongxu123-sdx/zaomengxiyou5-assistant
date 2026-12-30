@@ -406,7 +406,7 @@
     board.innerHTML = `
       <header class="ref-card-head">
         <span class="ref-card-icon">${svg(MODES[kind].icon,16)}</span>
-        <h1>${kind==='world'?'BOSS挑战':esc(MODES[kind].label)}</h1>${['world','union'].includes(kind)?'<button type="button" class="lx-btn outline sm pvp-telemetry-jump" data-pvp-jump>查看输出排行 ↓</button>':''}
+        <h1>${esc(MODES[kind].label)}</h1>${['world','union'].includes(kind)?'<button type="button" class="lx-btn outline sm pvp-telemetry-jump" data-pvp-jump>查看输出排行 ↓</button>':''}
       </header>
       <div class="pvp-body">
         ${pvp.error ? `<div class="pvp-error" role="alert">${esc(pvp.error)}</div>` : ''}

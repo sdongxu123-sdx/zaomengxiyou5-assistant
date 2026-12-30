@@ -124,8 +124,8 @@ DEFINITIONS = (
     },
     {
         "id": "pet_collect_status",
-        "label": "宠物采集 · 三档工位",
-        "eyebrow": "宠物采集 · 只读",
+        "label": "灵宠采集 · 三档工位",
+        "eyebrow": "灵宠采集 · 只读",
         "description": "读取三个灵宠采集工位的空档、采集中、可领取或已领取状态、材料、时长档位、宠物与查询时剩余时间。",
         "boundary": "内置无参只读适配器，仅进入本机存档读取 collectData 后断开；按服务器下发时间分类。不领取、不双倍领取、不点券必得、不重派、不召回、不立即完成、不抽妖王帖、不购买限购商品。",
         "script": "lanyue_pet_collect_status.py",
@@ -967,21 +967,21 @@ class ReadOnlyQueryRunner:
             server_time, raw_slots = raw.get("server_time"), raw.get("slots")
             if (not isinstance(raw.get("has_field"), bool) or raw.get("config_loaded") is not True
                     or not isinstance(raw_slots, list) or len(raw_slots) != 3):
-                raise ReadOnlyQueryError("宠物采集记录或游戏配表缺失，结果未采用。")
+                raise ReadOnlyQueryError("灵宠采集记录或游戏配表缺失，结果未采用。")
             def whole(value, low, high):
                 return isinstance(value, int) and not isinstance(value, bool) and low <= value <= high
             if server_time is not None and not whole(server_time, 1, 10**15):
-                raise ReadOnlyQueryError("宠物采集的服务器时间无效，结果未采用。")
+                raise ReadOnlyQueryError("灵宠采集的服务器时间无效，结果未采用。")
             labels = {"idle": "空档位", "running": "采集中", "claimable": "可领取",
                       "claimed": "已领取", "unknown": "无法确认"}
             grouped = {key: [] for key in labels}
             seen, rows = set(), []
             for slot in raw_slots:
                 if not isinstance(slot, dict):
-                    raise ReadOnlyQueryError("宠物采集工位记录无效，结果未采用。")
+                    raise ReadOnlyQueryError("灵宠采集工位记录无效，结果未采用。")
                 pos, state = slot.get("pos"), slot.get("state")
                 if not whole(pos, 0, 2) or pos in seen or state not in labels:
-                    raise ReadOnlyQueryError("宠物采集工位编号或状态无效，结果未采用。")
+                    raise ReadOnlyQueryError("灵宠采集工位编号或状态无效，结果未采用。")
                 seen.add(pos)
                 material, gear_text, pet_name = (slot.get(key) for key in ("material", "gear_text", "pet_name"))
                 pet_level, remain, output_count = slot.get("pet_level"), slot.get("remain_ms"), slot.get("output_count")
@@ -989,7 +989,7 @@ class ReadOnlyQueryRunner:
                         or len(material) > 80 or len(gear_text) > 24 or len(pet_name) > 42
                         or not (pet_level is None or whole(pet_level, 0, 100000))
                         or not (output_count is None or whole(output_count, 0, 10**9))):
-                    raise ReadOnlyQueryError("宠物采集展示字段无效，结果未采用。")
+                    raise ReadOnlyQueryError("灵宠采集展示字段无效，结果未采用。")
                 if state == "running":
                     if not whole(remain, 1, 10**15) or server_time is None:
                         raise ReadOnlyQueryError("采集中的服务器剩余时间无效，结果未采用。")
@@ -997,7 +997,7 @@ class ReadOnlyQueryRunner:
                     if remain != 0 or server_time is None:
                         raise ReadOnlyQueryError("可领取工位的时间标记无效，结果未采用。")
                 elif remain is not None:
-                    raise ReadOnlyQueryError("宠物采集工位的剩余时间与状态不一致，结果未采用。")
+                    raise ReadOnlyQueryError("灵宠采集工位的剩余时间与状态不一致，结果未采用。")
                 grouped[state].append(pos + 1)
                 pieces = []
                 if material:

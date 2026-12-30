@@ -94,7 +94,7 @@
       reportLink('活跃与时装进度','liveness_status','fashion_online'),reportLink('角色存档','role_records')
     ]},
     {id:'battle',label:'竞技排行',icon:'shield',links:[
-      reportLink('BOSS挑战','boss_status'),reportLink('通天河','river_status'),reportLink('擂台竞猜','cup_status'),
+      reportLink('世界BOSS','boss_status'),reportLink('通天河','river_status'),reportLink('擂台竞猜','cup_status'),
       reportLink('竞技状态','pvp_status'),byTask('竞技场','arena'),byTask('斗宠大会','pet-arena')
     ]},
     {id:'updates',label:'版本与活动',icon:'clock',links:[
@@ -166,7 +166,7 @@
       {id:'fairyDispatch',label:'幻兽派遣',route:'fun',sub:'dispatch'},
       {id:'fairyFeed',label:'幻兽喂养',route:'fun',sub:'feed'},
       {id:'petOverview',label:'宠物一览',route:'petOverview'},
-      {id:'collect',label:'宠物采集',route:'fun',sub:'collect'},
+      {id:'collect',label:'灵宠采集',route:'fun',sub:'collect'},
       {id:'quick',label:'宠物捕捉',route:'fun',sub:'quick'}
     ]},
     {id:'newbieNav',label:'新手福利',icon:'gift',group:'玩法',children:[
@@ -181,7 +181,7 @@
     {id:'idleBattle',label:'挂机对战',icon:'shield',group:'玩法',children:[
       {id:'battle',label:'斗神大会',route:'battle'},
       {id:'brawl',label:'灵宠乱斗',route:'brawl'},
-      {id:'boss',label:'BOSS挑战',route:'boss'},
+      {id:'boss',label:'世界BOSS',route:'boss'},
       {id:'leagueBoss',label:'联盟BOSS',route:'leagueBoss'},
       {id:'cup',label:'擂台竞猜',route:'cup'}
     ]},
@@ -1186,7 +1186,7 @@
     RUN_FAIRY_REWARD:'幻兽派遣',RUN_FOREST:'神兽森林',RUN_PET_TOWER:'灵宠试炼',RUN_DEMON_TOWER2:'镇妖塔',
     RUN_MANHUANG:'上古蛮荒',RUN_NIGHTMARE_SKY:'噩梦天树王',RUN_TEN:'十殿阎罗/五毒炼狱',RUN_ACCEPT_DAILY_TASKS:'精英每日任务',
     RUN_ARENA:'竞技场',RUN_PET_ARENA:'斗宠大会',RUN_WEEKEND_BUFF:'周末加成礼包',RUN_RIVER_ROB:'通天河（周末限时）',RUN_WEEKEND_ONLINE:'周末在线领奖',
-    RUN_ACT_GM:'GM切磋',RUN_ACT_XBAJIE:'邪八戒',RUN_ACT_XBAILONG:'邪白龙',RUN_ACT_XTANG:'邪·唐僧',RUN_ACT_XLONG:'邪·龙女',RUN_NINE_TOWER:'九宫玄塔',RUN_SKY:'天树王',
+    RUN_ACT_GM:'GM切磋',RUN_ACT_XBAJIE:'邪·八戒',RUN_ACT_XBAILONG:'邪·白龙',RUN_ACT_XTANG:'邪·唐僧',RUN_ACT_XLONG:'邪·龙女',RUN_NINE_TOWER:'九宫玄塔',RUN_SKY:'天树王',
     RUN_PET_PVE_FIRST:'万兽秘境首通',RUN_PET_PVE_DAILY:'万兽秘境',RUN_STAR_MAZE:'星斗幻境',
     RUN_CLOUD_LADDER:'登云梯',RUN_BEAST_INVASION:'凶兽入侵',RUN_ANCIENT_FORMULA:'炼制丹方',
     RUN_RELIC_TREASURE:'遗迹寻宝',RUN_WANXIANG:'万象古树',RUN_FREE_MAZE:'造梦迷宫',RUN_LIVENESS:'每日活跃',
@@ -3662,7 +3662,7 @@
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.3 · 11028';
+    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.3 · 11030';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');
@@ -3789,7 +3789,7 @@
     fun:[
       ['quick','快捷抓宠',()=>'<div id="petQuickSlot" class="dpet-slot"></div>'],
       ['caveShop','藏宝仙魄商店',()=>toolBody('caveShop')],
-      ['collect','宠物采集',()=>renderCollection('paw','宠物采集',[findTask('RUN_PET_COLLECT')],['pet_collect_status','pet_roster_status'],btn('data-native-quick','采集与派遣','paw','outline sm'))],
+      ['collect','灵宠采集',()=>renderCollection('paw','灵宠采集',[findTask('RUN_PET_COLLECT')],['pet_collect_status','pet_roster_status'],btn('data-native-quick','采集与派遣','paw','outline sm'))],
       ['dispatch','幻兽派遣',()=>renderCollection('paw','幻兽派遣',[findTask('RUN_FAIRY_REWARD')],['fairy_dispatch'],btn('data-route="fairy"','派遣表','book','outline sm'))],
       ['feed','幻兽喂养',()=>renderCollection('paw','幻兽喂养',[findTask('RUN_FAIRY_FEED')],['fairy_feed'])]
     ],

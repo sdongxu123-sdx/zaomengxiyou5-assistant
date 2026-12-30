@@ -10,7 +10,7 @@ from pathlib import Path
 
 PAGES = {
     "fashion": ("玉珠商店", ("jade",)),
-    "collect": ("宠物采集", ("start","reward","cycle","renew")),
+    "collect": ("灵宠采集", ("start","reward","cycle","renew")),
     "dispatch": ("幻兽派遣", ("send","claim","freeRefresh")),
     "caveShop": ("藏宝仙魄商店", ("scrolls",)),
     "market": ("黑市", ("single","refresh","soul","ticket","auto")),
