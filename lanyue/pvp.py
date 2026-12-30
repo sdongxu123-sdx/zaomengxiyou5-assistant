@@ -21,6 +21,7 @@ from pathlib import Path
 
 from .service import ConflictError, ValidationError, _ActiveAction
 from engine.core.lanyue_boss_telemetry import empty as empty_telemetry, clean_patch as clean_telemetry
+from engine.core.lanyue_boss_live_control import FILE_ENV,TOKEN_ENV,FIELDS as LIVE_FIELDS,clean_state as clean_live,numeric as live_number
 
 PREFIX = "@@DSPVP@@"
 WORKER = Path(__file__).resolve().with_name("pvp_original.py")
@@ -211,7 +212,7 @@ class _Controller:
         if not isinstance(req, dict):
             raise ValidationError("请检查请求。")
         cmd = req.get("cmd")
-        if cmd not in {"state", "poll", "start", "stop", "save"}:
+        if cmd not in {"state", "poll", "start", "stop", "save", "adjust"}:
             raise ValidationError("不支持的操作。")
         with b._lock:
             try:
@@ -232,6 +233,38 @@ class _Controller:
                             proc.terminate()
                         except OSError:
                             pass
+                return self.state(scope)
+            if cmd=="adjust":
+                rec=self.record;ctx=self.ctx
+                control=(rec or {}).get("live_control") or {}
+                if (not rec or rec.get("kind") not in ("world","union") or not rec.get("busy") or not ctx
+                        or ctx.cancel.is_set() or not scope or scope!=b.storage.current_scope()
+                        or rec.get("scope")!=scope or req.get("scope")!=scope or req.get("id")!=rec.get("id")):
+                    raise ConflictError("本次房间执行已结束或存档变化，不能调整。")
+                if req.get("confirm") is not True:
+                    raise ValidationError("请先明确应用本次输出调整。")
+                if not getattr(ctx,"live_control_path",None) or not getattr(ctx,"process",None) or ctx.process.poll() is not None:
+                    raise ConflictError("本次运行尚未进入可调整状态。")
+                revision=req.get("revision")
+                if type(revision) is not int or revision!=control.get("revision") or control.get("pending"):
+                    raise ConflictError("输出设置已变化或仍等待引擎回执，请刷新后再调整。")
+                params=req.get("params");available=control.get("available") or {}
+                if not isinstance(params,dict) or not params or not set(params)<=set(LIVE_FIELDS):
+                    raise ValidationError("请填写本次可实时调整的参数。")
+                for key,value in params.items():
+                    field=available.get(key)
+                    if not isinstance(field,dict) or not live_number(value,field["max"]):
+                        raise ValidationError("该参数当前不能调整或超过本次已确认范围。")
+                next_revision=revision+1
+                path=ctx.live_control_path
+                temp=path.with_suffix(".tmp")
+                try:
+                    temp.write_text(json.dumps({"token":ctx.token,"revision":next_revision,"params":params},allow_nan=False),encoding="utf8")
+                    os.replace(temp,path)
+                except OSError:
+                    raise ConflictError("本次调整未交给引擎，请稍后重新核对。") from None
+                control.update(pending=True,status="pending",message="调整已交给当前执行，等待引擎确认生效。")
+                ctx.live_pending_revision=next_revision
                 return self.state(scope)
             if cmd=="save":
                 if not scope or scope!=b.storage.current_scope() or req.get("scope")!=scope:
@@ -269,7 +302,9 @@ class _Controller:
             rec = {"id": token, "kind": kind, "label": LABELS[kind], "scope": scope,
                    "busy": True, "status": "starting", "message": "正在准备连接游戏服务器…",
                    "progress": "尚未连接。", "options": summary, "started_at": _now(), "ended_at": None}
-            if kind in {"world","union"}:rec["telemetry"]=empty_telemetry()
+            if kind in {"world","union"}:
+                rec["telemetry"]=empty_telemetry()
+                rec["live_control"]={"available":{k:None for k in LIVE_FIELDS},"current":{k:None for k in LIVE_FIELDS},"revision":0,"pending":False,"mode":"unavailable","status":"waiting","message":"等待进入房间并确认当前实际输出方式。","updated_at":None}
             ctx = _ActiveAction(record={"id": token, "message": rec["message"]}, token=token)
             self.ctx = ctx
             self.record = rec
@@ -293,10 +328,14 @@ class _Controller:
         terminal = None
         try:
             engine = b.engine
-            env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("ZM5_", "ACCOUNT_"))}
+            env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("ZM5_", "ACCOUNT_")) and k.upper() not in (FILE_ENV,TOKEN_ENV)}
             env.update(PYTHONPATH=os.pathsep.join([str(engine.app_dir), str(engine.deps_dir)]),
                        PYTHONDONTWRITEBYTECODE="1", PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
             with tempfile.TemporaryDirectory(prefix="ds-pvp-", dir=b.storage.root) as folder:
+                if kind in {"world","union"}:
+                    with b._lock:
+                        ctx.live_control_path=Path(folder)/"live-boss-control.json"
+                        env.update({FILE_ENV:str(ctx.live_control_path),TOKEN_ENV:ctx.token})
                 proc = subprocess.Popen(
                     [engine.python_exe, "-u", str(WORKER)],
                     env=env, cwd=folder, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -342,6 +381,34 @@ class _Controller:
                                         if "self_percent" in patch:tm["self_percent_at"]=now
                                         if "player_count" in patch:tm["count_at"]=now
                                         if "rankings" in patch:tm["rankings_at"]=now
+                        elif kind in {"world","union"} and isinstance(msg.get("live_control"),dict):
+                            live=clean_live(msg["live_control"])
+                            if live is not None:
+                                with b._lock:
+                                    old=rec["live_control"];rev=live["revision"]
+                                    pending=getattr(ctx,"live_pending_revision",None)
+                                    bounds=live["available"];opts=rec["options"]
+                                    valid=True
+                                    for key in LIVE_FIELDS:
+                                        field=bounds[key];limit=opts.get(key)
+                                        if field is not None and ((limit is not None and field["max"]>limit)
+                                                or (key=="target_percent" and (not opts.get("attack_target") or not opts.get("idle_mode")))):
+                                            valid=False
+                                    if valid and rev>=old["revision"] and (rev==old["revision"] or rev==pending):
+                                        # A same-revision lock update may arrive just as a new
+                                        # instruction is queued. Keep it pending until exact ACK.
+                                        awaiting=pending is not None and rev!=pending
+                                        if pending==rev:ctx.live_pending_revision=None
+                                        reason=live.pop("reason")
+                                        description={"initial":"已确认本次实际输出方式。可调参数不得超过开始时确认的上限。",
+                                            "applied":"当前执行已确认生效；不影响已保存设置。",
+                                            "idle":"当前已进入挂机，不能恢复主动攻击。",
+                                            "invalid":"引擎未应用本次调整，保留原设置。",
+                                            "no_live_fields":"当前输出方式没有可即时修改的参数。",
+                                            "target_closed":"当前目标已结束，不能恢复攻击。"}[reason]
+                                        if awaiting:description="调整已交给当前执行，等待引擎确认生效。"
+                                        old.update(live,pending=awaiting,message=description,updated_at=_now())
+                                        if awaiting:old["status"]="pending"
                         elif isinstance(msg.get("terminal"), dict):
                             terminal = msg["terminal"]
                 proc.wait()
@@ -375,6 +442,11 @@ class _Controller:
                                if hint else "原版脚本未确认正常结束，可能没有完成，也可能已有场次或伤害生效。请到游戏内核对。")
                     message += " 已保留本次结果供核对；核对前不会自动重发。"
                 rec.update(busy=False, status=status, message=message, ended_at=_now())
+                if kind in {"world","union"}:
+                    live=rec["live_control"];was_pending=live.get("pending")
+                    live.update(available={k:None for k in LIVE_FIELDS},pending=False,status="closed",
+                                message="执行已结束；未收到确认的调整不视为已生效。" if was_pending else "执行已结束，不能继续调整。")
+                    ctx.live_control_path=None;ctx.live_pending_revision=None
                 if self.ctx is ctx:
                     self.ctx = None
                 if b._action_ctx is ctx:

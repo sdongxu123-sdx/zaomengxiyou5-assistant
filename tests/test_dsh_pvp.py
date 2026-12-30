@@ -31,7 +31,17 @@ def emit(obj):
     print(prefix + json.dumps(obj), flush=True)
 mode = os.environ.get("LANYUE_TEST_DSH_PVP_MODE", "done")
 emit({"progress": "正在处理隔离演练任务"})
-if mode == "telemetry":
+if mode == "live":
+    import lanyue_boss_live_control as lc
+    lc.set_sink(lambda state:emit({"live_control":state}))
+    c=lc.LiveControl(300000,5.05,mode="expected",target_enabled=True)
+    deadline=time.monotonic()+10
+    while time.monotonic()<deadline:
+        c.update(300000,5.05)
+        if c.revision>=2:break
+        time.sleep(0.05)
+    emit({"terminal":{"code":0,"reason":""}})
+elif mode == "telemetry":
     emit({"telemetry":{"hp":750,"hp_max":1000,"self_hit":125,"rankings":[{"rank":1,"name":"虚拟玩家","percent":12.5,"group":"high","is_self":True,"uid":"hidden","hit":999,"secret":"hidden"}],"rankings_complete":True}})
     emit({"telemetry":{"player_count":9,"self_percent":0,"self_percent_source":"self"}})
     emit({"telemetry":{"self_percent":21.44,"self_percent_source":"rank"}})
@@ -241,6 +251,7 @@ class PvpControllerTests(unittest.TestCase):
         self.assertEqual(self.scope, self.bench.storage.current_scope())
         self.fake = root / "fake_worker.py"
         self.fake.write_text(FAKE_WORKER, encoding="utf-8")
+        shutil.copyfile(Path(pvp.__file__).resolve().parent.parent/"engine"/"core"/"lanyue_boss_live_control.py",core/"lanyue_boss_live_control.py")
         self.patcher = patch.object(pvp, "WORKER", self.fake)
         self.patcher.start()
 
@@ -349,6 +360,40 @@ class PvpControllerTests(unittest.TestCase):
         self._wait_idle()
         p=self.bench.storage.pvp_preferences(self.scope)["brawl"]
         self.assertEqual((p["matches"],p["escape_limit"],p["robot_fail_streak"]),(2,1,2))
+
+    def test_active_live_adjust_scope_revision_bounds_ack_no_persistence(self):
+        self._mode("live")
+        started=self._start("world",params={"boss_id":960101,"damage_mode":"custom","expected_dps":300000,"target_percent":5.05,"attack_target":True,"idle_mode":True})
+        token=started["record"]["id"]
+        def wait_for(check):
+            end=time.monotonic()+5
+            while time.monotonic()<end:
+                state=pvp.dispatch(self.bench,{"cmd":"poll"})["record"]
+                if check(state):return state
+                time.sleep(.025)
+            self.fail("worker did not acknowledge adjustment")
+        state=wait_for(lambda r:r["live_control"]["status"]=="ready")
+        controller=pvp._CONTROLLERS[self.bench]
+        proc=controller.ctx.process;path=controller.ctx.live_control_path
+        req={"cmd":"adjust","id":token,"scope":self.scope,"revision":0,"confirm":True,"params":{"expected_dps":100000}}
+        for extra in ({"scope":"bad"},{"id":"bad"},{"revision":1},{"confirm":False},{"params":{"expected_dps":300001}},{"params":{"damage_mode":"custom"}},{"params":{"target_percent":8}},{"params":{"expected_dps":float("nan")}}):
+            with self.assertRaises((ConflictError,ValidationError)):
+                pvp.dispatch(self.bench,dict(req,**extra))
+        accepted=pvp.dispatch(self.bench,req)["record"]["live_control"]
+        self.assertTrue(accepted["pending"]);self.assertEqual(accepted["revision"],0)
+        r=wait_for(lambda r:r["live_control"]["revision"]==1 and not r["live_control"]["pending"])
+        self.assertEqual(r["live_control"]["current"]["expected_dps"],100000)
+        self.assertIs(controller.ctx.process,proc)
+        self.assertEqual(self.bench.storage.pvp_preferences(self.scope)["world"]["expected_dps"],300000)
+        req.update(revision=1,params={"expected_dps":300000,"target_percent":3})
+        pvp.dispatch(self.bench,req)
+        final=wait_for(lambda r:not r["busy"])
+        self.assertEqual(final["live_control"]["revision"],2)
+        self.assertEqual(final["live_control"]["status"],"closed")
+        self.assertFalse(final["live_control"]["pending"])
+        self.assertEqual(final["live_control"]["current"],{"expected_dps":300000,"target_percent":3})
+        self.assertFalse(path.exists())
+        with self.assertRaises(ConflictError):pvp.dispatch(self.bench,req)
 
     def test_telemetry_only_public_fields_retains_last_snapshot(self):
         self._mode("telemetry")

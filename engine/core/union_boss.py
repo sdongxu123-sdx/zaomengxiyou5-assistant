@@ -10,6 +10,7 @@ import threading
 import time
 from pathlib import Path
 import lanyue_boss_telemetry as telemetry
+from lanyue_boss_live_control import LiveControl
 
 def _connect():
     from main_farm import _connect as connect
@@ -249,6 +250,7 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
         next_tick = time.monotonic()
         idle = idle_only or (idle_mode and not attack_to_target)
         target_reached = False
+        live=LiveControl(rate,target_percent,mode="unavailable" if finish_at_end else "idle" if idle else "model" if model else "expected",target_enabled=not finish_at_end and attack_to_target and idle_mode and not idle)
         next_finish_log=0
         while time.monotonic() < deadline and not done.is_set():
             if not flow.game._running:
@@ -257,10 +259,13 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
             if state["hp"] is not None and state["hp"] <= 0:
                 done.wait(min(1, max(0, deadline - time.monotonic())))
                 continue
+            rate,target_percent=live.update(rate,target_percent)
+            goal=server_hp_max*target_percent/100
             if attack_to_target and not target_reached and state["hit"] >= goal:
                 target_reached = True
                 if idle_mode:
                     idle = True
+                    live.lock_idle()
                     log("[联盟Boss] 已达目标，进入挂机模式", flush=True)
                 else:
                     log("[联盟Boss] 已达目标，继续按期望伤害上报", flush=True)

@@ -13,6 +13,7 @@ import daily_auto as da
 from world_boss_damage import sample_hurt, sample_expected_hurt
 from world_boss_model import WorldBossModel, build_panel
 import lanyue_boss_telemetry as telemetry
+from lanyue_boss_live_control import LiveControl
 
 
 def pick_boss(info, fallback=960101, ratio=1.2):
@@ -154,6 +155,7 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
             except Exception as exc:
                 print('[世界Boss] 面板估算伤害模型不可用（%s），改用随机伤害' % exc, flush=True)
         real = model is not None
+        live=LiveControl(expected_dps,target_percent,mode="idle" if idle else "model" if real else "expected" if expected_dps is not None else "fixed_range",target_enabled=attack_to_target and idle_mode and not idle)
         pending = 0.0
         failures = 0
         next_report = time.monotonic()
@@ -185,11 +187,14 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
             if not flow.game._running:
                 print('[世界Boss] 连接已断开，停止上报', flush=True)
                 break
+            expected_dps,target_percent=live.update(expected_dps,target_percent)
+            goal=hp_max*target_percent/100
             if attack_to_target and not target_reached and state['hit'] >= goal:
                 target_reached = True
                 if idle_mode:
                     idle = True
                     real = False
+                    live.lock_idle()
                     if pending > 0:
                         send(pending)
                         pending = 0.0

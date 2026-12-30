@@ -161,6 +161,8 @@ def main():
             try:
                 import lanyue_boss_telemetry as telemetry
                 telemetry.set_sink(lambda patch:_emit({"telemetry":patch}))
+                import lanyue_boss_live_control as live_control
+                live_control.set_sink(lambda state:_emit({"live_control":state}))
             except ImportError:
                 pass
         sys.argv = [str(script)] + argv

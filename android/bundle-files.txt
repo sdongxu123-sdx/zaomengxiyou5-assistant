@@ -1394,3 +1394,4 @@ lanyue/plan_share.py
 engine/core/lanyue_rebirth_policy.py
 engine/core/lanyue_rebirth_vote.py
 engine/core/lanyue_boss_telemetry.py
+engine/core/lanyue_boss_live_control.py
