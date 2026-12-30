@@ -787,6 +787,32 @@ class ReadOnlyQueryRunner:
                 index = _int(actor.get("index"))
                 if power is not None and index in (0, 1):
                     facts.append({"label": "出战参考战力", "value": f"{power}（{index + 1}P）"})
+            official, cap, vote = (_int(raw.get(field)) for field in ("official_max", "challenge_max", "vote_floor"))
+            levels = raw.get("reward_layers")
+            if (official is not None and 1<=official<=99 and cap is not None and 0<=cap<=official
+                    and isinstance(levels,list) and all(type(x) is int and 1<=x<=official for x in levels)
+                    and (vote is None or cap<vote<=official)):
+                facts.extend([{"label":"官方最大层数","value":f"{official} 层"},
+                              {"label":"安全自动挑战上限","value":f"{cap} 层"},
+                              {"label":"阶段奖励","value":"、".join(map(str,levels))}])
+                if vote is not None:
+                    facts.append({"label":"投票机制","value":f"第 {vote} 层起需手动核对"})
+                next_power = _number(raw.get("next_power"))
+                if current < official and next_power is not None:
+                    facts.append({"label":"下一层参考战力","value":next_power})
+                flags=raw.get("reward")
+                period=_int(raw.get("actId"))
+                rows=[]
+                if isinstance(flags,dict):
+                    for layer in sorted(set(levels)):
+                        flag=flags.get(str(1800100+layer))
+                        status=("未达标" if current<layer else
+                                "可领取" if type(flag) is int and flag==1 else
+                                "已领取或无可领" if type(flag) is int and flag in (0,2) else "待核对")
+                        rows.append({"title":f"第 {layer} 层奖励","detail":status})
+                return self._result(query_id, f"服务器记录第 {current} 层 · 总分 {total_score}",facts,rows,
+                    "按当前官方配置显示；14 层及以上仅离线验证，遇未核实机制停止。未开启挑战、提交结算或领取奖励。",
+                    rebirth={"period":period,"current":current,"total_score":total_score})
             if current < legacy_maximum:
                 needed = 140000 if current + 1 <= 10 else 560000
                 facts.append({"label": "下一层参考战力", "value": f"{needed:,}"})

@@ -732,7 +732,7 @@ class LegacyEngine:
                 mode=options.get("mode","run_claim")
                 layer=options.get("target_layer","13")
                 wait=options.get("wait","10")
-                if mode not in ("run_claim","run_only","claim_only") or layer not in tuple(map(str,range(1,14))) or wait not in ("10","15","20","30"):
+                if mode not in ("run_claim","run_only","claim_only") or layer not in tuple(map(str,range(1,100))) or wait not in ("10","15","20","30"):
                     problems.append("轮回试炼：执行方式、目标层数或等待无效。")
                 else:
                     config.update(REBIRTH_TRIAL_MODE=mode,REBIRTH_TRIAL_MAX_LAYER=int(layer),REBIRTH_TRIAL_WAIT=int(wait))

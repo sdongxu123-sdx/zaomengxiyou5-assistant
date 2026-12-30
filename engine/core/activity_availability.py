@@ -32,8 +32,8 @@ RULES = {
     'RUN_CELEBRATION_ONLINE': {'ref': ('HolidayWelfareHelper', 'activityId')},
     'RUN_ACT_CHRISTMAS': {'dungeons': (500101, 500130)},
     'RUN_NATIONAL_WISH': {'names': ('国庆许愿',)},
-    'RUN_REBIRTH_TRIAL': {'prefix': '轮回试炼-'},
-    'RUN_REBIRTH_REWARD': {'prefix': '轮回试炼-', 'reward_window': True},
+    'RUN_REBIRTH_TRIAL': {'ref': ('CyclicTrial', 'activityId')},
+    'RUN_REBIRTH_REWARD': {'ref': ('CyclicTrial', 'activityId'), 'reward_window': True},
 }
 RULES.update({key: {'dungeons': mids} for key, mids in XIE_DUNGEONS.items()})
 # 动态模块键来自已有GUI命令绑定；保持用户原收藏键不变。
@@ -41,7 +41,7 @@ ALIASES = {'RUN_MODULE_DCE2B544B5171119': 'RUN_REBIRTH_TRIAL',
            'RUN_MODULE_2A934499C1CD4B2E': 'RUN_REBIRTH_REWARD'}
 MANAGED_ACTIVITY_KEYS = frozenset(RULES) | frozenset(ALIASES)
 TABLES = ('Activity', 'Common', 'DragonTreasureHelper', 'CloudLadderHelp',
-          'StoveHelper', 'ClimbHigh', 'Double11Common', 'ActivityCommon', 'HolidayWelfareHelper', 'TaskType')
+          'StoveHelper', 'ClimbHigh', 'Double11Common', 'ActivityCommon', 'HolidayWelfareHelper', 'TaskType', 'CyclicTrial')
 
 def _ids(value):
     return tuple(v for v in str(value).split(';') if v and v != '-1')
@@ -179,6 +179,20 @@ def availability_snapshot(now=None, root=None):
                        'end': chosen['end'].isoformat() if chosen else ''}
     states.update({key: dict(states[target]) for key, target in ALIASES.items()})
     return states
+
+def rebirth_task_window(states=None, now=None):
+    """Effective daily row: after challenge closes, keep the reward window.
+    The underlying challenge and reward gates remain independently strict.
+    """
+    states=states if states is not None else availability_snapshot(now)
+    trial=dict(states.get("RUN_REBIRTH_TRIAL") or {})
+    reward=states.get("RUN_REBIRTH_REWARD") or {}
+    if (trial.get("status")!="open" and reward.get("status")=="open"
+            and trial.get("id") is not None and trial.get("id")==reward.get("id")
+            and trial.get("source")==reward.get("source")):
+        return {**reward,"reward_only":True,"challenge_end":trial.get("end","")}
+    return {**trial,"reward_only":False,"challenge_end":trial.get("end","")}
+
 
 def disabled_reason(key, now=None):
     if key not in MANAGED_ACTIVITY_KEYS:

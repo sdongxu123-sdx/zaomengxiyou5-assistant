@@ -85,6 +85,7 @@ class DynamicRotationTests(unittest.TestCase):
         for name in ("Pet", "Shop", "Prop"):
             self.write(name, {})
         self.write("Dungeon", {})
+        self.write("CyclicTrial", {"1":{"activityId":88005}})
         # 与本测试无关的官方关联字段统一指向已过期辅助活动 88099，避免干扰当期分类且 failed 为空。
         self.write("StoveHelper", {"1": {"activityId": 88099}})
         self.write("ActivityCommon", {"1": {"xiongShouId": "88099"}})
@@ -149,6 +150,7 @@ class DynamicRotationTests(unittest.TestCase):
         ]
         self.write("Activity", {str(r["id"]): r for r in new_rows})
         self.write("Common", {"1": {"relicTreasureActivityId": "99104", "landingRewardOther": "99104"}})
+        self.write("CyclicTrial", {"1":{"activityId":99103}})
         links_new, failed = intel.product_activity_links(self.folder)
         self.assertNotIn("1175", links_new)
         self.assertEqual(links_new.get("99101"), ["RUN_ACT_XWUKONG"])
@@ -275,13 +277,13 @@ class HolidayLoginTests(unittest.TestCase):
 
 class RebirthRunnerTests(unittest.TestCase):
     def _info(self, cur, rewards):
-        return {"uid": "1", "rebirthTower": {"cur": cur, "actId": 88005, "score": cur * 10000, "reward": rewards}}
+        return {"uid": "1", "rebirthTower": {"cur": cur, "actId": 88005, "score": cur * 10000, "reward": rewards}, "bag":{"item":{},"rune":{},"itemBagMax":10,"consumablesBagMax":10}}
 
     def test_claims_only_reached_unclaimed_stages_once(self):
         box = {"info": self._info(3, {"1800103": 1}), "writes": []}
         initial = self._info(3, {"1800103": 1})
 
-        def fake_rt_run(flow, init, refresh, request, wait=10, sleep=None, log=None, max_layer=None):
+        def fake_rt_run(flow, init, refresh, request, wait=10, sleep=None, log=None, max_layer=None,policy=None):
             self.assertEqual(max_layer,13)
             # 模拟挑战推进到第6层
             box["info"] = self._info(6, {"1800103": 1, "1800106": 1, "1800109": 1})
@@ -298,6 +300,7 @@ class RebirthRunnerTests(unittest.TestCase):
                         pass
                     else:
                         box["info"]["rebirthTower"]["reward"][str(params["id"])] = 0
+                        box["info"]["bag"]["item"]["101"]={"id":101,"count":1,"isConsume":0}
                 return {"code": 200, "give": []}
 
         flow = Flow()
@@ -306,7 +309,10 @@ class RebirthRunnerTests(unittest.TestCase):
         def enter(_flow, _slot):
             return copy.deepcopy(box["info"])
 
-        with mock.patch.object(avail, "require_open", return_value=None), \
+        fake_policy={"activity_id":88005,"official_max":30,"challenge_max":20,"rewards":{x:{"id":1800100+x,"pid":"101","count":1,"kind":0} for x in (3,6,9)}}
+        with mock.patch("lanyue_rebirth_policy.load_policy",return_value=fake_policy), \
+             mock.patch.object(avail,"rebirth_task_window",return_value={"status":"open","id":88005}), \
+             mock.patch.object(avail, "require_open", return_value=None), \
              mock.patch.object(rt, "run", side_effect=fake_rt_run), \
              mock.patch.object(rt, "wallet", return_value={"ticket": 1, "yuanbao": 2}), \
              mock.patch.object(tt, "enter", side_effect=enter):

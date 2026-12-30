@@ -19,7 +19,6 @@ public final class MainActivity extends Activity {
     private static final Object BOOT=new Object();
     private static String secret;
     private static int port;
-    private TextView status;
     private String origin;
     private boolean waitingUpdatePermission;
     @Override public void onCreate(Bundle state) {
@@ -29,28 +28,26 @@ public final class MainActivity extends Activity {
         surface=new FrameLayout(this);
         intro=new MoonIntro(this,port==0);
         surface.addView(intro);
-        status=new TextView(this);
-        status.setTextSize(15);status.setTextColor(0xff354a69);status.setGravity(Gravity.CENTER);
-        FrameLayout.LayoutParams msg=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER);
-        msg.topMargin=(int)(getResources().getDisplayMetrics().density*280);
-        surface.addView(status,msg);setContentView(surface);
+        intro.setPhase("正在准备本地运行环境…");
+        setContentView(surface);
         new Thread(()->{
             try {
                 synchronized(BOOT){
                     if(port==0){
                         File root=installBundle();
+                        runOnUiThread(()->intro.setPhase("正在启动内置引擎…"));
                         if(!Python.isStarted()) Python.start(new AndroidPlatform(this));
                         byte[] rnd=new byte[32];new SecureRandom().nextBytes(rnd);StringBuilder sb=new StringBuilder();for(byte b:rnd)sb.append(String.format(java.util.Locale.ROOT,"%02x",b&255));secret=sb.toString();
                         port=Python.getInstance().getModule("mobile_runtime").callAttr("start",root.getAbsolutePath(),secret).toInt();
                     }
                 }
-                runOnUiThread(()->openLocal());
-            }catch(Throwable e){android.util.Log.e("Lanyue","initialization: "+e.getClass().getSimpleName(),e);runOnUiThread(()->{status.setText("手机运行环境初始化失败。请关闭应用后重试。");});}
+                runOnUiThread(()->{intro.setPhase("正在打开工作台…");openLocal();});
+            }catch(Throwable e){android.util.Log.e("Lanyue","initialization: "+e.getClass().getSimpleName(),e);runOnUiThread(()->intro.setFailure("手机运行环境初始化失败","请关闭应用后重试。"));}
         },"lanyue-startup").start();
     }
     private File installBundle() throws IOException {
         File root=new File(getFilesDir(),"workbench");root.mkdirs();
-        File marker=new File(root,".mobile-build");String version="11013";
+        File marker=new File(root,".mobile-build");String version="11015";
         if(marker.isFile())try(FileInputStream in=new FileInputStream(marker)){
             byte[] bytes=new byte[32];int n=in.read(bytes);if(n>0&&new String(bytes,0,n,StandardCharsets.UTF_8).equals(version))return root;
         }
@@ -83,7 +80,7 @@ public final class MainActivity extends Activity {
     private void openLocal(){
         if(isFinishing())return;
         origin="http://127.0.0.1:"+port;
-        web=new WebView(this);web.setBackgroundColor(Color.rgb(244,248,254));
+        web=new WebView(this);web.setBackgroundColor((intro.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES ? 0xff17233c : Color.rgb(244,248,254));
         WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setSupportZoom(false);s.setJavaScriptCanOpenWindowsAutomatically(false);
         web.setWebChromeClient(new WebChromeClient()); web.addJavascriptInterface(new UpdateBridge(),"LanyueUpdate");
         web.setWebViewClient(new WebViewClient(){ 
@@ -92,6 +89,9 @@ public final class MainActivity extends Activity {
                 if(url.startsWith(origin+"/"))v.postDelayed(()->v.evaluateJavascript("Boolean(document.querySelector('.lx-topbar'))",result->android.util.Log.i("Lanyue","local UI initialized: "+result)),2500);
             }
 
+            @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError error){
+                if(r.isForMainFrame())intro.setFailure("懒月工作台未能打开","本地页面未加载，请关闭应用后重试。");
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
                 String link=r.getUrl().toString();return !(link.equals(origin)||link.startsWith(origin+"/"));
             }
@@ -110,7 +110,7 @@ public final class MainActivity extends Activity {
             File apk=UpdateFileProvider.apk(this);
             if(!apk.isFile()||!new File(apk.getParentFile(),"ready.json").isFile())throw new IOException("更新包未准备");
             android.content.pm.PackageInfo next=getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(),0);
-            if(next==null||!getPackageName().equals(next.packageName)||next.versionCode<=11013)
+            if(next==null||!getPackageName().equals(next.packageName)||next.versionCode<=11015)
                 throw new IOException("版本或包名不匹配");
             if(android.os.Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
                 new android.app.AlertDialog.Builder(this).setTitle("允许安装更新")

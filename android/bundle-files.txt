@@ -1389,3 +1389,4 @@ lanyue/static/announcements.js
 lanyue/static/announcements.css
 lanyue/static/release-announcements.json
 lanyue/plan_share.py
+engine/core/lanyue_rebirth_policy.py

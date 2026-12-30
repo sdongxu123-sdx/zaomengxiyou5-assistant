@@ -11,7 +11,7 @@ from my_daily_execution import TaskFlow, BatchFatal, FATAL_EXIT, load_shops, run
 def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_errors=None):
     from my_daily_policy import configure
     from my_daily_catalog import BY_KEY, DEFINITIONS
-    from activity_availability import disabled_reason
+    from activity_availability import disabled_reason, rebirth_task_window
     folder = Path(report_dir) if report_dir else Path(__file__).resolve().parent / 'my_daily_reports'
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / (datetime.now().strftime('%Y%m%d_%H%M%S_%f') + '.json')
@@ -79,7 +79,8 @@ def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_
             reason = plan_errors.get(key, '原页面未设置或未确认当前存档的目标')
             print('[我的日常] 设置不足，跳过本项：' + labels.get(key,key) + '：' + reason, flush=True)
             return {'status':'skipped','message':reason}
-        reason = disabled_reason(key)
+        reason = (rebirth_task_window().get("reason","")
+                  if key=="RUN_REBIRTH_TRIAL" else disabled_reason(key))
         if reason:
             print('[我的日常] 跳过：' + reason, flush=True)
             return {'status': 'skipped', 'message': reason}

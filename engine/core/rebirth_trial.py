@@ -1,15 +1,20 @@
-"""轮回试炼，最高仅支持第13层。"""
+"""轮回试炼：实际可安全执行的层数由同一官方配置快照确定。"""
 import argparse,json,random,time,math
 from pathlib import Path
 from datetime import datetime
 ROOT=Path(__file__).resolve().parent
-MAX_LAYER=13
-REWARDS=(3,6,9,11,13)
+from lanyue_rebirth_policy import load_policy, public_limits
+MAX_LAYER=13  # Preserve the historical default; not the official current cap.
+REWARDS=(3,6,9,11,13)  # Historical compatibility; execute via reward_layers().
 
-def required_power(layer):
-    # 已核对Dungeon.powerMin2；本入口不开放第14层及以上。
-    if not 1<=layer<=MAX_LAYER:raise ValueError('仅支持前13层')
-    return 140000 if layer<=10 else 560000
+def reward_layers(policy=None):
+    return tuple(sorted((policy or load_policy())["rewards"]))
+
+def required_power(layer,policy=None):
+    p=policy or load_policy()
+    if type(layer) is not int or layer not in p["floors"]:
+        raise ValueError("轮回目标层数无效")
+    return p["floors"][layer]["power"]
 
 def combat_power(flow,info):
     index=int((info.get('rebirthTower') or {}).get('index',-1))
@@ -21,10 +26,12 @@ def combat_power(flow,info):
         raise ValueError('无法确认出战角色战力，未发起挑战')
     return {'value':value,'index':index}
 
-def total_score(data,source='query'):
+def total_score(data,source='query',score_per_layer=10000):
     # entry/getReward: score为未通关层附加分；endChallenge: score已是总分。
-    value=float(data.get('score',0))
-    return round(value if source=='settlement' else int(data['cur'])*10000+value,6)
+    value=data.get("score",0)
+    if type(value) not in (int,float) or not math.isfinite(value) or value<0:
+        raise ValueError("轮回分数格式异常")
+    return round(value if source=="settlement" else int(data["cur"])*score_per_layer+value,6)
 
 def checked(q):
     if not isinstance(q,dict) or q.get('code')!=200 or q.get('error'):
@@ -34,12 +41,17 @@ def checked(q):
 def state(info):
     s=info.get('rebirthTower')
     if not isinstance(s,dict) or 'cur' not in s:raise ValueError('服务器未返回轮回试炼进度')
-    return {'cur':int(s['cur']),'score':s.get('score',0),'actId':s.get('actId'),'reward':s.get('reward',{})}
+    cur=s["cur"];aid=s.get("actId");score=s.get("score",0);rewards=s.get("reward",{})
+    if (type(cur) is not int or cur<0 or (aid is not None and (type(aid) is not int or aid<=0))
+            or type(score) not in (float,int) or not math.isfinite(score) or score<0
+            or not isinstance(rewards,dict)):
+        raise ValueError("轮回试炼进度字段格式异常")
+    return {"cur":cur,"score":score,"actId":aid,"reward":rewards}
 
 def wallet(flow):
     u=checked(flow.request('connector.roleHandler.getUserInfo',{}))['user']
     w={k:u.get(k) for k in ('ticket','yuanbao')}
-    if any(v is None for v in w.values()):raise ValueError('无法核对点券及元宝')
+    if any(type(v) is not int or v<0 for v in w.values()):raise ValueError('无法核对点券及元宝')
     return w
 
 def merge_state(current,reply):
@@ -56,57 +68,106 @@ def stop_requested():
     return bool(flag and os.path.isfile(flag))
 
 
-def run(flow,initial,refresh,request,wait=10,sleep=time.sleep,log=print,max_layer=MAX_LAYER):
-    if type(max_layer) is not int or not 1<=max_layer<=MAX_LAYER:raise ValueError("目标层数无效")
+def _assert_period(current,policy):
+    if current.get("actId")!=policy["activity_id"] or current["cur"]>policy["official_max"]:
+        raise RuntimeError("服务器活动期次或层数与官方配置不符，未发送变更")
+
+
+def _not_consumed(reply):
+    rows=reply.get("consume")
+    if rows is not None and (not isinstance(rows,list) or any(
+            not isinstance(r,dict) or type(r.get("count")) is not int or r["count"]!=0 for r in rows)):
+        raise RuntimeError("回包含消耗或消耗无法确认，停止且不重发")
+
+
+def run(flow,initial,refresh,request,wait=10,sleep=time.sleep,log=print,max_layer=MAX_LAYER,policy=None):
+    policy=policy or load_policy()
+    if type(max_layer) is not int or not 1<=max_layer<=policy["official_max"]:
+        raise ValueError("目标层数不在官方配置内")
+    # Saved plans may contain target 13 even if a new config imposes a lower
+    # safe limit. Preserve that choice at rest, cap only this execution.
+    target=min(max_layer,policy["challenge_max"])
     from activity_availability import require_open
-    require_open('RUN_REBIRTH_TRIAL')
-    if not 10<=wait<=3600:raise ValueError('间隔须为10～3600秒')
-    current=state(initial);current['score_source']='query';period=current['actId'];before=wallet(flow)
-    actor=combat_power(flow,initial) if current['cur']<max_layer else None
-    while current['cur']<max_layer:
+    require_open("RUN_REBIRTH_TRIAL")
+    if not 10<=wait<=3600:raise ValueError("间隔须为10～3600秒")
+    current=state(initial);current["score_source"]="query";_assert_period(current,policy)
+    before=wallet(flow)
+    if target<max_layer:
+        log("[轮回试炼] 官方目标%d层，本期%d层起存在未核实机制，本轮最多自动挑战%d层。"
+            %(max_layer,target+1,target))
+    while current["cur"]<target:
         if stop_requested():return current
-        require_open('RUN_REBIRTH_TRIAL')
-        expected=current['cur']+1
-        need=required_power(expected)
-        if actor['value']<need:
-            log('[轮回试炼] 出战%sP战力%g不足第%s层要求%g，已停在%s层，未创建下一关。'%(actor['index']+1,actor['value'],expected,need,current['cur']))
+        require_open("RUN_REBIRTH_TRIAL")
+        fresh_info=refresh();fresh=state(fresh_info)
+        _assert_period(fresh,policy)
+        if fresh["cur"]!=current["cur"] or wallet(flow)!=before:
+            raise RuntimeError("开局前服务器层数或余额变化，未创建下一层")
+        expected=fresh["cur"]+1
+        actor=combat_power(flow,fresh_info);need=required_power(expected,policy)
+        if actor["value"]<need:
+            log("[轮回试炼] 出战%sP战力%g不足第%s层要求%g，已停在%s层，未创建下一关。"
+                %(actor["index"]+1,actor["value"],expected,need,fresh["cur"]))
             return current
-        q=request('scene.rebirthTowerHandler.openChallenge',{'rnd':random.random()})
-        did=int(q.get('dungeonId',0))
-        if q.get('needReport',True) or q.get('isOnline',False):
-            log('[轮回试炼] 本关要求录像或服务器战斗，已停止，未结算。');return current
-        if did!=1800100+expected or not 1800101<=did<=1800113:
-            raise RuntimeError('开局层数与进度不符，未结算')
+        opened=checked(request("scene.rebirthTowerHandler.openChallenge",{"rnd":random.random()}))
+        _not_consumed(opened)
+        did=opened.get("dungeonId")
+        if type(did) is not int or did!=policy["floors"][expected]["mid"]:
+            raise RuntimeError("开局层数与官方配置不符，未结算；请核对游戏")
+        if opened.get("needReport",True) not in (False,0) or opened.get("isOnline",False) not in (False,0):
+            raise RuntimeError("本关要求录像或服务器战斗，已进场未结算；请手动核对")
+        if wallet(flow)!=before:
+            raise RuntimeError("开局后点券或元宝变化，未结算")
         sleep(wait)
-        q=request('scene.rebirthTowerHandler.endChallenge',{'bossHp':0})
-        if q.get('consume'):raise RuntimeError('返回包含消耗，停止')
-        after=merge_state(current,q)
-        if wallet(flow)!=before:raise RuntimeError('点券或元宝变化，停止')
-        if after['actId']!=period or after['cur']!=expected:raise RuntimeError('期次或通关进度异常，停止')
-        current=after;log('[轮回试炼] 已通关第%s层，结算总分%g'%(current['cur'],total_score(current,'settlement')))
-    log('[轮回试炼] 已达到目标第%d层，停止挑战。'%max_layer)
+        if stop_requested():
+            raise RuntimeError("已停止；当前开局结果待核对，未提交结算")
+        require_open("RUN_REBIRTH_TRIAL")
+        result=checked(request("scene.rebirthTowerHandler.endChallenge",{"bossHp":0}))
+        _not_consumed(result)
+        settled=merge_state(fresh,result);_assert_period(settled,policy)
+        score=total_score(settled,"settlement",policy["score"])
+        if settled["cur"]!=expected or score<expected*policy["score"]:
+            raise RuntimeError("结算层数或总分未按预期推进，停止不重发")
+        actual=state(refresh());_assert_period(actual,policy)
+        if (actual["cur"]!=expected
+                or total_score(actual,"query",policy["score"])!=score
+                or wallet(flow)!=before):
+            raise RuntimeError("结算后层数、总分或余额回读未确认，停止不重发")
+        current={**actual,"score_source":"query"}
+        log("[轮回试炼] 已回读确认第%s层，结算总分%g"%(current["cur"],score))
+    log("[轮回试炼] 当前第%d层，本轮安全挑战上限%d层。" %(current["cur"],target))
     return current
 
 def main():
     from teacher_trial import connect,enter
-    p=argparse.ArgumentParser();p.add_argument('--action',choices=['query','run','reward'],default='query');p.add_argument('--account');p.add_argument('--slot',type=int);p.add_argument('--act-id',type=int);p.add_argument('--wait',type=float,default=10);args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--action',choices=['query','run','reward'],default='query');p.add_argument('--account');p.add_argument('--slot',type=int);p.add_argument('--act-id',type=int);p.add_argument('--wait',type=float,default=10);p.add_argument('--max-layer',type=int,default=MAX_LAYER);args=p.parse_args()
     from activity_availability import require_open
     if args.action!='query':require_open('RUN_REBIRTH_TRIAL' if args.action=='run' else 'RUN_REBIRTH_REWARD')
     a=json.loads((ROOT/'account.local.json').read_text(encoding='utf-8-sig'));slot=int(a['record_index']);name=str(a.get('username',''));f=None
     try:
         if args.action!='query' and (args.account!=name or args.slot!=slot):raise ValueError('账号或槽位变化，请重新查询')
         f,info=connect(a,slot);s=state(info)
+        policy=None
+        try:policy=load_policy()
+        except (OSError,ValueError,TypeError,KeyError):
+            if args.action!='query':raise
         actor=None
         if args.action in ('query','run'):
             try:actor=combat_power(f,info)
             except (ValueError,RuntimeError):
                 if args.action=='run':raise
         def emit(source='query'):
-            data=state(info);data.update(account=name,slot=slot,score_source=source,total_score=total_score(data,source),combat_power=actor)
+            data=state(info)
+            valid=policy if policy and data.get("actId")==policy["activity_id"] else None
+            data.update(account=name,slot=slot,score_source=source,total_score=total_score(data,source,valid["score"] if valid else 10000),combat_power=actor)
+            if valid:
+                data.update(official_max=valid["official_max"],challenge_max=valid["challenge_max"],
+                            vote_floor=valid["vote_floor"],reward_layers=reward_layers(valid),
+                            next_power=valid["floors"].get(data["cur"]+1,{}).get("power"))
             print('__REBIRTH_STATE__'+json.dumps(data,ensure_ascii=False),flush=True)
         emit()
         if args.action=='query':return
         if args.act_id!=s['actId']:raise ValueError('活动期次变化，请重新查询')
+        _assert_period(s,policy)
         folder=ROOT/'rebirth_trial_reports';folder.mkdir(exist_ok=True)
         for old in folder.glob('*.json'):
             d=json.loads(old.read_text(encoding='utf-8'))
@@ -122,20 +183,21 @@ def main():
             row.update(phase='returned',reply=q);save();return checked(q)
         def refresh():return enter(f,slot)
         if args.action=='run':
-            result=run(f,info,refresh,request,args.wait,log=lambda text:print(text,flush=True))
+            result=run(f,info,refresh,request,args.wait,log=lambda text:print(text,flush=True),max_layer=args.max_layer,policy=policy)
             info['rebirthTower']=result
             report['challenge_result']=result;report['total_score']=total_score(result,result['score_source']);save()
             emit(result['score_source'])
         else:
             before=wallet(f)
-            for layer in REWARDS:
+            for layer in reward_layers(policy):
                 require_open('RUN_REBIRTH_REWARD')
                 info=refresh();s=state(info);rid=str(1800100+layer)
                 if s['actId']!=args.act_id:raise ValueError('活动期次变化，停止')
                 if s['cur']<layer or s['reward'].get(rid)!=1:continue
                 q=request('scene.rebirthTowerHandler.getReward',{'id':int(rid)})
                 after=state(refresh())
-                if after['reward'].get(rid)==1:raise RuntimeError('领取标志未变化，停止')
+                if after.get("actId")!=policy["activity_id"] or after["reward"].get(rid) not in (0,2):
+                    raise RuntimeError("领取标志未明确变化或期次变化，停止")
                 if q.get('consume') or wallet(f)!=before:raise RuntimeError('领奖出现消耗或货币变化，停止')
                 print('[轮回试炼] 已领取第%s层奖励'%layer,flush=True)
         if args.action!='run':

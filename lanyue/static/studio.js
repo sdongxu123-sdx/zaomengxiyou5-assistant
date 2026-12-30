@@ -159,7 +159,8 @@
       {id:'magicWeapon',label:'法宝',route:'magicWeapon'},
       {id:'heartOverview',label:'心法',route:'heartOverview'},
       {id:'stove',label:'炼丹炉',route:'stove'},
-      {id:'gearAdvance',label:'一键打造',route:'gearAdvance'}
+      {id:'gearAdvance',label:'一键打造',route:'gearAdvance'},
+      {id:'rebirthTrial',label:'轮回试炼',route:'rebirthTrial'}
     ]},
     {id:'otherGrowthNav',label:'其他养成',icon:'paw',group:'玩法',children:[
       {id:'fairyDispatch',label:'幻兽派遣',route:'fun',sub:'dispatch'},
@@ -206,7 +207,7 @@
   let navRoute='';
   function navLeafActive(n){return state.route===n.route&&(n.sub===undefined||gameSub[n.route]===n.sub);}
   function navBranchActive(n){return n.id===state.route||(n.children?n.children.some(navBranchActive):navLeafActive(n));}
-  const roots=new Set([...branches.keys(),'account','schedule','legacy','paw','tasks','craft','bag',...GROWTH_ROUTES,...pvpNavRoutes,...sections.flatMap(s=>s.links.map(x=>x.route)),...REFERENCE_NAV.filter(x=>!x.off).map(x=>x.route)]);
+  const roots=new Set([...branches.keys(),'account','schedule','legacy','paw','tasks','craft','bag','rebirthTrial',...GROWTH_ROUTES,...pvpNavRoutes,...sections.flatMap(s=>s.links.map(x=>x.route)),...REFERENCE_NAV.filter(x=>!x.off).map(x=>x.route)]);
 
   const reportGroups=sections.flatMap(s=>s.links.filter(x=>x.tools));
   const taskGroup=t=>{
@@ -2586,6 +2587,37 @@
     return card(elite||advanced?'shield':'layers',title,body,(elite?btn('data-ref-tab="stones"','万能强化石','arrowRight','outline sm'):'')+btn(`data-options="${t.key}"`,'说明与设置','info','quiet sm'),
       msg(info,desk.warning||issue?'dy-error':'')+`<div class="v-actions">${(!activeProfile()||running||farmRunning()||desk.uncertain)?fallbackButtons():run}</div>`);
   }
+  function renderRebirthTrial(){
+    const t=findTask('RUN_REBIRTH_TRIAL'),w=eventWindow('RUN_REBIRTH_TRIAL')||{};
+    if(!t)return card('shield','轮回试炼',softEmpty('shield','当前环境未提供轮回试炼','请检查游戏与配置。'));
+    const v=values(t),limits=t.rebirth_limits||{},q=scopedQuery('rebirth_trial');
+    const valid=!!(q?.status==='done'&&q.rebirth?.period&&String(q.rebirth.period)===String(w.id)&&String(limits.activity_id)===String(w.id));
+    const windowText=kind=>{
+      const label={open:'开放中',expired:'已结束',future:'尚未开放',weekday_closed:'今日未开放',unknown:'待核对'}[w[kind+'_state']]||'待核对';
+      const start=w[kind+'_start'],end=w[kind+'_end'];
+      return label+(start&&end?' · '+stamp(start)+' — '+stamp(end):'');
+    };
+    const levels=limits.reward_layers||[];
+    const rewards=levels.map(layer=>{
+      const name='第 '+layer+' 层奖励';
+      const status=valid?q.rows?.find(r=>r.title===name)?.detail||'待核对':'待读取';
+      return infoRow(name,status);
+    }).join('');
+    const issue=blocked(t.key)||(!limits.configured?'轮回官方配置待同步':'')||(w.reward_only&&v.mode==='run_only'?'挑战期已结束，请改为领奖模式。':'');
+    const facts=[['当前已通关',valid?q.rebirth.current+' 层':'待读取'],['本轮总分',valid?q.rebirth.total_score:'待读取'],
+      ['官方最大层数',limits.configured?limits.official_max+' 层':'待同步'],['安全自动挑战上限',limits.configured?limits.challenge_max+' 层':'待同步']];
+    const body=`<div class="rebirth-detail"><div class="rt-facts">${facts.map(([label,value])=>`<span>${esc(label)} <b>${esc(value)}</b></span>`).join('')}</div>
+      <div class="rebirth-rows">${infoRow('挑战时间',windowText('challenge'))}${infoRow('领奖时间',windowText('reward'))}</div>
+      <div class="rt-sub">执行设置</div><div class="v-grid">${taskFields(t,v)}</div>
+      <div class="v-sub">${esc(limits.configured?(limits.vote_floor?'第 '+limits.vote_floor+' 层起涉及未核实投票机制，自动挑战仅至第 '+limits.challenge_max+' 层。':'自动挑战最多第 '+limits.challenge_max+' 层。')+' 第14层及以上尚未在线验收。':'官方配置未核实，不会执行。')}</div>
+      ${joinDaily(t)}
+      <div class="rt-sub">阶段奖励 · ${levels.length?levels.length+' 档':'待同步'}${valid?` <small>${stamp(q.ended_at)} 读取</small>`:''}</div>
+      <div class="rebirth-rows">${rewards||softEmpty('gift','尚未同步阶段奖励','请先同步游戏配置。')}</div></div>`;
+    return card('shield','轮回试炼',body,readBtn('rebirth_trial','读取进度')+btn('data-options="RUN_REBIRTH_TRIAL"','说明与设置','info','quiet sm'),
+      msg(issue||'与一键日常共用设置；单独执行不会连带其他任务。',issue?'dy-error':'')+
+      `<div class="v-actions">${(!activeProfile()||desk.uncertain||farmRunning())?fallbackButtons():btn('data-one="RUN_REBIRTH_TRIAL"','单独执行','play','primary',!!issue||!canRun())}</div>`,
+      queryBar('rebirth_trial',{title:'轮回试炼',valid:q?.status==='done'?valid:undefined,invalid:'读取结果与当前官方活动期次不一致，请同步配置并重新读取。'}));
+  }
   // 仅在当前快照里选次数；确认前不落盘。
   let boatDraft=null;
   function currentBoat(){
@@ -3502,7 +3534,7 @@
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.2 · 11012';
+    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.2 · 11014';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');
@@ -3596,7 +3628,7 @@
     const more=btn('data-route="release"','版本与活动','clock','outline sm');
     const tools=['activity_calendar'];
     if(ready.some(t=>t.key==='RUN_RELIC_TREASURE'))tools.push('relic_explore');
-    if((radar.activities||[]).some(a=>a.status==='open'&&a.name.startsWith('轮回试炼-')))tools.push('rebirth_trial');
+    if(eventWindow('RUN_REBIRTH_TRIAL')?.state==='open')tools.push('rebirth_trial');
     const issue=unknown.length?'有 '+unknown.length+' 项排期待核对，请在「版本与活动」同步配置。':'';
     const heading=`<div class="v-tools">${quickTools(tools)}${more}</div>`;
     const rows=ready.map(dailyRow).join('');
@@ -4227,10 +4259,10 @@
     wash:()=>gameReport('wash_free'),mail:()=>gameReport('mail_list')
   };
 
-  const RENDERERS = {...gameViews,petOverview:growthSlot,gearAdvance:growthSlot,heartOverview:growthSlot,magicWeapon:growthSlot,stove:growthSlot,monthlyCard:growthSlot,featherBag:growthSlot,runeBag:growthSlot,stages:renderStages,wish:renderGuide,fairy:renderGuide,inspect:renderInspect,release:renderRelease,account:renderAccount,today:renderToday,daily:renderToday,logs:renderLogs,legacy:renderToday,brush:renderBrush,paw:renderPetCapture,tasks:renderTaskCenter,craft:renderCraft,bag:renderBag,settings:renderSettings,schedule:renderLogs};
+  const RENDERERS = {...gameViews,rebirthTrial:renderRebirthTrial,petOverview:growthSlot,gearAdvance:growthSlot,heartOverview:growthSlot,magicWeapon:growthSlot,stove:growthSlot,monthlyCard:growthSlot,featherBag:growthSlot,runeBag:growthSlot,stages:renderStages,wish:renderGuide,fairy:renderGuide,inspect:renderInspect,release:renderRelease,account:renderAccount,today:renderToday,daily:renderToday,logs:renderLogs,legacy:renderToday,brush:renderBrush,paw:renderPetCapture,tasks:renderTaskCenter,craft:renderCraft,bag:renderBag,settings:renderSettings,schedule:renderLogs};
 
 
-  const featureMarks={petOverview:'paw',gearAdvance:'shield',heartOverview:'sparkles',magicWeapon:'zap',stove:'box',monthlyCard:'calendar',featherBag:'feather',runeBag:'note'};
+  const featureMarks={rebirthTrial:'shield',petOverview:'paw',gearAdvance:'shield',heartOverview:'sparkles',magicWeapon:'zap',stove:'box',monthlyCard:'calendar',featherBag:'feather',runeBag:'note'};
   window.lanyueMark=id=>icon(featureMarks[id]||'layers',19);
   function overviewPage(group){
     const section=n=>{
@@ -4465,7 +4497,7 @@
       (g.radar?.activities||[]).map(a=>[a.id,a.status,a.name,a.start,a.end,a.capability?.state])]);
   }
   function versionIdle(){
-    return ['daily','today','legacy','release'].includes(state.route)&&isConnected()&&!desk.busy&&
+    return ['daily','today','legacy','release','rebirthTrial'].includes(state.route)&&isConnected()&&!desk.busy&&
       !desk.uncertain&&!auth.busy&&!auth.pending&&!state.modal&&!dirty()&&!auto.promise&&
       !runtime.boot?.active_run&&!farmRunning()&&!queryBusy()&&!stationBusy()&&!boatExecRunning()&&!activeQuote()&&
       !document.activeElement?.matches('input,select,textarea,[contenteditable=true]');

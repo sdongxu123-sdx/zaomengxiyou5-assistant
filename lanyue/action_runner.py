@@ -374,9 +374,11 @@ def main(argv=None):
         if "actId" not in before:
             raise RuntimeError("服务器未提供轮回试炼活动期次，无法建立提交前后对照。")
 
+        policy = tower_module.load_policy()
+        tower_module._assert_period(before,policy)
         claimable = [
-            layer for layer in sorted(tower_module.REWARDS)
-            if cur >= layer and reward_flags.get(str(1800100 + layer)) == 1
+            layer for layer in tower_module.reward_layers(policy)
+            if cur >= layer and reward_flags.get(str(policy["rewards"][layer]["id"])) == 1
         ]
         if not claimable:
             session.emit({
@@ -392,7 +394,13 @@ def main(argv=None):
             return 0
 
         layer = claimable[0]
-        rid = str(1800100 + layer)
+        reward = policy["rewards"][layer]
+        rid = str(reward["id"])
+        from lanyue_taskbook_runner import _inventory, _has_room
+        totals,free,runes = _inventory(before_info,flow)
+        pid,qty,kind = reward["pid"],reward["count"],reward["kind"]
+        if not _has_room(totals,free,{pid:kind}):
+            raise RuntimeError("背包空间不足，未领取阶段奖励。")
         wallet_before = tower_module.wallet(flow)
 
         class RebirthBoundary:
@@ -428,17 +436,26 @@ def main(argv=None):
         if reply.get("consume"):
             raise RuntimeError("领奖回执包含非空消耗，不能按免费奖励确认。")
         wallet_after = tower_module.wallet(proxy)
-        after = tower_module.state(trial_module.enter(flow, slot))
+        after_info = trial_module.enter(flow, slot)
+        after = tower_module.state(after_info)
         if not isinstance(after, dict) or after.get("actId") != before.get("actId"):
             raise RuntimeError("领取后活动期次发生变化，无法确认结果对应关系。")
         after_cur = after.get("cur")
         after_flags = after.get("reward")
         if isinstance(after_cur, bool) or not isinstance(after_cur, int) or after_cur < layer:
             raise RuntimeError("领取后服务器层数无法证明该阶段仍已解锁。")
-        if not isinstance(after_flags, dict) or rid not in after_flags or after_flags.get(rid) == 1:
+        if not isinstance(after_flags, dict) or after_flags.get(rid) not in (0,2):
             raise RuntimeError("领取后阶段奖励标记仍为可领取或缺失，无法确认到账。")
         if wallet_after != wallet_before:
             raise RuntimeError("领取后点券或元宝发生变化，无法按免费奖励确认。")
+        latest,new_free,new_runes = _inventory(after_info,flow)
+        expected = totals.copy();expected[pid]+=qty
+        space = dict(free)
+        if totals[pid]==0:space[kind]-=1
+        if latest!=expected or new_free!=space or new_runes!=runes:
+            raise RuntimeError("阶段奖励背包增量或容量未确认，停止且不重发")
+        if after_info.get("uid")!=before_info.get("uid") or (after_info.get("_id") or after_info.get("rid"))!=(before_info.get("_id") or before_info.get("rid")):
+            raise RuntimeError("刷新存档身份变化，停止且不重发")
         writer.flush()
         _emit_rebirth_done(session, before, after, layer, rid)
         return 0

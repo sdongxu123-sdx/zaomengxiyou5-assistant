@@ -6,9 +6,13 @@
 
 这是个人维护的非官方游戏辅助工作台，与游戏运营方无隶属关系。
 
-[Windows v1.2 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.2-build11012) · [Android v1.3 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.3-build11013) · [全部版本](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases) · [问题反馈](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/issues)
+[Windows v1.2 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.2-build11014) · [Android v1.3 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.3-build11015) · [全部版本](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases) · [问题反馈](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/issues)
 
 ## 界面预览
+
+### 懒月开场动画
+
+![月牙星轨启动界面](docs/screenshots/startup-windows.png)
 
 ### Windows 一键日常
 
@@ -32,6 +36,10 @@
 ### 更新公告
 
 <table><tr><td align="center"><img src="docs/screenshots/android-announcements.png" width="280" alt="Android 更新公告"></td><td align="center"><img src="docs/screenshots/desktop-announcements.png" width="480" alt="Windows 更新公告"></td></tr></table>
+
+### 轮回试炼
+
+![轮回试炼专页（模拟账号）](docs/screenshots/rebirth-trial.png)
 
 ## 功能介绍
 
@@ -99,21 +107,21 @@
 
 ## 软件版本更新（Windows / Android）
 
-- 客户端侧栏常驻「更新公告」，按平台查看历史版本；有新版才显示「新版本更新」。也可从「游戏与配置 → 软件更新」手动检查，核验 SHA-256 后安装。
+- 客户端侧栏常驻「更新公告」，仅查看本平台历史版本；有新版才显示「新版本更新」。也可从「游戏与配置 → 软件更新」手动检查，核验 SHA-256 后安装。
 - Android 必须以同包名、同签名覆盖安装，首次需系统授权并确认；Windows 停止任务后由独立更新进程替换软件文件，异常回滚。已有方案、账号与存档仍留在本机。
 - 两端版本独立维护：Windows 使用 windows-release-feed.json，Android 使用 android-release-feed.json；旧版共用更新通道用于首次迁移。公告源位于 lanyue/static/release-announcements.json，支持在线同步与离线查阅。
 
 ### 最近两次更新
 
+**2026-12-30 · 开场动画与轮回试炼（Windows v1.2 / Android v1.3 修复版）**
+
+- 两端统一懒月月牙星轨开场动画，准备完成即可进入工作台。
+- 更新公告分别展示当前平台的历史版本，无需切换。
+- 轮回试炼新增角色养成独立专页，官方配置动态同步30层和7档奖励，挑战及领奖时间分别识别；自动挑战至20层，21层起需核实投票机制。保留已有方案与目标设置。
+
 **2026-12-30 · 更新公告与方案分享（Windows v1.2 / Android v1.3）**
 
-- 新增跨平台更新公告与历史版本记录；仅有待安装的新版本时显示快捷入口。
-- 增加方案分享码复制和导入，导入新建独立方案，不覆盖现有配置。
+- 新增更新公告、有新版才显示的更新入口，以及方案分享码复制和导入。
 - Android 精简副本与活动介绍，保留主要设置和必要提示。
-
-**2026-12-30 · Android v1.2 修复版（11011）**
-
-- 修复侧栏主题菜单截断与遮挡，八种主题可完整选取。
-- 优化应用内升级流程，首次系统安装授权后继续打开安装程序。
 
 [完整历史发行记录](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases)

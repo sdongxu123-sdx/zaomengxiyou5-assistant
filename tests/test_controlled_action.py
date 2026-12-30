@@ -24,6 +24,7 @@ ACTION_FIXTURE = ROOT / "tests" / "fixtures" / "controlled_app"
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from lanyue.catalog import VERSION  # noqa: E402
 from lanyue.action_engine import ControlledActionRunner  # noqa: E402
 from lanyue.engine import LegacyEngine  # noqa: E402
 from lanyue.server import create_server  # noqa: E402
@@ -415,7 +416,7 @@ class ActionHttpTests(unittest.TestCase):
         os.environ["LANYUE_FAKE_ACTION_SCENARIO"] = "done"
         status, boot = self.request("POST", "/api/actions", {"id": "old_login_reward"})
         self.assertEqual(status, 200)
-        self.assertEqual(boot["version"], "1.1")
+        self.assertEqual(boot["version"], VERSION)
         def action_done():
             # This is a fresh reader, separate from the server's Storage
             # instance. On Windows a read can briefly fall back to defaults

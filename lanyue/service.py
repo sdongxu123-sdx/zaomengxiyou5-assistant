@@ -265,11 +265,15 @@ class Workbench:
         keys = set(PRODUCT_ACTIVITY_RULES)
         try:
             _modules()
-            from activity_availability import availability_snapshot
+            from activity_availability import availability_snapshot, rebirth_task_window
             states = availability_snapshot(root=CORE_DIR)
+            rebirth_challenge=dict(states.get("RUN_REBIRTH_TRIAL",{}))
+            rebirth_reward=dict(states.get("RUN_REBIRTH_REWARD",{}))
+            states["RUN_REBIRTH_TRIAL"]=rebirth_task_window(states)
             local = config_status()
         except Exception:
             states, local = {}, {}
+            rebirth_challenge,rebirth_reward={},{}
         windows = {}
         for key in keys:
             item = states.get(key, {})
@@ -280,6 +284,13 @@ class Workbench:
             windows[key] = {"state": state, "name": str(item.get("name") or "")[:64],
                             "id": str(item.get("id") or ""), "version": local.get("version", ""),
                             "start": item.get("start", ""), "end": item.get("end", "")}
+            if key=="RUN_REBIRTH_TRIAL":
+                windows[key]["reward_only"]=item.get("reward_only") is True
+                windows[key]["challenge_end"]=item.get("challenge_end","")
+                for label,period in (("challenge",rebirth_challenge),("reward",rebirth_reward)):
+                    windows[key][label+"_state"]=period.get("status","unknown") if state!="unknown" else "unknown"
+                    windows[key][label+"_start"]=period.get("start","")
+                    windows[key][label+"_end"]=period.get("end","")
         return windows
 
     @staticmethod
@@ -302,7 +313,11 @@ class Workbench:
                 continue
             # Do not auto-enable a saved material-consuming recipe.
             options = state["task_options"].get(k) or {}
-            period = "|".join(str(window.get(f,"")) for f in ("id","start","end"))
+            # Keep the user's seasonal skip record stable when only the
+            # Rebirth reward window remains open; do not re-enable a skipped
+            # scheme just because the challenge period ended.
+            period = "|".join((str(window.get("id","")),str(window.get("start","")),
+                               str(window.get("challenge_end",window.get("end","")))))
             periods[k] = period
             if k=="RUN_ANCIENT_FORMULA" and options.get("mode","claim")!="claim":
                 continue
@@ -982,6 +997,8 @@ class Workbench:
                                           snapshot=uuid.uuid4().hex, saved=None)
                 if record["id"] == "time_crystal" and isinstance(result.get("crystal"), dict):
                     record["crystal"] = copy.deepcopy(result["crystal"])
+                if record["id"] == "rebirth_trial" and isinstance(result.get("rebirth"),dict):
+                    record["rebirth"]=copy.deepcopy(result["rebirth"])
                 if record["id"] == "bag_warehouse" and isinstance(result.get("inventory_sale"), dict):
                     record["inventory_sale"] = copy.deepcopy(result["inventory_sale"])
                 if record["id"] == "black_market_status" and isinstance(result.get("market"), dict):
