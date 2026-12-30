@@ -1,0 +1,211 @@
+{
+    "1": {
+        "dungeonId": -1,
+        "level": 1,
+        "type": 1,
+        "id": 1,
+        "assetName": "scene1",
+        "name": "瑶池仙境",
+        "outside": 0,
+        "group": 0,
+        "isAlwaysMultiplayer": 0
+    },
+    "2": {
+        "dungeonId": -1,
+        "level": 1,
+        "type": 1,
+        "id": 2,
+        "assetName": "scene0",
+        "name": "世界地图",
+        "outside": 0,
+        "group": 0,
+        "isAlwaysMultiplayer": 0
+    },
+    "3": {
+        "dungeonId": -1,
+        "level": 1,
+        "type": 1,
+        "id": 3,
+        "assetName": "scene2",
+        "name": "神雷玉府",
+        "outside": 0,
+        "group": 0,
+        "isAlwaysMultiplayer": 0
+    },
+    "4": {
+        "dungeonId": -1,
+        "level": 1,
+        "type": 1,
+        "id": 4,
+        "assetName": "scene3",
+        "name": "北极天宫",
+        "outside": 0,
+        "group": 0,
+        "isAlwaysMultiplayer": 0
+    },
+    "5": {
+        "dungeonId": 2001,
+        "level": 1,
+        "type": 2,
+        "id": 5,
+        "assetName": null,
+        "name": "善见城",
+        "outside": 0,
+        "group": 0,
+        "isAlwaysMultiplayer": 0
+    },
+    "6": {
+        "dungeonId": 2003,
+        "level": 30,
+        "type": 2,
+        "id": 6,
+        "assetName": null,
+        "name": "宝舟渡口",
+        "outside": 1,
+        "group": 1,
+        "isAlwaysMultiplayer": 0
+    },
+    "7": {
+        "dungeonId": 2004,
+        "level": 30,
+        "type": 2,
+        "id": 7,
+        "assetName": null,
+        "name": "宝舟渡口",
+        "outside": 1,
+        "group": 1,
+        "isAlwaysMultiplayer": 0
+    },
+    "8": {
+        "dungeonId": 2005,
+        "level": 30,
+        "type": 2,
+        "id": 8,
+        "assetName": null,
+        "name": "宝舟渡口",
+        "outside": 1,
+        "group": 1,
+        "isAlwaysMultiplayer": 0
+    },
+    "9": {
+        "dungeonId": 2006,
+        "level": 30,
+        "type": 2,
+        "id": 9,
+        "assetName": null,
+        "name": "宝舟渡口",
+        "outside": 1,
+        "group": 1,
+        "isAlwaysMultiplayer": 0
+    },
+    "10": {
+        "dungeonId": 2007,
+        "level": 30,
+        "type": 2,
+        "id": 10,
+        "assetName": null,
+        "name": "宝舟渡口",
+        "outside": 1,
+        "group": 1,
+        "isAlwaysMultiplayer": 0
+    },
+    "11": {
+        "dungeonId": 2101,
+        "level": 30,
+        "type": 2,
+        "id": 11,
+        "assetName": null,
+        "name": "新宝舟渡口",
+        "outside": 1,
+        "group": 1,
+        "isAlwaysMultiplayer": 1
+    },
+    "12": {
+        "dungeonId": -1,
+        "level": 1,
+        "type": 1,
+        "id": 12,
+        "assetName": "scene4",
+        "name": "青华长乐界",
+        "outside": 0,
+        "group": 0,
+        "isAlwaysMultiplayer": 0
+    },
+    "13": {
+        "dungeonId": 2201,
+        "level": 42,
+        "type": 2,
+        "id": 13,
+        "assetName": null,
+        "name": "善法堂",
+        "outside": 1,
+        "group": 2,
+        "isAlwaysMultiplayer": 0
+    },
+    "14": {
+        "dungeonId": 2202,
+        "level": 42,
+        "type": 2,
+        "id": 14,
+        "assetName": null,
+        "name": "善法堂",
+        "outside": 1,
+        "group": 2,
+        "isAlwaysMultiplayer": 0
+    },
+    "15": {
+        "dungeonId": 2203,
+        "level": 42,
+        "type": 2,
+        "id": 15,
+        "assetName": null,
+        "name": "善法堂",
+        "outside": 1,
+        "group": 2,
+        "isAlwaysMultiplayer": 0
+    },
+    "16": {
+        "dungeonId": 2204,
+        "level": 42,
+        "type": 2,
+        "id": 16,
+        "assetName": null,
+        "name": "善法堂",
+        "outside": 1,
+        "group": 2,
+        "isAlwaysMultiplayer": 0
+    },
+    "17": {
+        "dungeonId": 2205,
+        "level": 42,
+        "type": 2,
+        "id": 17,
+        "assetName": null,
+        "name": "善法堂",
+        "outside": 1,
+        "group": 2,
+        "isAlwaysMultiplayer": 0
+    },
+    "18": {
+        "dungeonId": -1,
+        "level": 1,
+        "type": 1,
+        "id": 18,
+        "assetName": "scene5",
+        "name": "十洲三岛",
+        "outside": 0,
+        "group": 0,
+        "isAlwaysMultiplayer": 0
+    },
+    "19": {
+        "dungeonId": -1,
+        "level": 1,
+        "type": 1,
+        "id": 19,
+        "assetName": "scene6",
+        "name": "斗府星宫",
+        "outside": 0,
+        "group": 0,
+        "isAlwaysMultiplayer": 0
+    }
+}

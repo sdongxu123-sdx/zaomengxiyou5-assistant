@@ -1,0 +1,288 @@
+{
+ "activityId": 2070,
+ "name": "轮回试炼-觜火猴",
+ "source": "official_tables/20261026_1: CyclicTrial.json / Dungeon.json / CyclicTrialReward.json / Prop.json",
+ "targetMid": 1800125,
+ "targetIndex": 25,
+ "showFloor": 21,
+ "timeMax": 180,
+ "scorePerFloor": 10000,
+ "periods": 22,
+ "floors": [
+  {
+   "index": 1,
+   "mid": 1800101,
+   "name": "觜火猴·人阶壹重",
+   "power": 140000,
+   "tier": "人阶",
+   "reward": null
+  },
+  {
+   "index": 2,
+   "mid": 1800102,
+   "name": "觜火猴·人阶贰重",
+   "power": 140000,
+   "tier": "人阶",
+   "reward": null
+  },
+  {
+   "index": 3,
+   "mid": 1800103,
+   "name": "觜火猴·人阶叁重",
+   "power": 140000,
+   "tier": "人阶",
+   "reward": {
+    "mid": 1800103,
+    "itemId": 101020001,
+    "name": "雪绒",
+    "count": 1
+   }
+  },
+  {
+   "index": 4,
+   "mid": 1800104,
+   "name": "觜火猴·人阶肆重",
+   "power": 140000,
+   "tier": "人阶",
+   "reward": null
+  },
+  {
+   "index": 5,
+   "mid": 1800105,
+   "name": "觜火猴·人阶伍重",
+   "power": 140000,
+   "tier": "人阶",
+   "reward": null
+  },
+  {
+   "index": 6,
+   "mid": 1800106,
+   "name": "觜火猴·人阶陆重",
+   "power": 140000,
+   "tier": "人阶",
+   "reward": {
+    "mid": 1800106,
+    "itemId": 101098007,
+    "name": "3级宝石盒",
+    "count": 1
+   }
+  },
+  {
+   "index": 7,
+   "mid": 1800107,
+   "name": "觜火猴·人阶柒重",
+   "power": 140000,
+   "tier": "人阶",
+   "reward": null
+  },
+  {
+   "index": 8,
+   "mid": 1800108,
+   "name": "觜火猴·人阶捌重",
+   "power": 140000,
+   "tier": "人阶",
+   "reward": null
+  },
+  {
+   "index": 9,
+   "mid": 1800109,
+   "name": "觜火猴·人阶玖重",
+   "power": 140000,
+   "tier": "人阶",
+   "reward": {
+    "mid": 1800109,
+    "itemId": 101301003,
+    "name": "成长洗炼石",
+    "count": 1
+   }
+  },
+  {
+   "index": 10,
+   "mid": 1800110,
+   "name": "觜火猴·人阶拾重",
+   "power": 140000,
+   "tier": "人阶",
+   "reward": null
+  },
+  {
+   "index": 11,
+   "mid": 1800111,
+   "name": "觜火猴·地阶壹重",
+   "power": 560000,
+   "tier": "地阶",
+   "reward": {
+    "mid": 1800111,
+    "itemId": 101301002,
+    "name": "祝福洗炼石",
+    "count": 1
+   }
+  },
+  {
+   "index": 12,
+   "mid": 1800112,
+   "name": "觜火猴·地阶贰重",
+   "power": 560000,
+   "tier": "地阶",
+   "reward": null
+  },
+  {
+   "index": 13,
+   "mid": 1800113,
+   "name": "觜火猴·地阶叁重",
+   "power": 560000,
+   "tier": "地阶",
+   "reward": {
+    "mid": 1800113,
+    "itemId": 101020002,
+    "name": "云纱",
+    "count": 1
+   }
+  },
+  {
+   "index": 14,
+   "mid": 1800114,
+   "name": "觜火猴·地阶肆重",
+   "power": 560000,
+   "tier": "地阶",
+   "reward": null
+  },
+  {
+   "index": 15,
+   "mid": 1800115,
+   "name": "觜火猴·地阶伍重",
+   "power": 560000,
+   "tier": "地阶",
+   "reward": {
+    "mid": 1800115,
+    "itemId": 101023048,
+    "name": "轮回地阶勋章",
+    "count": 1
+   }
+  },
+  {
+   "index": 16,
+   "mid": 1800116,
+   "name": "觜火猴·地阶陆重",
+   "power": 560000,
+   "tier": "地阶",
+   "reward": null
+  },
+  {
+   "index": 17,
+   "mid": 1800117,
+   "name": "觜火猴·地阶柒重",
+   "power": 560000,
+   "tier": "地阶",
+   "reward": null
+  },
+  {
+   "index": 18,
+   "mid": 1800118,
+   "name": "觜火猴·地阶捌重",
+   "power": 560000,
+   "tier": "地阶",
+   "reward": null
+  },
+  {
+   "index": 19,
+   "mid": 1800119,
+   "name": "觜火猴·地阶玖重",
+   "power": 560000,
+   "tier": "地阶",
+   "reward": null
+  },
+  {
+   "index": 20,
+   "mid": 1800120,
+   "name": "觜火猴·地阶拾重",
+   "power": 560000,
+   "tier": "地阶",
+   "reward": null
+  },
+  {
+   "index": 21,
+   "mid": 1800121,
+   "name": "觜火猴·天阶壹重",
+   "power": 1720000,
+   "tier": "天阶",
+   "reward": null
+  },
+  {
+   "index": 22,
+   "mid": 1800122,
+   "name": "觜火猴·天阶贰重",
+   "power": 1720000,
+   "tier": "天阶",
+   "reward": null
+  },
+  {
+   "index": 23,
+   "mid": 1800123,
+   "name": "觜火猴·天阶叁重",
+   "power": 1720000,
+   "tier": "天阶",
+   "reward": null
+  },
+  {
+   "index": 24,
+   "mid": 1800124,
+   "name": "觜火猴·天阶肆重",
+   "power": 1720000,
+   "tier": "天阶",
+   "reward": null
+  },
+  {
+   "index": 25,
+   "mid": 1800125,
+   "name": "觜火猴·天阶伍重",
+   "power": 1720000,
+   "tier": "天阶",
+   "reward": {
+    "mid": 1800125,
+    "itemId": 101023049,
+    "name": "轮回天阶勋章",
+    "count": 1
+   }
+  },
+  {
+   "index": 26,
+   "mid": 1800126,
+   "name": "觜火猴·天阶陆重",
+   "power": 1720000,
+   "tier": "天阶",
+   "reward": null
+  },
+  {
+   "index": 27,
+   "mid": 1800127,
+   "name": "觜火猴·天阶柒重",
+   "power": 1720000,
+   "tier": "天阶",
+   "reward": null
+  },
+  {
+   "index": 28,
+   "mid": 1800128,
+   "name": "觜火猴·天阶捌重",
+   "power": 1720000,
+   "tier": "天阶",
+   "reward": null
+  },
+  {
+   "index": 29,
+   "mid": 1800129,
+   "name": "觜火猴·天阶玖重",
+   "power": 1720000,
+   "tier": "天阶",
+   "reward": null
+  },
+  {
+   "index": 30,
+   "mid": 1800130,
+   "name": "觜火猴·天阶拾重",
+   "power": 1720000,
+   "tier": "天阶",
+   "reward": null
+  }
+ ]
+}

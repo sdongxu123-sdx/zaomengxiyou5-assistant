@@ -1,0 +1,34 @@
+{
+    "170511101": {
+        "catchTargetId": 170511101,
+        "catchUpQualityRate": "0.07;0.2;1",
+        "id": 170511101,
+        "UpQualityTargetId": 170521101,
+        "catchPropId": "101017001;101017002;101017003",
+        "catchSuccRate": "0.5;1;1"
+    },
+    "171711101": {
+        "catchTargetId": 171721101,
+        "catchUpQualityRate": "0.15",
+        "id": 171711101,
+        "UpQualityTargetId": 171731101,
+        "catchPropId": "101017005",
+        "catchSuccRate": "1"
+    },
+    "170611101": {
+        "catchTargetId": 170621101,
+        "catchUpQualityRate": "0.15",
+        "id": 170611101,
+        "UpQualityTargetId": 170631101,
+        "catchPropId": "101017004",
+        "catchSuccRate": "1"
+    },
+    "170111101": {
+        "catchTargetId": 170111101,
+        "catchUpQualityRate": "0.15;0.33;1",
+        "id": 170111101,
+        "UpQualityTargetId": 170121101,
+        "catchPropId": "101017001;101017002;101017003",
+        "catchSuccRate": "0.5;1;1"
+    }
+}

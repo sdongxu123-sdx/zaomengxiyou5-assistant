@@ -1,0 +1,1262 @@
+{
+    "1024": {
+        "type": "item",
+        "id": 1024,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 2300
+    },
+    "1025": {
+        "type": "item",
+        "id": 1025,
+        "count": 1,
+        "describe": "运动勋章",
+        "levelType": 1,
+        "subType": 101022070,
+        "holidayMoney": 2400
+    },
+    "1026": {
+        "type": "item",
+        "id": 1026,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 2500
+    },
+    "1027": {
+        "type": "item",
+        "id": 1027,
+        "count": 1,
+        "describe": "大瓶仙魄",
+        "levelType": 1,
+        "subType": 101032002,
+        "holidayMoney": 2600
+    },
+    "1028": {
+        "type": "item",
+        "id": 1028,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 2700
+    },
+    "1029": {
+        "type": "item",
+        "id": 1029,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 2800
+    },
+    "1030": {
+        "type": "item",
+        "id": 1030,
+        "count": 20,
+        "describe": "小包秋枫兑奖券（20）",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 2900
+    },
+    "1031": {
+        "type": "item",
+        "id": 1031,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 3000
+    },
+    "1032": {
+        "type": "item",
+        "id": 1032,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 3100
+    },
+    "1033": {
+        "type": "item",
+        "id": 1033,
+        "count": 3,
+        "describe": "仙织革x3",
+        "levelType": 1,
+        "subType": 101018001,
+        "holidayMoney": 3200
+    },
+    "1034": {
+        "type": "item",
+        "id": 1034,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 3300
+    },
+    "1035": {
+        "type": "item",
+        "id": 1035,
+        "count": 20,
+        "describe": "小包秋枫兑奖券（20）",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 3400
+    },
+    "1036": {
+        "type": "item",
+        "id": 1036,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 3500
+    },
+    "1037": {
+        "type": "item",
+        "id": 1037,
+        "count": 1,
+        "describe": "配对礼券",
+        "levelType": 1,
+        "subType": 101705003,
+        "holidayMoney": 3600
+    },
+    "1038": {
+        "type": "item",
+        "id": 1038,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 3700
+    },
+    "1039": {
+        "type": "item",
+        "id": 1039,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 3800
+    },
+    "1040": {
+        "type": "item",
+        "id": 1040,
+        "count": 1,
+        "describe": "运动勋章",
+        "levelType": 1,
+        "subType": 101022070,
+        "holidayMoney": 3900
+    },
+    "1041": {
+        "type": "item",
+        "id": 1041,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 4000
+    },
+    "1042": {
+        "type": "item",
+        "id": 1042,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 4100
+    },
+    "1043": {
+        "type": "item",
+        "id": 1043,
+        "count": 1,
+        "describe": "还魂丹",
+        "levelType": 1,
+        "subType": 101001001,
+        "holidayMoney": 4200
+    },
+    "1044": {
+        "type": "item",
+        "id": 1044,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 4300
+    },
+    "1045": {
+        "type": "item",
+        "id": 1045,
+        "count": 20,
+        "describe": "小包秋枫兑奖券（20）",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 4400
+    },
+    "1046": {
+        "type": "item",
+        "id": 1046,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 4500
+    },
+    "1047": {
+        "type": "item",
+        "id": 1047,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 4600
+    },
+    "1048": {
+        "type": "item",
+        "id": 1048,
+        "count": 20,
+        "describe": "羽枝x20",
+        "levelType": 1,
+        "subType": 101026002,
+        "holidayMoney": 4700
+    },
+    "1049": {
+        "type": "item",
+        "id": 1049,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 4800
+    },
+    "1050": {
+        "type": "item",
+        "id": 1050,
+        "count": 1,
+        "describe": "运动勋章",
+        "levelType": 1,
+        "subType": 101022070,
+        "holidayMoney": 4900
+    },
+    "1051": {
+        "type": "item",
+        "id": 1051,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 5000
+    },
+    "1052": {
+        "type": "item",
+        "id": 1052,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 5100
+    },
+    "1053": {
+        "type": "item",
+        "id": 1053,
+        "count": 1,
+        "describe": "妖元",
+        "levelType": 1,
+        "subType": 101035001,
+        "holidayMoney": 5200
+    },
+    "1054": {
+        "type": "item",
+        "id": 1054,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 5300
+    },
+    "1055": {
+        "type": "item",
+        "id": 1055,
+        "count": 20,
+        "describe": "小包秋枫兑奖券（20）",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 5400
+    },
+    "1056": {
+        "type": "item",
+        "id": 1056,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 5500
+    },
+    "1057": {
+        "type": "item",
+        "id": 1057,
+        "count": 1,
+        "describe": "幻之精华",
+        "levelType": 1,
+        "subType": 101035002,
+        "holidayMoney": 5600
+    },
+    "1058": {
+        "type": "item",
+        "id": 1058,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 5700
+    },
+    "1059": {
+        "type": "item",
+        "id": 1059,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 5800
+    },
+    "1060": {
+        "type": "item",
+        "id": 1060,
+        "count": 1,
+        "describe": "运动勋章",
+        "levelType": 1,
+        "subType": 101022070,
+        "holidayMoney": 5900
+    },
+    "1061": {
+        "type": "item",
+        "id": 1061,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 6000
+    },
+    "1062": {
+        "type": "item",
+        "id": 1062,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 6100
+    },
+    "1063": {
+        "type": "item",
+        "id": 1063,
+        "count": 1,
+        "describe": "流心草",
+        "levelType": 1,
+        "subType": 101707004,
+        "holidayMoney": 6200
+    },
+    "1064": {
+        "type": "item",
+        "id": 1064,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 6300
+    },
+    "1065": {
+        "type": "item",
+        "id": 1065,
+        "count": 20,
+        "describe": "小包秋枫兑奖券（20）",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 6400
+    },
+    "1066": {
+        "type": "item",
+        "id": 1066,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 6500
+    },
+    "1067": {
+        "type": "item",
+        "id": 1067,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 6600
+    },
+    "1068": {
+        "type": "item",
+        "id": 1068,
+        "count": 5,
+        "describe": "扫荡水晶x5",
+        "levelType": 1,
+        "subType": 101037001,
+        "holidayMoney": 6700
+    },
+    "1069": {
+        "type": "item",
+        "id": 1069,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 6800
+    },
+    "1070": {
+        "type": "item",
+        "id": 1070,
+        "count": 1,
+        "describe": "运动勋章",
+        "levelType": 1,
+        "subType": 101022070,
+        "holidayMoney": 6900
+    },
+    "1021": {
+        "type": "item",
+        "id": 1021,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 2000
+    },
+    "1022": {
+        "type": "item",
+        "id": 1022,
+        "count": 1,
+        "describe": "去灵花",
+        "levelType": 1,
+        "subType": 101704002,
+        "holidayMoney": 2100
+    },
+    "1023": {
+        "type": "item",
+        "id": 1023,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 2200
+    },
+    "2035": {
+        "type": "item",
+        "id": 2035,
+        "count": 1,
+        "describe": "3级宝石盒",
+        "levelType": 2,
+        "subType": 101098007,
+        "holidayMoney": 3400
+    },
+    "2036": {
+        "type": "item",
+        "id": 2036,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 3500
+    },
+    "2037": {
+        "type": "item",
+        "id": 2037,
+        "count": 30,
+        "describe": "羽枝x30",
+        "levelType": 2,
+        "subType": 101026002,
+        "holidayMoney": 3600
+    },
+    "2038": {
+        "type": "item",
+        "id": 2038,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 3700
+    },
+    "2039": {
+        "type": "item",
+        "id": 2039,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 3800
+    },
+    "1016": {
+        "type": "item",
+        "id": 1016,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 1500
+    },
+    "1017": {
+        "type": "item",
+        "id": 1017,
+        "count": 1,
+        "describe": "万能强化石",
+        "levelType": 1,
+        "subType": 101005001,
+        "holidayMoney": 1600
+    },
+    "1018": {
+        "type": "item",
+        "id": 1018,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 1700
+    },
+    "1019": {
+        "type": "item",
+        "id": 1019,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 1800
+    },
+    "1020": {
+        "type": "item",
+        "id": 1020,
+        "count": 20,
+        "describe": "小包秋枫兑奖券（20）",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 1900
+    },
+    "2045": {
+        "type": "item",
+        "id": 2045,
+        "count": 50,
+        "describe": "大捆秋枫兑奖券x1（50）",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 4400
+    },
+    "2046": {
+        "type": "item",
+        "id": 2046,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 4500
+    },
+    "2033": {
+        "type": "item",
+        "id": 2033,
+        "count": 1,
+        "describe": "三仙果x1",
+        "levelType": 2,
+        "subType": 101711001,
+        "holidayMoney": 3200
+    },
+    "2034": {
+        "type": "item",
+        "id": 2034,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 3300
+    },
+    "2049": {
+        "type": "item",
+        "id": 2049,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 4800
+    },
+    "2050": {
+        "type": "item",
+        "id": 2050,
+        "count": 50,
+        "describe": "大捆秋枫兑奖券x1（50）",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 4900
+    },
+    "2051": {
+        "type": "item",
+        "id": 2051,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 5000
+    },
+    "2052": {
+        "type": "item",
+        "id": 2052,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 5100
+    },
+    "2053": {
+        "type": "item",
+        "id": 2053,
+        "count": 2,
+        "describe": "妖元x2",
+        "levelType": 2,
+        "subType": 101035001,
+        "holidayMoney": 5200
+    },
+    "2040": {
+        "type": "item",
+        "id": 2040,
+        "count": 50,
+        "describe": "大捆秋枫兑奖券x1（50）",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 3900
+    },
+    "2041": {
+        "type": "item",
+        "id": 2041,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 4000
+    },
+    "2042": {
+        "type": "item",
+        "id": 2042,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 4100
+    },
+    "2043": {
+        "type": "item",
+        "id": 2043,
+        "count": 1,
+        "describe": "祝福洗炼石x1",
+        "levelType": 2,
+        "subType": 101301002,
+        "holidayMoney": 4200
+    },
+    "2044": {
+        "type": "item",
+        "id": 2044,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 4300
+    },
+    "2059": {
+        "type": "item",
+        "id": 2059,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 5800
+    },
+    "2060": {
+        "type": "item",
+        "id": 2060,
+        "count": 50,
+        "describe": "大捆秋枫兑奖券x1（50）",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 5900
+    },
+    "2047": {
+        "type": "item",
+        "id": 2047,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 4600
+    },
+    "2048": {
+        "type": "item",
+        "id": 2048,
+        "count": 50,
+        "describe": "羽枝x50",
+        "levelType": 2,
+        "subType": 101026002,
+        "holidayMoney": 4700
+    },
+    "2063": {
+        "type": "item",
+        "id": 2063,
+        "count": 1,
+        "describe": "传心草x1",
+        "levelType": 2,
+        "subType": 101707005,
+        "holidayMoney": 6200
+    },
+    "2064": {
+        "type": "item",
+        "id": 2064,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 6300
+    },
+    "2065": {
+        "type": "item",
+        "id": 2065,
+        "count": 50,
+        "describe": "大捆秋枫兑奖券x1（50）",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 6400
+    },
+    "2066": {
+        "type": "item",
+        "id": 2066,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 6500
+    },
+    "2067": {
+        "type": "item",
+        "id": 2067,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 6600
+    },
+    "2054": {
+        "type": "item",
+        "id": 2054,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 5300
+    },
+    "2055": {
+        "type": "item",
+        "id": 2055,
+        "count": 50,
+        "describe": "大捆秋枫兑奖券x1（50）",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 5400
+    },
+    "2056": {
+        "type": "item",
+        "id": 2056,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 5500
+    },
+    "2057": {
+        "type": "item",
+        "id": 2057,
+        "count": 2,
+        "describe": "幻之精华x2",
+        "levelType": 2,
+        "subType": 101035002,
+        "holidayMoney": 5600
+    },
+    "2058": {
+        "type": "item",
+        "id": 2058,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 5700
+    },
+    "2061": {
+        "type": "item",
+        "id": 2061,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 6000
+    },
+    "2062": {
+        "type": "item",
+        "id": 2062,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 6100
+    },
+    "2068": {
+        "type": "item",
+        "id": 2068,
+        "count": 1,
+        "describe": "升潜果x1",
+        "levelType": 2,
+        "subType": 101711004,
+        "holidayMoney": 6700
+    },
+    "2069": {
+        "type": "item",
+        "id": 2069,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 6800
+    },
+    "2070": {
+        "type": "item",
+        "id": 2070,
+        "count": 1,
+        "describe": "盛典百变宝箱",
+        "levelType": 2,
+        "subType": 101101143,
+        "holidayMoney": 6900
+    },
+    "2001": {
+        "type": "item",
+        "id": 2001,
+        "count": 1,
+        "describe": "幻化石",
+        "levelType": 2,
+        "subType": 101026005,
+        "holidayMoney": 0
+    },
+    "2002": {
+        "type": "item",
+        "id": 2002,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 100
+    },
+    "2003": {
+        "type": "item",
+        "id": 2003,
+        "count": 5,
+        "describe": "羽枝x5",
+        "levelType": 2,
+        "subType": 101026002,
+        "holidayMoney": 200
+    },
+    "2004": {
+        "type": "item",
+        "id": 2004,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 300
+    },
+    "2005": {
+        "type": "item",
+        "id": 2005,
+        "count": 1,
+        "describe": "成长洗炼石",
+        "levelType": 2,
+        "subType": 101301003,
+        "holidayMoney": 400
+    },
+    "2006": {
+        "type": "item",
+        "id": 2006,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 500
+    },
+    "2007": {
+        "type": "item",
+        "id": 2007,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 600
+    },
+    "2008": {
+        "type": "item",
+        "id": 2008,
+        "count": 2,
+        "describe": "万能强化石x2",
+        "levelType": 2,
+        "subType": 101005001,
+        "holidayMoney": 700
+    },
+    "2009": {
+        "type": "item",
+        "id": 2009,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 800
+    },
+    "2010": {
+        "type": "item",
+        "id": 2010,
+        "count": 50,
+        "describe": "大捆秋枫兑奖券x1（50）",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 900
+    },
+    "2011": {
+        "type": "item",
+        "id": 2011,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 1000
+    },
+    "2012": {
+        "type": "item",
+        "id": 2012,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 1100
+    },
+    "2013": {
+        "type": "item",
+        "id": 2013,
+        "count": 2,
+        "describe": "妖元x2",
+        "levelType": 2,
+        "subType": 101035001,
+        "holidayMoney": 1200
+    },
+    "2014": {
+        "type": "item",
+        "id": 2014,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 1300
+    },
+    "2015": {
+        "type": "item",
+        "id": 2015,
+        "count": 1,
+        "describe": "2级宝石盒x1",
+        "levelType": 2,
+        "subType": 101098002,
+        "holidayMoney": 1400
+    },
+    "2016": {
+        "type": "item",
+        "id": 2016,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 1500
+    },
+    "2017": {
+        "type": "item",
+        "id": 2017,
+        "count": 10,
+        "describe": "扫荡水晶x10",
+        "levelType": 2,
+        "subType": 101037001,
+        "holidayMoney": 1600
+    },
+    "2018": {
+        "type": "item",
+        "id": 2018,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 1700
+    },
+    "2019": {
+        "type": "item",
+        "id": 2019,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 1800
+    },
+    "2020": {
+        "type": "item",
+        "id": 2020,
+        "count": 50,
+        "describe": "大捆秋枫兑奖券x1（50）",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 1900
+    },
+    "2021": {
+        "type": "item",
+        "id": 2021,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 2000
+    },
+    "2022": {
+        "type": "item",
+        "id": 2022,
+        "count": 2,
+        "describe": "明灵花x2",
+        "levelType": 2,
+        "subType": 101704001,
+        "holidayMoney": 2100
+    },
+    "2023": {
+        "type": "item",
+        "id": 2023,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 2200
+    },
+    "2024": {
+        "type": "item",
+        "id": 2024,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 2300
+    },
+    "2025": {
+        "type": "item",
+        "id": 2025,
+        "count": 50,
+        "describe": "大捆秋枫兑奖券x1（50）",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 2400
+    },
+    "2026": {
+        "type": "item",
+        "id": 2026,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 2500
+    },
+    "2027": {
+        "type": "item",
+        "id": 2027,
+        "count": 2,
+        "describe": "还魂丹x2",
+        "levelType": 2,
+        "subType": 101001001,
+        "holidayMoney": 2600
+    },
+    "2028": {
+        "type": "item",
+        "id": 2028,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 2700
+    },
+    "2029": {
+        "type": "item",
+        "id": 2029,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 2800
+    },
+    "2030": {
+        "type": "item",
+        "id": 2030,
+        "count": 50,
+        "describe": "大捆秋枫兑奖券x1（50）",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 2900
+    },
+    "2031": {
+        "type": "item",
+        "id": 2031,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 3000
+    },
+    "2032": {
+        "type": "item",
+        "id": 2032,
+        "count": 10,
+        "describe": "秋枫兑奖券x10",
+        "levelType": 2,
+        "subType": 101022092,
+        "holidayMoney": 3100
+    },
+    "1001": {
+        "type": "item",
+        "id": 1001,
+        "count": 1,
+        "describe": "2026烟花",
+        "levelType": 1,
+        "subType": 101031026,
+        "holidayMoney": 0
+    },
+    "1002": {
+        "type": "item",
+        "id": 1002,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 100
+    },
+    "1003": {
+        "type": "item",
+        "id": 1003,
+        "count": 1,
+        "describe": "灵魂药水",
+        "levelType": 1,
+        "subType": 101012001,
+        "holidayMoney": 200
+    },
+    "1004": {
+        "type": "item",
+        "id": 1004,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 300
+    },
+    "1005": {
+        "type": "item",
+        "id": 1005,
+        "count": 20,
+        "describe": "小包秋枫兑奖券（20）",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 400
+    },
+    "1006": {
+        "type": "item",
+        "id": 1006,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 500
+    },
+    "1007": {
+        "type": "item",
+        "id": 1007,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 600
+    },
+    "1008": {
+        "type": "item",
+        "id": 1008,
+        "count": 1,
+        "describe": "扫荡水晶",
+        "levelType": 1,
+        "subType": 101037001,
+        "holidayMoney": 700
+    },
+    "1009": {
+        "type": "item",
+        "id": 1009,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 800
+    },
+    "1010": {
+        "type": "item",
+        "id": 1010,
+        "count": 1,
+        "describe": "运动勋章",
+        "levelType": 1,
+        "subType": 101022070,
+        "holidayMoney": 900
+    },
+    "1011": {
+        "type": "item",
+        "id": 1011,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 1000
+    },
+    "1012": {
+        "type": "item",
+        "id": 1012,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 1100
+    },
+    "1013": {
+        "type": "item",
+        "id": 1013,
+        "count": 1,
+        "describe": "能量水晶",
+        "levelType": 1,
+        "subType": 101027001,
+        "holidayMoney": 1200
+    },
+    "1014": {
+        "type": "item",
+        "id": 1014,
+        "count": 5,
+        "describe": "秋枫兑奖券x5",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 1300
+    },
+    "1015": {
+        "type": "item",
+        "id": 1015,
+        "count": 20,
+        "describe": "小包秋枫兑奖券（20）",
+        "levelType": 1,
+        "subType": 101022092,
+        "holidayMoney": 1400
+    }
+}

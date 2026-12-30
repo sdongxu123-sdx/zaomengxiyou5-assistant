@@ -1,0 +1,65 @@
+{
+    "1": {
+        "livenessType": 0,
+        "activePoint": 30,
+        "type": "item;coin",
+        "id": 1,
+        "count": "5;5",
+        "subType": "101026001;holidayMoney",
+        "describe": "活跃度达到30，可领取宝石结晶x5、秋枫积分x5"
+    },
+    "2": {
+        "livenessType": 0,
+        "activePoint": 60,
+        "type": "item;coin",
+        "id": 2,
+        "count": "5;5",
+        "subType": "101026001;holidayMoney",
+        "describe": "活跃度达到60，可领取宝石结晶x5、秋枫积分x5"
+    },
+    "3": {
+        "livenessType": 0,
+        "activePoint": 90,
+        "type": "item;coin",
+        "id": 3,
+        "count": "1,1;5",
+        "subType": "101018001;holidayMoney",
+        "describe": "活跃度达到90，可领取仙织革x1、秋枫积分x5"
+    },
+    "4": {
+        "livenessType": 0,
+        "activePoint": 120,
+        "type": "item;coin",
+        "id": 4,
+        "count": "5;5",
+        "subType": "101026001;holidayMoney",
+        "describe": "活跃度达到120，可领取宝石结晶x5、秋枫积分x5"
+    },
+    "5": {
+        "livenessType": 0,
+        "activePoint": 150,
+        "type": "item;coin",
+        "id": 5,
+        "count": "10,1,1;5",
+        "subType": "101026001,101051001,101037001;holidayMoney",
+        "describe": "活跃度达到150，可领取宝石结晶x10、普通聚灵珠x1、扫荡水晶x1、秋枫积分x5"
+    },
+    "11": {
+        "livenessType": 1,
+        "activePoint": 450,
+        "type": "item",
+        "id": 11,
+        "count": "1",
+        "subType": "101098002",
+        "describe": "本周活跃度累计达到450，可领取2级宝石盒x1"
+    },
+    "12": {
+        "livenessType": 1,
+        "activePoint": 900,
+        "type": "item",
+        "id": 12,
+        "count": "1",
+        "subType": "101097015",
+        "describe": "本周活跃度累计达到900，可领取小袋宝石结晶x1"
+    }
+}

@@ -1,0 +1,722 @@
+{
+  "source": "Li-YongChao-sdu/zm5-toolbox/app/gui.py",
+  "tasks": [
+    {
+      "name": "噩梦天树王",
+      "key": "RUN_NIGHTMARE_SKY",
+      "default": false,
+      "paid": false,
+      "note": "每周2次，自动领取宝箱奖励；服务器下发关卡，不购买次数"
+    },
+    {
+      "name": "十殿阎罗/五毒炼狱",
+      "key": "RUN_TEN",
+      "default": true,
+      "paid": false,
+      "note": "每日共享3次免费机会，在关卡设置中选关；可切换手打（默认）/扫荡"
+    },
+    {
+      "name": "VIP礼包",
+      "key": "RUN_VIP_GIFT",
+      "default": true,
+      "paid": false,
+      "note": "免费领"
+    },
+    {
+      "name": "接取精英日常任务",
+      "key": "RUN_ACCEPT_DAILY_TASKS",
+      "default": true,
+      "paid": false,
+      "note": "按选中的精英关卡接取每日任务"
+    },
+    {
+      "name": "联盟贡献",
+      "key": "RUN_DEVOTE",
+      "default": true,
+      "paid": false,
+      "note": "需加联盟"
+    },
+    {
+      "name": "学艺",
+      "key": "RUN_APPRENTICE_LEARN",
+      "default": true,
+      "paid": false,
+      "note": "有师父时每日免费1次"
+    },
+    {
+      "name": "授课",
+      "key": "RUN_APPRENTICE_TEACH",
+      "default": true,
+      "paid": false,
+      "note": "有徒弟时每日1次"
+    },
+    {
+      "name": "竞技场(创建战斗)",
+      "key": "RUN_ARENA",
+      "default": true,
+      "paid": false,
+      "note": "按当天免费次数挑战；需单独勾选报名，打竞技场不会自动报名"
+    },
+    {
+      "name": "斗宠大会(创建战斗)",
+      "key": "RUN_PET_ARENA",
+      "default": true,
+      "paid": false,
+      "note": "按当天免费次数挑战；需单独勾选报名，打斗宠不会自动报名"
+    },
+    {
+      "name": "神兽森林",
+      "key": "RUN_FOREST",
+      "default": true,
+      "paid": false,
+      "note": "默认速通扫荡，可选固定关卡手打或材料预览"
+    },
+    {
+      "name": "神秘商店",
+      "key": "RUN_MYSTERY_SHOP",
+      "default": true,
+      "paid": false,
+      "note": "花灵魂"
+    },
+    {
+      "name": "十绝阵",
+      "key": "RUN_HALO",
+      "default": true,
+      "paid": false,
+      "note": "每天+1次，最多存5次"
+    },
+    {
+      "name": "蛮荒",
+      "key": "RUN_MANHUANG",
+      "default": true,
+      "paid": false,
+      "note": "共享宝箱每日+2，最多存10次"
+    },
+    {
+      "name": "福禄寿",
+      "key": "RUN_FLUSHOU",
+      "default": true,
+      "paid": false,
+      "note": "每项每日免费：VIP0–2为1次，VIP3及以上2次；执行剩余免费次数"
+    },
+    {
+      "name": "周末在线·双倍buff（第1档）",
+      "key": "RUN_WEEKEND_BUFF",
+      "default": true,
+      "paid": false,
+      "note": "活动230周五/周六/周日：只领在线0分钟的第1档，激活掉宝/灵魂/经验+100% 90分钟"
+    },
+    {
+      "name": "周末在线·后几档领奖",
+      "key": "RUN_WEEKEND_ONLINE",
+      "default": true,
+      "paid": false,
+      "note": "活动230周五/周六/周日：领在线2/5/10/20分钟档与累计5档礼包（第1档buff由上一项负责）"
+    },
+    {
+      "name": "挑战刑天",
+      "key": "RUN_ACT_XINGTIAN",
+      "default": true,
+      "paid": false,
+      "note": "普通/噩梦每日共享免费2次；优先噩梦，战力不足转普通"
+    },
+    {
+      "name": "挑战牛魔王",
+      "key": "RUN_ACT_MONKIAN",
+      "default": true,
+      "paid": false,
+      "note": "默认噩梦；普通/噩梦共享免费2次，执行完剩余免费次数"
+    },
+    {
+      "name": "魔龙",
+      "key": "RUN_ACT_DRAGON",
+      "default": true,
+      "paid": false,
+      "note": "免费2次"
+    },
+    {
+      "name": "GM切磋",
+      "key": "RUN_ACT_GM",
+      "default": false,
+      "paid": false,
+      "note": "每日免费2次，萌哥/汪汪由服务器决定"
+    },
+    {
+      "name": "挑战GM",
+      "key": "RUN_ACT_FIGHT_GM",
+      "default": true,
+      "paid": false,
+      "note": "挑战萌哥，普通/噩梦每日共享免费3次；优先噩梦"
+    },
+    {
+      "name": "邪悟空",
+      "key": "RUN_ACT_XWUKONG",
+      "default": false,
+      "paid": false,
+      "note": "当前未开放"
+    },
+    {
+      "name": "邪瑶瑶",
+      "key": "RUN_ACT_XYAOYAO",
+      "default": false,
+      "paid": false,
+      "note": "当前未开放"
+    },
+    {
+      "name": "邪唐僧",
+      "key": "RUN_ACT_XTANG",
+      "default": false,
+      "paid": false,
+      "note": "当前未开放"
+    },
+    {
+      "name": "邪龙女",
+      "key": "RUN_ACT_XLONG",
+      "default": false,
+      "paid": false,
+      "note": "当前未开放"
+    },
+    {
+      "name": "邪二郎神",
+      "key": "RUN_ACT_XYANGJIAN",
+      "default": false,
+      "paid": false,
+      "note": "当前未开放"
+    },
+    {
+      "name": "邪八戒",
+      "key": "RUN_ACT_XBAJIE",
+      "default": true,
+      "paid": false,
+      "note": "免费1次"
+    },
+    {
+      "name": "邪沙僧",
+      "key": "RUN_ACT_XSHASENG",
+      "default": false,
+      "paid": false,
+      "note": "当前未开放"
+    },
+    {
+      "name": "邪白龙",
+      "key": "RUN_ACT_XBAILONG",
+      "default": true,
+      "paid": false,
+      "note": "免费1次"
+    },
+    {
+      "name": "九宫玄塔",
+      "key": "RUN_NINE_TOWER",
+      "default": true,
+      "paid": false,
+      "note": "共享3次/天；可切换手打（默认）/扫荡"
+    },
+    {
+      "name": "玄塔有灵",
+      "key": "RUN_XUANTA_EVENT",
+      "default": true,
+      "paid": false,
+      "note": "限时任务；免费打一场玄塔并领奖"
+    },
+    {
+      "name": "天树王",
+      "key": "RUN_SKY",
+      "default": false,
+      "paid": false,
+      "note": "按关卡设置选择，三个关卡每日共享免费2次；关卡设置里可切换手打（默认）/扫荡"
+    },
+    {
+      "name": "精英关卡",
+      "key": "RUN_ELITE",
+      "default": true,
+      "paid": false,
+      "note": "按“精英关卡”页勾选，每关每天免费2次；可切换手打（默认）/扫荡（自动翻牌）"
+    },
+    {
+      "name": "噩梦关卡",
+      "key": "RUN_DEMON_TOWER",
+      "default": true,
+      "paid": false,
+      "note": "共享宝箱最多2次，默认手打七星殿；可切换扫荡；七星殿需满足新版扫荡条件"
+    },
+    {
+      "name": "镇妖塔",
+      "key": "RUN_DEMON_TOWER2",
+      "default": true,
+      "paid": false,
+      "note": "每天+1次，最多存5次"
+    },
+    {
+      "name": "万兽秘境首通至第6关",
+      "key": "RUN_PET_PVE_FIRST",
+      "default": false,
+      "paid": false,
+      "note": "仅补尚未首通的关卡；首通免每日次数；每场三胜结束"
+    },
+    {
+      "name": "万兽秘境第6关免费挑战",
+      "key": "RUN_PET_PVE_DAILY",
+      "default": false,
+      "paid": false,
+      "note": "第6关已首通才执行；重复挑战至当天免费次数用完，不花点券"
+    },
+    {
+      "name": "灵宠试炼",
+      "key": "RUN_PET_TOWER",
+      "default": true,
+      "paid": false,
+      "note": "每日重置"
+    },
+    {
+      "name": "星斗幻境",
+      "key": "RUN_STAR_MAZE",
+      "default": true,
+      "paid": false,
+      "note": "先领灵玉宝箱；领满跳过，续接进度，通关后重置"
+    },
+    {
+      "name": "金秋送福（金秋蜜意）",
+      "key": "RUN_JIN_QIU",
+      "default": true,
+      "paid": false,
+      "note": "每日免费开箱1次"
+    },
+    {
+      "name": "龙宫寻宝任务领奖",
+      "key": "RUN_DRAGON_TREASURE_TASKS",
+      "default": true,
+      "paid": false,
+      "note": "只领已完成奖励"
+    },
+    {
+      "name": "中秋博饼",
+      "key": "RUN_MID_AUTUMN",
+      "default": true,
+      "paid": false,
+      "note": "免费掷骰"
+    },
+    {
+      "name": "云梯寻宝（夺宝云梯）",
+      "key": "RUN_CLOUD_LADDER",
+      "default": true,
+      "paid": false,
+      "note": "每天1次免费投掷，自动领取已达档位"
+    },
+    {
+      "name": "双十一免费抽狗卡",
+      "key": "RUN_DOG_CARD",
+      "default": false,
+      "paid": false,
+      "note": "每账号每日免费1抽，跨存档共享；仅抽取并核对，不赠送或兑换"
+    },
+    {
+      "name": "感恩节五日登录",
+      "key": "RUN_THANKSGIVING_LOGIN",
+      "default": false,
+      "paid": false,
+      "note": "仅领取当天可领的免费奖励，每日一次"
+    },
+    {
+      "name": "凶兽入侵",
+      "key": "RUN_BEAST_INVASION",
+      "default": false,
+      "paid": false,
+      "note": "读取本期每日上限；复用免费普通主线，仅拾取凶兽奖励，未下发活动掉落则停止；不开宝箱"
+    },
+    {
+      "name": "上古丹方（本重火全炼→升炉→售丹）",
+      "key": "RUN_ANCIENT_FORMULA",
+      "default": false,
+      "paid": false,
+      "note": "补齐本重火当前炉阶全部丹方→正常升一阶→出售旧炉阶全部成品；材料不足或冷却跳过，不花点券"
+    },
+    {
+      "name": "火鸡悬赏令",
+      "key": "RUN_TURKEY_BOUNTY",
+      "default": false,
+      "paid": false,
+      "note": "按最新配置完成剩余次数；已通关普通主线优先高概率，仅领取火鸡掉落，不自动开烤盘"
+    },
+    {
+      "name": "魔玉兔",
+      "key": "RUN_MAGIC_RABBIT",
+      "default": false,
+      "paid": false,
+      "note": "每日活动上限2次；只选可免费进入的已通关普通主线，只领取活动怪奖励；需背包空间"
+    },
+    {
+      "name": "万能强化石（每日4个）",
+      "key": "RUN_ELITE_STONE",
+      "default": false,
+      "paid": false,
+      "note": "从精英碧玉径顺序免费翻牌；不拾取场景掉落，保留强化石，其余新增可售道具自动出售；今日4个即停"
+    },
+    {
+      "name": "魔法水晶球（每日11个）",
+      "key": "RUN_MAGIC_CRYSTAL",
+      "default": false,
+      "paid": false,
+      "note": "实时检测今日数量；手动打最新主线上一关，按2/1个续领至11；今日已达10个则停止"
+    },
+    {
+      "name": "遗迹每日任务领奖",
+      "key": "RUN_RELIC_TREASURE",
+      "default": false,
+      "paid": false,
+      "note": "四项日常完成后领取任务奖励；不自动进入寻宝或消耗残页"
+    },
+    {
+      "name": "聚灵池",
+      "key": "RUN_STOVE",
+      "default": true,
+      "paid": false,
+      "note": "VIP6及以上每日免费聚灵1次；不消耗聚灵石"
+    },
+    {
+      "name": "万象古树",
+      "key": "RUN_WANXIANG",
+      "default": true,
+      "paid": false,
+      "note": "免费2次/天"
+    },
+    {
+      "name": "迷宫挑战",
+      "key": "RUN_FREE_MAZE",
+      "default": true,
+      "paid": false,
+      "note": "每日活跃需通关3次；可按通关率筛选或指定迷宫"
+    },
+    {
+      "name": "每日活跃",
+      "key": "RUN_LIVENESS",
+      "default": true,
+      "paid": false,
+      "note": "领任务+里程碑"
+    },
+    {
+      "name": "永久时装（玉珠）",
+      "key": "RUN_PERMANENT_FASHION",
+      "default": true,
+      "paid": false,
+      "note": "签到＋在线20分钟任务领奖；阶段奖励默认第1项"
+    },
+    {
+      "name": "八部天龙等（仙晶）",
+      "key": "RUN_WHITE_DRAGON",
+      "default": true,
+      "paid": false,
+      "note": "补做角色日常并领奖；只用免费次数，条件不足跳过，不自动推关升级"
+    },
+    {
+      "name": "成长双倍buff（每日祝福）",
+      "key": "RUN_GROWTH_BUFF",
+      "default": true,
+      "paid": false,
+      "note": "接取839001并领取2小时掉宝/灵魂/经验双倍buff"
+    },
+    {
+      "name": "登录有礼·领取今日（新版）",
+      "key": "RUN_LANDING_NEW",
+      "default": false,
+      "paid": false,
+      "note": "新手8天登录有礼：带 loginAct 走新版路由，每天只能领当天一档"
+    },
+    {
+      "name": "登录有礼·老版备用路由",
+      "key": "RUN_LANDING_LEGACY",
+      "default": false,
+      "paid": false,
+      "note": "不带 loginAct 的老版路由；仅新版异常时备用"
+    },
+    {
+      "name": "新手有礼·一键领取（6天任务+当天礼包）",
+      "key": "RUN_NOVICE_GIFT",
+      "default": false,
+      "paid": false,
+      "note": "活动173：领取已完成任务奖励；当天任务全完成可领当天礼包"
+    },
+    {
+      "name": "新手有礼·仅查询状态",
+      "key": "RUN_NOVICE_CHECK",
+      "default": false,
+      "paid": false,
+      "note": "只读：输出第1~6天任务与礼包状态，不做领取"
+    },
+    {
+      "name": "成长挑战·通关主线目标",
+      "key": "RUN_GROWTH_DUNGEON",
+      "default": true,
+      "paid": false,
+      "note": "逐条接取并快速通关昆仑宫~东极妙严宫，领取积分+强化石；不买至尊特权"
+    },
+    {
+      "name": "成长挑战·全部任务接取",
+      "key": "RUN_GROWTH_ACCEPT",
+      "default": true,
+      "paid": false,
+      "note": "47个任务一次性接取，不消耗资源；祖巫只接不打卡"
+    },
+    {
+      "name": "成长挑战·蛮荒（4关×5次）",
+      "key": "RUN_GROWTH_MANHUANG",
+      "default": true,
+      "paid": false,
+      "note": "九江穴/瑶碧山/太山/鹿吴之山各单人通关5次领奖，不领共享宝箱"
+    },
+    {
+      "name": "成长挑战·十绝阵",
+      "key": "RUN_GROWTH_HALO",
+      "default": true,
+      "paid": false,
+      "note": "按剩余奖励次数补打831029~034并领奖，次数不够留到明天"
+    },
+    {
+      "name": "成长挑战·炼丹",
+      "key": "RUN_GROWTH_DAN",
+      "default": true,
+      "paid": false,
+      "note": "缺基础材料自动同大类1:1置换，缺丹引则跳过"
+    },
+    {
+      "name": "成长挑战·积分档位领奖",
+      "key": "RUN_GROWTH_POINT",
+      "default": true,
+      "paid": false,
+      "note": "领取1001~1018档位奖励，至尊档需已开通"
+    },
+    {
+      "name": "成长挑战·购买至尊特权",
+      "key": "RUN_GROWTH_BUY_VIP",
+      "default": false,
+      "paid": false,
+      "note": "扣除3600点券且不可撤销；仅限成长挑战页“购买至尊特权”按钮+口令确认后执行"
+    },
+    {
+      "name": "成长挑战·一键接取全部",
+      "key": "RUN_GROWTH_ACCEPTALL",
+      "default": true,
+      "paid": false,
+      "note": "47个任务一次性接取（接取免费、不耗次数），应先于完成/领取执行"
+    },
+    {
+      "name": "成长挑战·一键完成主线+蛮荒",
+      "key": "RUN_GROWTH_FREE",
+      "default": true,
+      "paid": false,
+      "note": "只做主线与蛮荒（不耗额外次数/点券），不看勾选、全量补做剩余"
+    },
+    {
+      "name": "成长挑战·一键领取（只领奖）",
+      "key": "RUN_GROWTH_CLAIM_ONLY",
+      "default": true,
+      "paid": false,
+      "note": "只提交已完成任务并领积分档位，不接取、不打本、不耗次数"
+    },
+    {
+      "name": "永久时装·签到领奖",
+      "key": "RUN_FASHION_SIGNIN",
+      "default": true,
+      "paid": false,
+      "note": "每日签到，跨天才会发奖"
+    },
+    {
+      "name": "永久时装·在线任务领奖",
+      "key": "RUN_FASHION_ONLINE",
+      "default": true,
+      "paid": false,
+      "note": "在线20分钟任务970002；未满不挂机等待"
+    },
+    {
+      "name": "永久时装·玉珠商店购买",
+      "key": "RUN_FASHION_SHOP",
+      "default": false,
+      "paid": false,
+      "note": "只花玉珠、按限购自动扣减；默认关，需在永久时装页勾选商品"
+    },
+    {
+      "name": "庆典其他五项任务",
+      "key": "RUN_CELEBRATION",
+      "default": false,
+      "paid": false,
+      "note": "先凑4个止血草炼制两次，再用药；完成连击、杀怪、法宝，不等待在线任务"
+    },
+    {
+      "name": "庆典在线15分钟",
+      "key": "RUN_CELEBRATION_ONLINE",
+      "default": false,
+      "paid": false,
+      "note": "只等待在线达标并领取在线任务奖励，不执行其他五项"
+    },
+    {
+      "name": "重阳采菊",
+      "key": "RUN_CLIMB_HIGH",
+      "default": true,
+      "paid": false,
+      "note": "默认100分，执行当天剩余免费次数（每日3次），不花点券"
+    },
+    {
+      "name": "竞技场报名",
+      "key": "RUN_ARENA_SIGNUP",
+      "default": false,
+      "paid": false,
+      "note": "独立任务，默认不勾选；打竞技场不会自动报名。仅在报名时段内、本周未报名时发送一次 applyFor"
+    },
+    {
+      "name": "斗宠大会报名",
+      "key": "RUN_PET_ARENA_SIGNUP",
+      "default": false,
+      "paid": false,
+      "note": "独立任务，默认不勾选；打斗宠不会自动报名。斗宠阵容为空时跳过"
+    },
+    {
+      "name": "竞技场上届领奖",
+      "key": "RUN_ARENA_REWARD",
+      "default": false,
+      "paid": false,
+      "note": "仅领上届奖励并核对竞技币；不报名、不挑战"
+    },
+    {
+      "name": "斗宠大会上届领奖",
+      "key": "RUN_PET_ARENA_REWARD",
+      "default": false,
+      "paid": false,
+      "note": "仅领上届奖励并核对斗宠币和道具；不报名、不挑战"
+    },
+    {
+      "name": "月卡领奖",
+      "key": "RUN_MONTHCARD_REWARD",
+      "default": false,
+      "paid": false,
+      "note": "当前存档；仅领取"
+    },
+    {
+      "name": "善法堂免费点赞",
+      "key": "RUN_SHANFA_LIKE",
+      "default": false,
+      "paid": false,
+      "note": "免费点赞一次"
+    },
+    {
+      "name": "许愿池上期领奖",
+      "key": "RUN_WISH_POOL_REWARD",
+      "default": false,
+      "paid": false,
+      "note": "仅领上期奖励"
+    },
+    {
+      "name": "许愿池（随机/排序方案）",
+      "key": "RUN_WISH_POOL_RANDOM",
+      "default": false,
+      "paid": false,
+      "note": "随机或排序模式执行3池；手动模式跳过"
+    },
+    {
+      "name": "幻兽派遣日常",
+      "key": "RUN_FAIRY_REWARD",
+      "default": false,
+      "paid": false,
+      "note": "先领已完成奖励，再按幻兽页设置重新派遣；不使用点券"
+    }
+  ],
+  "pages": {
+    "日常任务1": [
+      "RUN_FLUSHOU",
+      "RUN_WEEKEND_BUFF",
+      "RUN_WEEKEND_ONLINE",
+      "RUN_DEVOTE",
+      "RUN_SHANFA_LIKE",
+      "RUN_ARENA",
+      "RUN_PET_ARENA",
+      "RUN_MYSTERY_SHOP",
+      "RUN_STOVE",
+      "RUN_FREE_MAZE",
+      "RUN_APPRENTICE_LEARN",
+      "RUN_APPRENTICE_TEACH"
+    ],
+    "日常任务2": [
+      "RUN_VIP_GIFT",
+      "RUN_MONTHCARD_REWARD",
+      "RUN_FAIRY_REWARD",
+      "RUN_LIVENESS"
+    ],
+    "新手任务": [
+      "RUN_PERMANENT_FASHION",
+      "RUN_WHITE_DRAGON",
+      "RUN_GROWTH_BUFF",
+      "RUN_LANDING_NEW",
+      "RUN_LANDING_LEGACY",
+      "RUN_NOVICE_GIFT",
+      "RUN_NOVICE_CHECK",
+      "RUN_GROWTH_ACCEPTALL",
+      "RUN_GROWTH_FREE",
+      "RUN_GROWTH_DUNGEON",
+      "RUN_GROWTH_ACCEPT",
+      "RUN_GROWTH_MANHUANG",
+      "RUN_GROWTH_HALO",
+      "RUN_GROWTH_DAN",
+      "RUN_GROWTH_POINT",
+      "RUN_GROWTH_CLAIM_ONLY",
+      "RUN_GROWTH_BUY_VIP",
+      "RUN_FASHION_SIGNIN",
+      "RUN_FASHION_ONLINE",
+      "RUN_FASHION_SHOP"
+    ],
+    "日常副本": [
+      "RUN_FOREST",
+      "RUN_NINE_TOWER",
+      "RUN_TEN",
+      "RUN_ELITE",
+      "RUN_ELITE_STONE",
+      "RUN_SKY",
+      "RUN_DEMON_TOWER",
+      "RUN_WANXIANG",
+      "RUN_PET_TOWER",
+      "RUN_PET_PVE_FIRST",
+      "RUN_PET_PVE_DAILY"
+    ],
+    "活动副本": [
+      "RUN_CLOUD_LADDER",
+      "RUN_DOG_CARD",
+      "RUN_JIN_QIU",
+      "RUN_MID_AUTUMN",
+      "RUN_ANCIENT_FORMULA",
+      "RUN_BEAST_INVASION",
+      "RUN_THANKSGIVING_LOGIN",
+      "RUN_TURKEY_BOUNTY",
+      "RUN_MAGIC_RABBIT",
+      "RUN_MAGIC_CRYSTAL",
+      "RUN_WISH_POOL_REWARD",
+      "RUN_WISH_POOL_RANDOM",
+      "RUN_CELEBRATION",
+      "RUN_CELEBRATION_ONLINE",
+      "RUN_CLIMB_HIGH",
+      "RUN_XUANTA_EVENT",
+      "RUN_DRAGON_TREASURE_TASKS",
+      "RUN_RELIC_TREASURE",
+      "RUN_ACT_XINGTIAN",
+      "RUN_ACT_MONKIAN",
+      "RUN_ACT_DRAGON",
+      "RUN_ACT_GM",
+      "RUN_ACT_FIGHT_GM",
+      "RUN_ACT_XWUKONG",
+      "RUN_ACT_XYAOYAO",
+      "RUN_ACT_XTANG",
+      "RUN_ACT_XLONG",
+      "RUN_ACT_XYANGJIAN",
+      "RUN_ACT_XBAJIE",
+      "RUN_ACT_XSHASENG",
+      "RUN_ACT_XBAILONG"
+    ],
+    "周常副本／领奖": [
+      "RUN_ARENA_SIGNUP",
+      "RUN_PET_ARENA_SIGNUP",
+      "RUN_ARENA_REWARD",
+      "RUN_PET_ARENA_REWARD",
+      "RUN_MANHUANG",
+      "RUN_HALO",
+      "RUN_DEMON_TOWER2",
+      "RUN_STAR_MAZE",
+      "RUN_NIGHTMARE_SKY"
+    ]
+  }
+}

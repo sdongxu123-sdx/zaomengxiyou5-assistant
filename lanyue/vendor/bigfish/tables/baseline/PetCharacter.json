@@ -1,0 +1,119 @@
+{
+    "1": {
+        "describe": "性格：无虑\n暴击提高10%，攻击降低10%",
+        "atk": -0.1,
+        "id": 1,
+        "name": "无虑",
+        "critical": 0.1,
+        "phyDef": 0,
+        "dodge": 0
+    },
+    "2": {
+        "describe": "性格：狂妄\n暴击提高10%，防御降低10%",
+        "atk": 0,
+        "id": 2,
+        "name": "狂妄",
+        "critical": 0.1,
+        "phyDef": -0.1,
+        "dodge": 0
+    },
+    "3": {
+        "describe": "性格：急躁\n暴击提高10%，闪避降低10%",
+        "atk": 0,
+        "id": 3,
+        "name": "急躁",
+        "critical": 0.1,
+        "phyDef": 0,
+        "dodge": -0.1
+    },
+    "4": {
+        "describe": "性格：固执\n攻击提高10%，暴击降低10%",
+        "atk": 0.1,
+        "id": 4,
+        "name": "固执",
+        "critical": -0.1,
+        "phyDef": 0,
+        "dodge": 0
+    },
+    "5": {
+        "describe": "性格：调皮\n攻击提高10%，防御降低10%",
+        "atk": 0.1,
+        "id": 5,
+        "name": "调皮",
+        "critical": 0,
+        "phyDef": -0.1,
+        "dodge": 0
+    },
+    "6": {
+        "describe": "性格：勇敢\n攻击提高10%，闪避降低10%",
+        "atk": 0.1,
+        "id": 6,
+        "name": "勇敢",
+        "critical": 0,
+        "phyDef": 0,
+        "dodge": -0.1
+    },
+    "7": {
+        "describe": "性格：慎重\n防御提高10%，暴击降低10%",
+        "atk": 0,
+        "id": 7,
+        "name": "慎重",
+        "critical": -0.1,
+        "phyDef": 0.1,
+        "dodge": 0
+    },
+    "8": {
+        "describe": "性格：沉着\n防御提高10%，攻击降低10%",
+        "atk": -0.1,
+        "id": 8,
+        "name": "沉着",
+        "critical": 0,
+        "phyDef": 0.1,
+        "dodge": 0
+    },
+    "9": {
+        "describe": "性格：悠闲\n防御提高10%，闪避降低10%",
+        "atk": 0,
+        "id": 9,
+        "name": "悠闲",
+        "critical": 0,
+        "phyDef": 0.1,
+        "dodge": -0.1
+    },
+    "10": {
+        "describe": "性格：冷静\n闪避提高10%，暴击降低10%",
+        "atk": 0,
+        "id": 10,
+        "name": "冷静",
+        "critical": -0.1,
+        "phyDef": 0,
+        "dodge": 0.1
+    },
+    "11": {
+        "describe": "性格：胆小\n闪避提高10%，攻击降低10%",
+        "atk": -0.1,
+        "id": 11,
+        "name": "胆小",
+        "critical": 0,
+        "phyDef": 0,
+        "dodge": 0.1
+    },
+    "12": {
+        "describe": "性格：天真\n闪避提高10%，防御降低10%",
+        "atk": 0,
+        "id": 12,
+        "name": "天真",
+        "critical": 0,
+        "phyDef": -0.1,
+        "dodge": 0.1
+    },
+    "13": {
+        "describe": "性格：平庸\n各项属性均衡",
+        "atk": 0,
+        "id": 13,
+        "name": "平庸",
+        "critical": 0,
+        "phyDef": 0,
+        "dodge": 0
+    }
+}

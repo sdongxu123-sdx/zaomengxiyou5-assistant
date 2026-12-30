@@ -1,0 +1,1555 @@
+/* 懒月工作台 · 跨模块简约皮肤（最后加载，只统一外观，不参与业务逻辑）
+   既有蓝白配色不变；共用圆角、描边、标题区、控件、提示条与确认弹层。 */
+:root {
+  --ui-surface-radius: 18px;
+  --ui-surface-border: light-dark(var(--ly-dce7f4,#dce7f4),var(--ly-30445e,#30445e));
+  --ui-surface-shadow: 0 7px 26px light-dark(var(--ly-385d9311,rgba(56, 93, 147, .065)),var(--ly-03091411,#03091411));
+  --ui-head-ink: light-dark(var(--ly-213c5c,#213c5c),var(--ly-e5edfa,#e5edfa));
+  --ui-head-muted: light-dark(var(--ly-68809b,#68809b),var(--ly-9eb3ce,#9eb3ce));
+  --ui-head-accent: light-dark(var(--ly-557da9,#557da9),var(--ly-9eb3ce,#9eb3ce));
+  --ui-control-border: light-dark(var(--ly-d9e4f1,#d9e4f1),var(--ly-47658a,#47658a));
+  --ui-control-ink: light-dark(var(--ly-294b72,#294b72),var(--ly-c5d6ec,#c5d6ec));
+}
+
+/* 仅作用于 DSH 自有模块；Codex 原生 .lx-board / .ref-card-head 保持 studio.css 原样。 */
+.dgr-board,
+.pvp-board,
+.dpet-board {
+  max-width: 1160px;
+  margin: 0 0 16px;
+  border: 1px solid var(--ui-surface-border);
+  border-radius: var(--ui-surface-radius);
+  background: light-dark(#fff,var(--ly-182438,#182438));
+  box-shadow: var(--ui-surface-shadow);
+}
+
+/* 页头：同一标题层级、图标尺寸与轻蓝渐变，避免各模块像不同产品。 */
+.pvp-hero,
+.dpet-hero,
+.dgr-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 0;
+  padding: 20px 24px 18px;
+  border-bottom: 1px solid light-dark(var(--ly-e5eef8,#e5eef8),var(--ly-30445e,#30445e));
+  background: linear-gradient(110deg, light-dark(var(--ly-fcfdff,#fcfdff),var(--ly-182438,#182438)), light-dark(var(--ly-f3f8ff,#f3f8ff),var(--ly-1c2b41,#1c2b41)));
+}
+.pvp-hero-mark,
+.dpet-icon,
+.dgr-symbol {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid light-dark(var(--ly-d5e4fb,#d5e4fb),var(--ly-30445e,#30445e));
+  border-radius: 14px;
+  color: light-dark(var(--ly-2d6fdb,#2d6fdb),var(--ly-85aff4,#85aff4));
+  background: light-dark(var(--ly-eaf3ff,#eaf3ff),var(--ly-203048,#203048));
+}
+.dpet-icon svg { width: 24px; height: 24px; }
+.pvp-hero h2,
+.dpet-hero h2,
+.dgr-head h2 {
+  margin: 0;
+  color: var(--ui-head-ink);
+  font-family: var(--ui);
+  font-size: 20px;
+  font-weight: 750;
+  line-height: 1.45;
+  letter-spacing: .005em;
+}
+.dgr-eyebrow,
+.pvp-eyebrow,
+.dpet-hero small {
+  display: block;
+  margin: 0 0 1px;
+  color: var(--ui-head-accent);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: .035em;
+}
+.pvp-hero-copy { min-width: 0; flex: 1; }
+.pvp-hero p,
+.dpet-hero p,
+.dgr-head p { margin: 1px 0 0; color: var(--ui-head-muted); font-size: 12.5px; line-height: 1.65; }
+
+/* 状态胶囊统一为轻底蓝边。 */
+.pvp-real-badge,
+.dpet-badge,
+.dgr-source-pill {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  margin: 0 0 0 auto;
+  padding: 5px 11px;
+  border: 1px solid light-dark(var(--ly-d3e2f6,#d3e2f6),var(--ly-47658a,#47658a));
+  border-radius: 999px;
+  color: light-dark(var(--ly-3e6eab,#3e6eab),var(--ly-c5d6ec,#c5d6ec));
+  background: light-dark(#fff,var(--ly-182438,#182438));
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.55;
+  white-space: nowrap;
+}
+
+/* 内容区与基础控件采用同一密度。 */
+.pvp-body,
+.dpet-body,
+.dgr-body { padding: 20px 24px 19px; }
+.pvp-input,
+.dpet-field input,
+.dpet-field select,
+.dpet-range input,
+.dgr-password input {
+  height: 37px;
+  box-sizing: border-box;
+  border: 1px solid var(--ui-control-border);
+  border-radius: 9px;
+  color: var(--ui-control-ink);
+  background: light-dark(var(--ly-fcfdff,#fcfdff),var(--ly-182438,#182438));
+  font-family: var(--ui);
+  font-size: 13px;
+}
+.pvp-input:focus,
+.dpet-field input:focus,
+.dpet-field select:focus,
+.dpet-range input:focus,
+.dgr-password input:focus {
+  outline: none;
+  border-color: var(--ly-6b9ce8,#6b9ce8);
+  background: light-dark(#fff,var(--ly-182438,#182438));
+  box-shadow: 0 0 0 3px light-dark(var(--ly-4580e11c,rgba(69, 128, 225, .11)),var(--ly-54769b1c,#54769b1c));
+}
+
+/* 次级信息卡/说明盒的圆角与底色收敛到同一套。 */
+.pvp-check,
+.pvp-note,
+.pvp-review,
+.dpet-record,
+.dgr-metric,
+.dgr-recs,
+.dgr-source {
+  border-radius: 12px;
+}
+
+/* 底部操作区统一轻底与分隔线。 */
+.pvp-foot,
+.dgr-body > .dgr-actions:last-child {
+  border-top-color: light-dark(var(--ly-edf2f8,#edf2f8),var(--ly-30445e,#30445e));
+  background-color: light-dark(var(--ly-fbfdff,#fbfdff),var(--ly-1c2b41,#1c2b41));
+}
+
+/* 确认弹层共用遮罩、圆角与投影；各模块的字段宽度仍随内容自适应。 */
+.pvp-confirm-layer,
+.dpet-layer,
+.dgr-modal-layer {
+  background: var(--ly-19304f4f,rgba(25, 48, 79, .31));
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.pvp-confirm-card,
+.dpet-card,
+.dgr-modal-card {
+  border: 1px solid light-dark(var(--ly-dbe7f4,#dbe7f4),var(--ly-30445e,#30445e));
+  border-radius: 18px;
+  color: light-dark(var(--ly-29486e,#29486e),var(--ly-e5edfa,#e5edfa));
+  background: light-dark(#fff,var(--ly-182438,#182438));
+  box-shadow: 0 25px 75px light-dark(var(--ly-1b38643b,rgba(27, 56, 100, .23)),var(--ly-0309143b,#0309143b));
+}
+
+@media (max-width: 760px) {
+.pvp-hero,
+.dpet-hero,
+  .dgr-head { gap: 10px; padding: 17px 17px 15px; }
+  .pvp-body,
+  .dpet-body,
+  .dgr-body { padding: 16px 17px; }
+  .pvp-real-badge,
+  .dpet-badge,
+  .dgr-source-pill { margin-left: 0; }
+}
+
+/* 先恢复本机偏好，再跟踪系统主题。 */
+:root{color-scheme:light dark}
+:root[data-theme="light"],:root[data-appearance="light"]{color-scheme:light}
+:root[data-theme="dark"],:root[data-appearance="dark"]{color-scheme:dark;--shadow:0 10px 34px var(--ly-050b1740,#050b1740)}
+:where(html[data-appearance="dark"]){
+ body,.lx-app{background:var(--ly-0f1828,#0f1828)}
+ .lx-app{background:radial-gradient(ellipse at 18% 0%,var(--ly-182c47,#182c47),transparent 60%),var(--ly-101a2a,#101a2a)}
+ .lx-sidebar{background:var(--ly-142034,#142034)}
+ .lx-board,.lx-save-card,.lx-log-dock,.home-note{background:var(--ly-182438,#182438);border-color:var(--ly-2d405b,#2d405b);box-shadow:0 6px 20px var(--ly-050c1929,#050c1929)}
+ .lx-nav-item.is-active,.nav-leaf.is-active,.home-link:hover,.lx-profile.is-active,.lx-daily-board .lx-daily-tab.is-active{background:var(--ly-203c60,#203c60);color:var(--ly-9fcaff,#9fcaff);border-color:var(--ly-355c89,#355c89)}
+ .lx-profile:not(.is-active),.lx-btn.outline,.lx-input,.lx-select{background-color:var(--ly-152134,#152134);border-color:var(--ly-384e69,#384e69);color:var(--ly-d4e2f6,#d4e2f6)}
+ .lx-input::placeholder,input::placeholder{color:var(--ly-91a6c1,#91a6c1)}
+ .lx-btn.primary{background:var(--ly-295fc1,#295fc1);color:white;border-color:var(--ly-366fd3,#366fd3)}
+ .lx-btn.primary:hover{background:var(--ly-316cd5,#316cd5)}
+ .lx-btn:disabled{opacity:.62}
+ .ref-card-icon,.lx-title-icon,.lx-save-icon,.lx-profile-avatar{background:var(--ly-213854,#213854);color:var(--ly-91bfff,#91bfff)}
+ .lx-brand-mark{color:#fff}
+ .lx-board .home-sub,.home-sub{background:var(--ly-142033,#142033);color:var(--ly-a0b6d3,#a0b6d3)}
+ .lx-profile-copy strong,.home-link strong,.ref-card-head h1{color:var(--ly-dfebfa,#dfebfa)}
+ .lx-preview-pill.is-ready,.lx-badge.green{color:#6de1bf;background:#133c38}
+ .lx-ico{color:inherit}
+ input,select,textarea,button{accent-color:var(--ly-689ff8,#689ff8)}
+ *{scrollbar-color:var(--ly-3c5472,#3c5472) transparent}
+ ::selection{background:var(--ly-305699,#305699);color:#fff}
+}
+
+/* 主题按钮：主按钮直接切换明暗，箭头可重新跟随 Windows。 */
+.ly-theme{display:flex;align-items:center;position:relative;flex:none;border:1px solid var(--ui-control-border);border-radius:10px;background:light-dark(#ffffffa8,var(--ly-182438,#182438));color:var(--ui-control-ink)}
+.ly-theme button{display:flex;align-items:center;justify-content:center;cursor:pointer;border:0;background:none;color:inherit;font:600 13px var(--ui);padding:0;height:30px;border-radius:8px}
+.ly-theme [data-theme-toggle]{width:32px;color:light-dark(var(--ly-326cd0,#326cd0),var(--ly-9ac2ff,#9ac2ff))}
+.ly-theme [data-theme-menu]{width:21px}
+.ly-theme [data-theme-menu]::before{content:"";width:1px;height:14px;background:var(--ui-control-border);margin:0 4px 0 -3px}
+.ly-theme button:is(:hover,:focus-visible,[aria-expanded=true],[aria-pressed=true]){color:light-dark(var(--ly-245ec8,#245ec8),var(--ly-b4d5ff,#b4d5ff));background:light-dark(var(--ly-e8f1ff,#e8f1ff),var(--ly-263f60,#263f60))}
+.ly-theme button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#lyThemes{position:absolute;right:0;top:calc(100% + 7px);padding:5px;width:146px;z-index:10;border-radius:13px;background:light-dark(#fff,var(--ly-19273d,#19273d));border:1px solid var(--ui-surface-border);box-shadow:0 8px 26px light-dark(var(--ly-294d8221,#294d8221),var(--ly-050b1766,#050b1766))}
+#lyThemes button{width:100%;justify-content:flex-start;gap:10px;height:35px;padding:0 10px}
+#lyThemes button+button{margin-top:2px}
+#lyThemes .lx-ico:nth-of-type(2){margin-left:auto}
+.lx-top-account,.lx-crumb{min-width:0}
+.lx-crumb strong{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1230px){.lx-topbar{gap:9px}.lx-top-account strong{max-width:10em}}
+@media(max-width:1000px){.lx-topbar .lx-preview-pill,.lx-top-rule{display:none}.lx-topbar{gap:7px}}
+@media(max-width:920px){.lx-top-account strong,.lx-top-account>.lx-ico,.lx-crumb-parent,.lx-crumb-sep{display:none}}
+
+
+/* 统一工作区：方案、浮窗与操作共用一条顶栏。 */
+.lx-workspace.ly-compact .lx-main{padding:0 22px;min-height:0}
+.ly-compact .lx-main-inner{max-width:1520px}
+.ly-compact .lx-main-inner>:is(.v11,.rt,.ref-card,.pvp-board,.dpet-board,.dgr-board,.lx-board){width:100%;max-width:none;border-radius:15px}
+.ly-compact .lx-main-inner>.v11:only-child:not(:has(.station)){flex:0 1 auto}
+.ly-compact .v11:only-child>.v-body:not(:has(.station)){flex:1 1 auto}
+.ly-compact .v11 .v-body:has(>.v-list){padding:0;gap:0}
+.ly-compact .v11 .v-list{flex:1 1 auto;min-height:0}
+.ly-compact .v-list :is(.lx-daily-head,.lx-daily-row){padding-inline:18px}
+.ly-compact .v-list .lx-daily-row{min-height:46px}
+.ly-compact .lx-main :is(.ref-card-head,.pvp-hero,.dpet-hero,.dgr-head,.rt-bar,.catalog-title){padding:8px 16px;min-height:44px;gap:9px}
+.ly-compact .lx-main :is(.ref-card-head h1,.pvp-hero h2,.dpet-hero h2,.dgr-head h2){font-size:15px;line-height:1.4;margin:0}
+.ly-compact :is(.ref-card-icon,.pvp-hero-mark,.dpet-icon){width:26px;height:26px;border-radius:7px}
+.ly-compact :is(.ref-card-icon,.pvp-hero-mark,.dpet-icon) svg{width:16px;height:16px}
+.ly-compact :is(.pvp-hero,.dpet-hero){display:none}
+.ly-compact .lx-main :is(.v-body,.ref-card-body,.pvp-body,.dpet-body,.dgr-body){padding:12px 16px}
+.ly-compact .v11 .v-body:has(>.station){padding:0}
+.ly-compact .lx-main :is(.v-foot,.pvp-foot,.dgr-foot,.dpet-foot,.ref-card-foot){padding:8px 16px;min-height:46px;gap:10px}
+.ly-compact .lx-main :is(.v-tools,.ot-tabs,.ot-summary,.ot-top,.lx-ref-tabs){margin-block:0 9px}
+.ly-compact .v-body:has(>.v-list)>.v-tools{margin:8px 16px}
+.ly-compact .ref-card-head .v-tools{margin:0;gap:6px}
+.ly-compact .v-tail{gap:7px}
+.ly-compact .v-grid,.ly-compact .v-columns,.ly-compact .pvp-grid{gap:12px 18px}
+.ly-compact .v-field{gap:5px}
+.ly-compact .ot-list{max-height:calc(100vh - 346px);min-height:150px}
+.ly-compact .ot-row{padding-block:8px}
+.ly-compact .ot-grid{gap:16px;padding-bottom:0}
+.ly-compact .ot-grid aside{padding:13px;gap:10px}
+.ly-compact .lx-topbar .lx-crumb{min-width:0;white-space:nowrap}
+.ly-compact .lx-topbar .lx-crumb strong{overflow:hidden;text-overflow:ellipsis}
+.ly-compact .lx-topbar .lx-top-tool{white-space:nowrap;flex:none}
+.ly-compact .pvp-board,.ly-compact .dpet-board{margin-bottom:10px}
+.ly-compact .lx-main:has(#pvpSuite,.dpet-board){overflow-y:auto}
+.ly-compact .lx-main-inner:has(>#pvpSuite,>.dpet-board){display:block;height:auto}
+@media(min-width:1160px){.ly-compact .pvp-form .pvp-form-grid:has(>:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1320px){.ly-compact .lx-topbar{gap:8px}}
+@media(max-width:1150px){.lx-workspace.ly-compact .lx-main{padding-inline:16px}.ly-compact .lx-topbar :is(.lx-crumb-parent,.lx-crumb-sep,[data-save-state]:not(:has(button))){display:none}.ly-compact .lx-top-account strong{max-width:7em}}
+@media(max-width:1010px){.ly-compact .lx-top-account strong,.ly-compact .lx-top-account>svg{display:none}.ly-compact .lx-topbar{gap:6px;padding-inline:12px}.ly-compact .lx-topbar [data-run-all]{padding-inline:7px}}
+@media(max-width:880px){.ly-compact .lx-topbar{overflow-x:auto;scrollbar-width:thin}.ly-compact .lx-topbar .plan-strip{min-width:125px}.ly-compact .lx-topbar .lx-crumb{min-width:70px}}
+
+
+.ly-compact #growthSlot .dgr-tabs{padding:6px 12px;overflow:auto}
+.ly-compact .pvp-form-grid{row-gap:10px}
+.ly-compact .pvp-lead{margin-bottom:12px}
+.ly-compact .lx-main .pvp-board{margin-bottom:10px}
+.ly-compact .lx-main .ot-grid{min-width:0}
+
+.ly-compact .lx-main-inner>.rt{height:auto;max-height:100%}
+.ly-compact .rt .lx-empty{min-height:116px;padding:18px}
+.ly-compact .rt .lx-empty p:empty{display:none}
+.ly-compact .rt .lx-empty-icon{height:36px;width:36px;margin-bottom:7px}
+.ly-compact .ot-grid .ot-empty{min-height:156px;padding:16px;gap:11px}
+.ly-compact .ot-grid .ot-list{min-height:0}
+.ly-compact .lx-main-inner>.v11:only-child:has(.station){flex:1}
+.ly-compact .v11:only-child>.v-body:has(.station){flex:1}
+.ly-compact .v-list:not(:has(>.lx-daily-row:nth-of-type(9)))>.lx-daily-row{min-height:51px}
+@media(max-height:700px){.ly-compact .v-list:not(:has(>.lx-daily-row:nth-of-type(9)))>.lx-daily-row{min-height:46px}}
+
+#quickPick{position:fixed;z-index:4500;display:flex;flex-direction:column;width:min(292px,calc(100vw - 18px));border:1px solid light-dark(var(--ly-d9e4f2,#d9e4f2),var(--ly-38516e,#38516e));background:light-dark(#fff,var(--ly-18273c,#18273c));color:light-dark(var(--ly-243951,#243951),var(--ly-e6efff,#e6efff));border-radius:15px;padding:9px;box-shadow:0 12px 35px var(--ly-061b3826,#061b3826),0 2px 6px var(--ly-061b3812,#061b3812);font-size:13px}
+#quickPick :is(header,.qp-row,.qp-add,.qp-manage,.qp-person,.qp-create>div){display:flex;align-items:center;gap:10px}
+#quickPick header,#quickPick small,#quickPick p{color:light-dark(var(--ly-63758d,#63758d),var(--ly-a4b8d3,#a4b8d3));font-size:12px}
+#quickPick header{padding:1px 7px 5px 10px;justify-content:space-between}
+#quickPick button:not(.lx-btn){background:none;color:inherit;cursor:pointer;border:none;border-radius:9px;text-align:left}
+#quickPick button:not(:disabled):hover,#quickPick .qp-row.qp-on{background:light-dark(var(--ly-ecf4ff,#ecf4ff),var(--ly-233c5e,#233c5e));color:light-dark(var(--ly-235db4,#235db4),var(--ly-95c1ff,#95c1ff))}
+#quickPick button:disabled{cursor:default;opacity:1}
+#quickPick header button,#quickPick .qp-edit{display:grid;place-items:center;width:28px;height:28px;flex:none}
+#quickPick .qp-row,#quickPick .qp-add{width:100%;padding:10px;min-width:0;min-height:44px}
+#quickPick .qp-list{overflow:auto;scrollbar-width:thin;min-height:0}
+#quickPick .qp-row span{flex:1;min-width:0}
+#quickPick .qp-row :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#quickPick .qp-row b{font-size:13.5px;font-weight:550}
+#quickPick .qp-row small{margin-top:4px}
+#quickPick .qp-row i{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:11px;box-shadow:0 1px 4px var(--ly-18274619,#18274619);border:1px solid light-dark(var(--ly-dae4f0,#dae4f0),var(--ly-405878,#405878));font-style:normal;font-weight:700}
+#quickPick .qp-empty b,#quickPick .qp-edit{color:light-dark(var(--ly-77879c,#77879c),var(--ly-a3b6d1,#a3b6d1))}
+#quickPick .qp-manage{border-top:1px solid var(--line);border-radius:0;padding:10px 10px 6px;margin-top:5px;justify-content:space-between;font-size:12px}
+#quickPick .qp-create{display:grid;gap:12px;padding:10px}
+#quickPick .qp-create>div{justify-content:flex-end}
+#quickPick p,#quickPick .qp-wait{padding:8px;line-height:1.6}
+[data-quick-pick][aria-expanded=true]{outline:1px solid var(--ly-6498df,#6498df)}
+[data-quick-pick=saves]>svg:last-child{transform:rotate(180deg)}
+
+/* 与一键日常共用的列表节奏。仅主内容区；不放大导航、日志或物品格。 */
+.lx-main {
+  --list-space:clamp(68px,9.4vh,104px);
+  --list-detail:clamp(44px,5.6vh,58px);
+  --list-action:clamp(56px,7.6vh,76px);
+  --list-rule:light-dark(var(--ly-e8ecf2,#e8ecf2),var(--ly-2c394b,#2c394b));
+  --list-label:light-dark(var(--ly-fafbfd,#fafbfd),var(--ly-1b2636,#1b2636));
+  --list-ink:light-dark(var(--ly-253449,#253449),var(--ly-e1e9f5,#e1e9f5));
+  --list-muted:light-dark(var(--ly-617590,#617590),var(--ly-afc1da,#afc1da));
+  --list-on:light-dark(var(--ly-f7faff,#f7faff),var(--ly-1c293b,#1c293b));
+  --list-over:light-dark(var(--ly-f1f5fb,#f1f5fb),var(--ly-223249,#223249));
+}
+#lxApp .lx-main .v-list>.lx-daily-row {min-height:var(--list-space);padding-block:10px;border-bottom-color:var(--list-rule)}
+.lx-main :is(.rt-row,.ot-row,.lx-list-row,.lx-item-row,.lx-week-row,.lx-time-row,.boat-direct-row,.pref-row,.query-row,.v-sweep-row,.ep-row,.dgr-row>summary,.st-list button) {
+  min-height:var(--list-action);padding-block:8px;border-bottom-color:var(--list-rule);
+}
+.lx-main :is(.dgr-fold>summary,.v-stock-row,.release-ledger-row,.release-history-row,.pick-row) {
+  min-height:var(--list-detail);padding-block:8px;border-bottom-color:var(--list-rule);
+}
+.lx-main .v-list .lx-daily-head,.lx-main table thead tr>th,.lx-main .v-stock-top {
+  background:var(--list-label);font-weight:500;color:var(--list-muted);border-bottom-color:var(--list-rule);
+}
+.lx-main .v-list .lx-daily-head,.lx-main .v-stock-top {min-height:46px}
+.lx-main .v-list .lx-task-name,.lx-main .dgr-row>summary strong,.lx-main .boat-table tbody th,
+.lx-main :is(.rt-row,.ot-row,.boat-direct-row,.query-row,.pref-row)>div>b {
+  font-size:14px;font-weight:600;color:var(--list-ink);
+}
+.lx-main .v-list .lx-task-bubble {
+  background:light-dark(var(--ly-f0f3f8,#f0f3f8),var(--ly-263549,#263549));color:light-dark(var(--ly-536680,#536680),var(--ly-aac4e4,#aac4e4));
+  width:32px;height:32px;border-radius:10px;
+}
+.lx-main :is(.v-list .lx-daily-row.is-on,.ot-row:has(:checked),.dgr-row[open]>summary,.boat-table tbody tr.chosen) {background:var(--list-on)}
+.lx-main :is(.v-list .lx-daily-row,.dgr-row>summary,.dgr-fold>summary,.rt-row,.ot-row,.pref-row,.query-row,.boat-direct-row,.lx-item-row,.lx-week-row,.lx-time-row,.pick-row):hover,
+.lx-main table tbody tr:hover {background:var(--list-over)}
+.lx-main :is(.v-list .lx-daily-row,.rt-row,.pref-row,.query-row,.lx-item-row,.boat-direct-row,.lx-week-row,.lx-time-row,.boat-head,.boat-table,.dgr-table) :is(.lx-select,.lx-input,.lx-row-run,.lx-btn,[data-boat-max]) {
+  min-height:36px;font-size:13px;border-radius:8px;
+}
+.lx-main table {font-variant-numeric:tabular-nums}
+.lx-main table thead tr>th {height:46px;font-size:12px}
+.lx-main table tbody tr>:is(td,th) {
+  height:var(--list-detail);padding-block:9px;vertical-align:middle;border-bottom-color:var(--list-rule);
+}
+.lx-main :is(.boat-table,.dgr-table) {font-size:13px}
+.lx-main table tbody tr:has(button,input,select)>:is(td,th) {height:var(--list-action)}
+.lx-main :is(.pg-scroll,.dgr-table-wrap) {border-color:var(--list-rule);border-radius:12px}
+.lx-main .boat-table .boat-qty input.lx-input {text-align:center;width:clamp(60px,5vw,72px)}
+.lx-main .boat-table tr>th:first-child {padding-left:clamp(12px,1.5vw,24px)}
+.lx-main .boat-table [data-subtotal] {color:var(--list-muted)}
+.lx-main .boat-table .chosen [data-subtotal] {color:light-dark(var(--ly-235db4,#235db4),var(--ly-95c1ff,#95c1ff))}
+.lx-main .boat-head.pg-energy {background:var(--list-label);border:1px solid var(--list-rule);border-radius:12px;padding-block:14px}
+.lx-main .pg-track {height:3px;margin-top:6px;background:var(--list-rule)}
+.lx-main .boat-picks,.lx-main .pg-bill {font-size:13px;color:var(--list-muted)}
+.lx-main .pg-scroll:has([data-boat-row]) {min-height:0;scroll-padding-top:46px}
+@media(max-width:1120px) {
+  .lx-main .boat-table .boat-qty input.lx-input {width:56px}
+  .lx-main .boat-table tr>th:first-child {padding-left:9px}
+  .lx-main .boat-table {font-size:12px}
+}
+
+.lx-main .pvp-form-grid {row-gap:20px}
+.lx-main .pvp-field {gap:8px}
+.lx-main .pvp-field-label {font-size:14px;font-weight:600;color:var(--list-ink)}
+.lx-main .pvp-field small {font-size:12px;color:var(--list-muted)}
+.lx-main :is(.dgr-recipe,.pvp-field,.dgr-row,.v-sweep-row,.ep-row) :is(.lx-input,.lx-select,.lx-btn) {min-height:36px;border-radius:8px;font-size:13px}
+@media(min-width:1040px) {
+  .lx-main .v-body:has(>.boat-head) {scroll-padding-top:48px}
+  .lx-main .boat-picks+.pg-scroll {overflow:clip}
+  .lx-main .boat-picks+.pg-scroll thead th {top:0;box-shadow:0 1px var(--list-rule)}
+}
+
+.lx-main .boat-empty {line-height:1.6;overflow-wrap:anywhere}
+.lx-main .v11:has(.boat-empty)>.v-foot {justify-content:flex-end}
+.lx-main .v11:has(.boat-empty)>.v-body {flex:0 0 auto}
+.lx-main .v-list .ly-number {max-width:108px;justify-self:center;width:100%}
+.lx-main .boat-head.pg-energy {padding-block:10px}
+
+/* 全站存档读取状态栏：复用 .dgr-record 配色，尺寸、间距与对齐按参考稿 */
+.lx-status{flex:none;min-width:0;gap:16px;align-items:flex-start;padding:14px 16px;border-radius:12px}
+.lx-status>div{min-width:0;flex:1 1 auto}
+.lx-status strong{display:block;font-size:12.5px;line-height:1.55}
+.lx-status p{margin:3px 0 0;font-size:12.5px;line-height:1.55}
+.lx-status small{margin:2px 0 0;font-size:11.5px;line-height:1.5}
+.lx-status .lx-btn{flex:none;white-space:nowrap;align-self:center}
+.v11 .v-body:has(>.lx-status):has(>.station){display:flex;flex-direction:column;padding:0;overflow:hidden}
+.v11 .v-body:has(>.lx-status):has(>.v-list)>.lx-status,
+.v11 .v-body:has(>.lx-status):has(>.station)>.lx-status{margin:12px 16px}
+.v11 .v-body:has(>.lx-status):has(>.station)>.station{flex:1 1 auto;min-height:0}
+.rt>.lx-status{margin:14px 22px 16px}
+@media(max-width:1120px){
+ .rt>.lx-status{margin:10px 14px 14px}
+}
+
+.lx-main .game-panel:has(.river-intro) > :is(.lx-status,.river-intro,.river-zone){
+  margin:14px 0;padding:14px 18px;border-radius:12px;min-width:0;box-sizing:border-box
+}
+.lx-main .game-panel:has(.river-intro)>.rt-bar{padding-inline:0}
+.lx-main .river-zone>p{margin:6px 0}
+.lx-main .river-zone .v-list>.lx-daily-row{padding-inline:0}
+#growthSlot .dgr-body .stove-tabs{justify-content:flex-start;gap:6px;padding:6px;border-radius:11px;border:1px solid light-dark(var(--ly-e4ebf6,#e4ebf6),var(--ly-344660,#344660));flex-wrap:wrap}
+#growthSlot .stove-tabs button{min-width:78px;justify-content:center;min-height:34px}
+#growthSlot .dgr-recs b{font-size:13px;color:var(--dgr-blue)}
+#growthSlot .dgr-stove-group:not([open]){margin-top:5px}
+
+#lyThemes{width:174px;padding:7px;max-height:calc(100vh - 76px);overflow:auto}
+#lyThemes button{height:36px;border-radius:8px;font-weight:500}
+#lyThemes button[aria-pressed=true]{font-weight:700}
+#lyThemes button[aria-pressed=true] .lx-ico:last-child{margin-left:auto}
+#lyThemes .ly-swatch{width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1px #0002}
+#lyThemes [data-theme-choice=system]{border-top:1px solid var(--ui-control-border);margin-top:5px}
+.ly-pin-head{flex-wrap:wrap}
+.ly-pin-head .ly-tickets{margin-inline-start:12px;border-inline-start:1px solid var(--ui-control-border);padding-inline-start:20px}
+html[data-theme="mist"]{--ly-h:219;--ly-s:6.5%;}
+html[data-theme="bamboo"]{--ly-h:154;--ly-s:34.0%;}
+html[data-theme="sky"]{--ly-h:206;--ly-s:40.0%;}
+html[data-theme="iris"]{--ly-h:258;--ly-s:36.0%;}
+html[data-theme="tea"]{--ly-h:25;--ly-s:43.0%;}
+html:is([data-theme="mist"],[data-theme="bamboo"],[data-theme="sky"],[data-theme="iris"],[data-theme="tea"]){
+color-scheme:light;
+--ly-02081266:hsl(var(--ly-h) calc(var(--ly-s) * 1) 3.9% / 0.4);
+--ly-03091228:hsl(var(--ly-h) calc(var(--ly-s) * 0.99) 4.1% / 0.157);
+--ly-03091408:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.031);
+--ly-0309140a:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.039);
+--ly-0309140b:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.043);
+--ly-0309140d:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.051);
+--ly-0309140e:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.055);
+--ly-0309140f:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.059);
+--ly-03091411:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.067);
+--ly-03091412:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.071);
+--ly-03091413:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.075);
+--ly-03091416:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.086);
+--ly-03091417:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.09);
+--ly-0309141a:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.102);
+--ly-0309141c:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.11);
+--ly-0309141d:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.114);
+--ly-0309141f:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.122);
+--ly-03091430:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.188);
+--ly-03091433:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.2);
+--ly-0309143b:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.231);
+--ly-03091440:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.251);
+--ly-03091442:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.259);
+--ly-03091444:hsl(var(--ly-h) calc(var(--ly-s) * 1) 4.5% / 0.267);
+--ly-050b1740:hsl(var(--ly-h) calc(var(--ly-s) * 0.89) 5.5% / 0.251);
+--ly-050b1766:hsl(var(--ly-h) calc(var(--ly-s) * 0.89) 5.5% / 0.4);
+--ly-050c1929:hsl(var(--ly-h) calc(var(--ly-s) * 0.92) 5.9% / 0.161);
+--ly-061b3812:hsl(var(--ly-h) calc(var(--ly-s) * 1) 12.2% / 0.071);
+--ly-061b3826:hsl(var(--ly-h) calc(var(--ly-s) * 1) 12.2% / 0.149);
+--ly-0f1828:hsl(var(--ly-h) calc(var(--ly-s) * 0.63) 10.8%);
+--ly-0f234142:hsl(var(--ly-h) calc(var(--ly-s) * 0.86) 15.7% / 0.259);
+--ly-101a2a:hsl(var(--ly-h) calc(var(--ly-s) * 0.62) 11.4%);
+--ly-104ad9:hsl(var(--ly-h) calc(var(--ly-s) * 1) 35.9%);
+--ly-122f6330:hsl(var(--ly-h) calc(var(--ly-s) * 0.96) 22.9% / 0.188);
+--ly-142033:hsl(var(--ly-h) calc(var(--ly-s) * 0.6) 13.9%);
+--ly-142034:hsl(var(--ly-h) calc(var(--ly-s) * 0.61) 14.1%);
+--ly-145adb:hsl(var(--ly-h) calc(var(--ly-s) * 1) 36.5%);
+--ly-152134:hsl(var(--ly-h) calc(var(--ly-s) * 0.59) 14.3%);
+--ly-152c4e40:hsl(var(--ly-h) calc(var(--ly-s) * 0.79) 19.4% / 0.251);
+--ly-172b4d:hsl(var(--ly-h) calc(var(--ly-s) * 0.75) 19.6%);
+--ly-172f5138:hsl(var(--ly-h) calc(var(--ly-s) * 0.77) 20.4% / 0.22);
+--ly-182438:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 15.7%);
+--ly-18243854:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 15.7% / 0.329);
+--ly-1824388c:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 15.7% / 0.549);
+--ly-1824389e:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 15.7% / 0.62);
+--ly-182438a6:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 15.7% / 0.651);
+--ly-182438b8:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 15.7% / 0.722);
+--ly-182438cc:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 15.7% / 0.8);
+--ly-182438e0:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 15.7% / 0.878);
+--ly-182438f0:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 15.7% / 0.941);
+--ly-182438f5:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 15.7% / 0.961);
+--ly-182438f7:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 15.7% / 0.969);
+--ly-18273c:hsl(var(--ly-h) calc(var(--ly-s) * 0.59) 16.5%);
+--ly-18274619:hsl(var(--ly-h) calc(var(--ly-s) * 0.68) 18.4% / 0.098);
+--ly-182c47:hsl(var(--ly-h) calc(var(--ly-s) * 0.68) 18.6%);
+--ly-185ece:hsl(var(--ly-h) calc(var(--ly-s) * 1) 35.5%);
+--ly-19273d:hsl(var(--ly-h) calc(var(--ly-s) * 0.58) 16.9%);
+--ly-192d4852:hsl(var(--ly-h) calc(var(--ly-s) * 0.67) 19.0% / 0.322);
+--ly-19304f4c:hsl(var(--ly-h) calc(var(--ly-s) * 0.72) 20.4% / 0.298);
+--ly-19304f4f:hsl(var(--ly-h) calc(var(--ly-s) * 0.72) 20.4% / 0.31);
+--ly-193658:hsl(var(--ly-h) calc(var(--ly-s) * 0.77) 22.2%);
+--ly-195cc9:hsl(var(--ly-h) calc(var(--ly-s) * 1) 35.1%);
+--ly-195fe0:hsl(var(--ly-h) calc(var(--ly-s) * 1) 37.6%);
+--ly-195fe1:hsl(var(--ly-h) calc(var(--ly-s) * 1) 37.7%);
+--ly-1a385e:hsl(var(--ly-h) calc(var(--ly-s) * 0.78) 23.5%);
+--ly-1b2636:hsl(var(--ly-h) calc(var(--ly-s) * 0.46) 15.9%);
+--ly-1b314f42:hsl(var(--ly-h) calc(var(--ly-s) * 0.68) 20.8% / 0.259);
+--ly-1b365d3b:hsl(var(--ly-h) calc(var(--ly-s) * 0.76) 23.5% / 0.231);
+--ly-1b375d3b:hsl(var(--ly-h) calc(var(--ly-s) * 0.76) 23.5% / 0.231);
+--ly-1b38643b:hsl(var(--ly-h) calc(var(--ly-s) * 0.79) 24.6% / 0.231);
+--ly-1c293b:hsl(var(--ly-h) calc(var(--ly-s) * 0.49) 17.1%);
+--ly-1c2b41:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 18.2%);
+--ly-1c2b41e0:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 18.2% / 0.878);
+--ly-1c2b41eb:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 18.2% / 0.922);
+--ly-1c2b41fb:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 18.2% / 0.984);
+--ly-1c2b44:hsl(var(--ly-h) calc(var(--ly-s) * 0.57) 18.8%);
+--ly-1c2c43:hsl(var(--ly-h) calc(var(--ly-s) * 0.57) 18.6%);
+--ly-1c3149:hsl(var(--ly-h) calc(var(--ly-s) * 0.61) 19.8%);
+--ly-1c3558:hsl(var(--ly-h) calc(var(--ly-s) * 0.71) 22.7%);
+--ly-1c3d64:hsl(var(--ly-h) calc(var(--ly-s) * 0.78) 24.7%);
+--ly-1c5dca:hsl(var(--ly-h) calc(var(--ly-s) * 1) 35.5%);
+--ly-1d3555:hsl(var(--ly-h) calc(var(--ly-s) * 0.68) 22.4%);
+--ly-1e3c6433:hsl(var(--ly-h) calc(var(--ly-s) * 0.74) 25.0% / 0.2);
+--ly-1e5eb5:hsl(var(--ly-h) calc(var(--ly-s) * 0.99) 33.6%);
+--ly-1e68ba:hsl(var(--ly-h) calc(var(--ly-s) * 1.0) 34.0%);
+--ly-1f2e45:hsl(var(--ly-h) calc(var(--ly-s) * 0.52) 19.6%);
+--ly-1f2f46:hsl(var(--ly-h) calc(var(--ly-s) * 0.53) 19.8%);
+--ly-1f324c59:hsl(var(--ly-h) calc(var(--ly-s) * 0.58) 21.0% / 0.349);
+--ly-1f375957:hsl(var(--ly-h) calc(var(--ly-s) * 0.67) 23.5% / 0.341);
+--ly-1f395c:hsl(var(--ly-h) calc(var(--ly-s) * 0.68) 24.1%);
+--ly-1f447811:hsl(var(--ly-h) calc(var(--ly-s) * 0.81) 27.5% / 0.067);
+--ly-1f4e91:hsl(var(--ly-h) calc(var(--ly-s) * 0.89) 30.3%);
+--ly-1f54bd:hsl(var(--ly-h) calc(var(--ly-s) * 0.99) 34.5%);
+--ly-1f5db8:hsl(var(--ly-h) calc(var(--ly-s) * 0.98) 34.1%);
+--ly-1f5dc2:hsl(var(--ly-h) calc(var(--ly-s) * 1.0) 35.0%);
+--ly-1f5eb0:hsl(var(--ly-h) calc(var(--ly-s) * 0.97) 33.3%);
+--ly-202f46:hsl(var(--ly-h) calc(var(--ly-s) * 0.51) 20.0%);
+--ly-202f47:hsl(var(--ly-h) calc(var(--ly-s) * 0.52) 20.2%);
+--ly-203047:hsl(var(--ly-h) calc(var(--ly-s) * 0.52) 20.2%);
+--ly-203048:hsl(var(--ly-h) calc(var(--ly-s) * 0.53) 20.4%);
+--ly-203450:hsl(var(--ly-h) calc(var(--ly-s) * 0.59) 22.0%);
+--ly-203653:hsl(var(--ly-h) calc(var(--ly-s) * 0.61) 22.5%);
+--ly-203859:hsl(var(--ly-h) calc(var(--ly-s) * 0.65) 23.7%);
+--ly-203b5e:hsl(var(--ly-h) calc(var(--ly-s) * 0.68) 24.5%);
+--ly-203b5f:hsl(var(--ly-h) calc(var(--ly-s) * 0.68) 24.6%);
+--ly-203c60:hsl(var(--ly-h) calc(var(--ly-s) * 0.69) 24.8%);
+--ly-203d64:hsl(var(--ly-h) calc(var(--ly-s) * 0.71) 25.3%);
+--ly-203e61:hsl(var(--ly-h) calc(var(--ly-s) * 0.7) 24.9%);
+--ly-205cae:hsl(var(--ly-h) calc(var(--ly-s) * 0.95) 33.3%);
+--ly-205dc6:hsl(var(--ly-h) calc(var(--ly-s) * 1.0) 35.5%);
+--ly-205edb:hsl(var(--ly-h) calc(var(--ly-s) * 1) 37.8%);
+--ly-205fd3:hsl(var(--ly-h) calc(var(--ly-s) * 1) 36.9%);
+--ly-213149:hsl(var(--ly-h) calc(var(--ly-s) * 0.52) 20.8%);
+--ly-21324a:hsl(var(--ly-h) calc(var(--ly-s) * 0.53) 21.0%);
+--ly-21324bb8:hsl(var(--ly-h) calc(var(--ly-s) * 0.54) 21.2% / 0.722);
+--ly-213854:hsl(var(--ly-h) calc(var(--ly-s) * 0.6) 22.9%);
+--ly-213c5c:hsl(var(--ly-h) calc(var(--ly-s) * 0.65) 24.4%);
+--ly-213f68:hsl(var(--ly-h) calc(var(--ly-s) * 0.72) 25.9%);
+--ly-213f6f:hsl(var(--ly-h) calc(var(--ly-s) * 0.75) 26.8%);
+--ly-214b7d:hsl(var(--ly-h) calc(var(--ly-s) * 0.8) 28.4%);
+--ly-215cc4:hsl(var(--ly-h) calc(var(--ly-s) * 0.98) 35.6%);
+--ly-215ec7:hsl(var(--ly-h) calc(var(--ly-s) * 0.99) 35.8%);
+--ly-2164df:hsl(var(--ly-h) calc(var(--ly-s) * 1) 38.3%);
+--ly-223249:hsl(var(--ly-h) calc(var(--ly-s) * 0.5) 21.0%);
+--ly-22334c:hsl(var(--ly-h) calc(var(--ly-s) * 0.53) 21.6%);
+--ly-22334d:hsl(var(--ly-h) calc(var(--ly-s) * 0.53) 21.8%);
+--ly-223f61:hsl(var(--ly-h) calc(var(--ly-s) * 0.66) 25.2%);
+--ly-223f65:hsl(var(--ly-h) calc(var(--ly-s) * 0.68) 25.7%);
+--ly-224569:hsl(var(--ly-h) calc(var(--ly-s) * 0.7) 26.2%);
+--ly-2248801a:hsl(var(--ly-h) calc(var(--ly-s) * 0.8) 28.9% / 0.102);
+--ly-2248801d:hsl(var(--ly-h) calc(var(--ly-s) * 0.8) 28.9% / 0.114);
+--ly-2258d9:hsl(var(--ly-h) calc(var(--ly-s) * 1) 37.8%);
+--ly-225dda:hsl(var(--ly-h) calc(var(--ly-s) * 1) 37.9%);
+--ly-225ed2:hsl(var(--ly-h) calc(var(--ly-s) * 1.0) 37.0%);
+--ly-225fc7:hsl(var(--ly-h) calc(var(--ly-s) * 0.98) 36.1%);
+--ly-23344e:hsl(var(--ly-h) calc(var(--ly-s) * 0.53) 22.2%);
+--ly-23354f:hsl(var(--ly-h) calc(var(--ly-s) * 0.53) 22.4%);
+--ly-233c5b:hsl(var(--ly-h) calc(var(--ly-s) * 0.61) 24.5%);
+--ly-233c5e:hsl(var(--ly-h) calc(var(--ly-s) * 0.63) 24.9%);
+--ly-234060:hsl(var(--ly-h) calc(var(--ly-s) * 0.64) 25.2%);
+--ly-23466d:hsl(var(--ly-h) calc(var(--ly-s) * 0.71) 26.9%);
+--ly-23488408:hsl(var(--ly-h) calc(var(--ly-s) * 0.8) 29.6% / 0.031);
+--ly-23488413:hsl(var(--ly-h) calc(var(--ly-s) * 0.8) 29.6% / 0.075);
+--ly-235486:hsl(var(--ly-h) calc(var(--ly-s) * 0.81) 29.8%);
+--ly-235698:hsl(var(--ly-h) calc(var(--ly-s) * 0.86) 31.7%);
+--ly-235db4:hsl(var(--ly-h) calc(var(--ly-s) * 0.93) 34.5%);
+--ly-2364ca:hsl(var(--ly-h) calc(var(--ly-s) * 0.97) 36.6%);
+--ly-2365bd:hsl(var(--ly-h) calc(var(--ly-s) * 0.95) 35.3%);
+--ly-2365ce:hsl(var(--ly-h) calc(var(--ly-s) * 0.98) 36.9%);
+--ly-2436518c:hsl(var(--ly-h) calc(var(--ly-s) * 0.53) 22.9% / 0.549);
+--ly-243951:hsl(var(--ly-h) calc(var(--ly-s) * 0.53) 22.9%);
+--ly-243d60:hsl(var(--ly-h) calc(var(--ly-s) * 0.63) 25.3%);
+--ly-243e5e:hsl(var(--ly-h) calc(var(--ly-s) * 0.62) 25.1%);
+--ly-243f62:hsl(var(--ly-h) calc(var(--ly-s) * 0.64) 25.6%);
+--ly-244364:hsl(var(--ly-h) calc(var(--ly-s) * 0.65) 25.9%);
+--ly-24466f:hsl(var(--ly-h) calc(var(--ly-s) * 0.7) 27.3%);
+--ly-244765:hsl(var(--ly-h) calc(var(--ly-s) * 0.65) 26.0%);
+--ly-245ec8:hsl(var(--ly-h) calc(var(--ly-s) * 0.96) 36.6%);
+--ly-245ed6:hsl(var(--ly-h) calc(var(--ly-s) * 0.98) 37.9%);
+--ly-245fa7:hsl(var(--ly-h) calc(var(--ly-s) * 0.89) 33.4%);
+--ly-245fb8:hsl(var(--ly-h) calc(var(--ly-s) * 0.93) 35.1%);
+--ly-245fca:hsl(var(--ly-h) calc(var(--ly-s) * 0.96) 36.8%);
+--ly-245fcf:hsl(var(--ly-h) calc(var(--ly-s) * 0.97) 37.2%);
+--ly-245fd2:hsl(var(--ly-h) calc(var(--ly-s) * 0.98) 37.5%);
+--ly-2460d6:hsl(var(--ly-h) calc(var(--ly-s) * 0.98) 37.9%);
+--ly-2461c5:hsl(var(--ly-h) calc(var(--ly-s) * 0.95) 36.3%);
+--ly-2469e529:hsl(var(--ly-h) calc(var(--ly-s) * 1) 39.3% / 0.161);
+--ly-253449:hsl(var(--ly-h) calc(var(--ly-s) * 0.45) 21.6%);
+--ly-254362:hsl(var(--ly-h) calc(var(--ly-s) * 0.62) 25.8%);
+--ly-254466:hsl(var(--ly-h) calc(var(--ly-s) * 0.65) 26.3%);
+--ly-254567:hsl(var(--ly-h) calc(var(--ly-s) * 0.65) 26.4%);
+--ly-25487e16:hsl(var(--ly-h) calc(var(--ly-s) * 0.75) 29.3% / 0.086);
+--ly-254a820a:hsl(var(--ly-h) calc(var(--ly-s) * 0.77) 29.7% / 0.039);
+--ly-255da8:hsl(var(--ly-h) calc(var(--ly-s) * 0.88) 33.7%);
+--ly-255fda:hsl(var(--ly-h) calc(var(--ly-s) * 0.98) 38.4%);
+--ly-2565cf:hsl(var(--ly-h) calc(var(--ly-s) * 0.96) 37.5%);
+--ly-263549:hsl(var(--ly-h) calc(var(--ly-s) * 0.44) 21.8%);
+--ly-263c5b:hsl(var(--ly-h) calc(var(--ly-s) * 0.57) 25.0%);
+--ly-263f60:hsl(var(--ly-h) calc(var(--ly-s) * 0.6) 25.7%);
+--ly-264367:hsl(var(--ly-h) calc(var(--ly-s) * 0.64) 26.6%);
+--ly-26466c:hsl(var(--ly-h) calc(var(--ly-s) * 0.66) 27.2%);
+--ly-2664cd:hsl(var(--ly-h) calc(var(--ly-s) * 0.95) 37.5%);
+--ly-273a577a:hsl(var(--ly-h) calc(var(--ly-s) * 0.53) 24.5% / 0.478);
+--ly-27496d:hsl(var(--ly-h) calc(var(--ly-s) * 0.65) 27.5%);
+--ly-27496f:hsl(var(--ly-h) calc(var(--ly-s) * 0.66) 27.8%);
+--ly-274b77:hsl(var(--ly-h) calc(var(--ly-s) * 0.7) 28.8%);
+--ly-274b7e29:hsl(var(--ly-h) calc(var(--ly-s) * 0.73) 29.6% / 0.161);
+--ly-274e8410:hsl(var(--ly-h) calc(var(--ly-s) * 0.75) 30.3% / 0.063);
+--ly-274f85:hsl(var(--ly-h) calc(var(--ly-s) * 0.75) 30.4%);
+--ly-275da8:hsl(var(--ly-h) calc(var(--ly-s) * 0.86) 34.1%);
+--ly-283f61:hsl(var(--ly-h) calc(var(--ly-s) * 0.57) 26.1%);
+--ly-284664:hsl(var(--ly-h) calc(var(--ly-s) * 0.59) 26.5%);
+--ly-28476c:hsl(var(--ly-h) calc(var(--ly-s) * 0.63) 27.6%);
+--ly-28496e:hsl(var(--ly-h) calc(var(--ly-s) * 0.64) 27.8%);
+--ly-284b70:hsl(var(--ly-h) calc(var(--ly-s) * 0.65) 28.1%);
+--ly-284b77:hsl(var(--ly-h) calc(var(--ly-s) * 0.69) 28.9%);
+--ly-2863cf:hsl(var(--ly-h) calc(var(--ly-s) * 0.93) 38.1%);
+--ly-2863d1:hsl(var(--ly-h) calc(var(--ly-s) * 0.94) 38.2%);
+--ly-2864d5:hsl(var(--ly-h) calc(var(--ly-s) * 0.94) 38.7%);
+--ly-2865d8:hsl(var(--ly-h) calc(var(--ly-s) * 0.96) 38.8%);
+--ly-2868d8:hsl(var(--ly-h) calc(var(--ly-s) * 0.96) 38.8%);
+--ly-2873d8:hsl(var(--ly-h) calc(var(--ly-s) * 0.96) 38.8%);
+--ly-293649:hsl(var(--ly-h) calc(var(--ly-s) * 0.39) 22.4%);
+--ly-293d5b:hsl(var(--ly-h) calc(var(--ly-s) * 0.52) 25.4%);
+--ly-294363:hsl(var(--ly-h) calc(var(--ly-s) * 0.57) 26.6%);
+--ly-294566:hsl(var(--ly-h) calc(var(--ly-s) * 0.59) 27.0%);
+--ly-294661:hsl(var(--ly-h) calc(var(--ly-s) * 0.56) 26.3%);
+--ly-294767:hsl(var(--ly-h) calc(var(--ly-s) * 0.59) 27.1%);
+--ly-294769:hsl(var(--ly-h) calc(var(--ly-s) * 0.6) 27.4%);
+--ly-29476b:hsl(var(--ly-h) calc(var(--ly-s) * 0.62) 27.6%);
+--ly-29476d:hsl(var(--ly-h) calc(var(--ly-s) * 0.63) 27.9%);
+--ly-29486e:hsl(var(--ly-h) calc(var(--ly-s) * 0.63) 28.0%);
+--ly-29496e:hsl(var(--ly-h) calc(var(--ly-s) * 0.63) 28.0%);
+--ly-294a72:hsl(var(--ly-h) calc(var(--ly-s) * 0.65) 28.5%);
+--ly-294b72:hsl(var(--ly-h) calc(var(--ly-s) * 0.65) 28.5%);
+--ly-294b74:hsl(var(--ly-h) calc(var(--ly-s) * 0.66) 28.8%);
+--ly-294c75:hsl(var(--ly-h) calc(var(--ly-s) * 0.66) 28.9%);
+--ly-294d76:hsl(var(--ly-h) calc(var(--ly-s) * 0.67) 29.0%);
+--ly-294d8221:hsl(var(--ly-h) calc(var(--ly-s) * 0.72) 30.4% / 0.129);
+--ly-294e7e:hsl(var(--ly-h) calc(var(--ly-s) * 0.7) 30.0%);
+--ly-2952820e:hsl(var(--ly-h) calc(var(--ly-s) * 0.72) 30.4% / 0.055);
+--ly-29548d:hsl(var(--ly-h) calc(var(--ly-s) * 0.76) 31.7%);
+--ly-295aa6:hsl(var(--ly-h) calc(var(--ly-s) * 0.83) 34.3%);
+--ly-295fc1:hsl(var(--ly-h) calc(var(--ly-s) * 0.9) 37.0%);
+--ly-2961ad:hsl(var(--ly-h) calc(var(--ly-s) * 0.85) 35.0%);
+--ly-2965be:hsl(var(--ly-h) calc(var(--ly-s) * 0.89) 36.7%);
+--ly-296be7:hsl(var(--ly-h) calc(var(--ly-s) * 1) 40.0%);
+--ly-2a4e8417:hsl(var(--ly-h) calc(var(--ly-s) * 0.71) 30.9% / 0.09);
+--ly-2a54910d:hsl(var(--ly-h) calc(var(--ly-s) * 0.76) 32.3% / 0.051);
+--ly-2a5995:hsl(var(--ly-h) calc(var(--ly-s) * 0.77) 32.8%);
+--ly-2a63d0:hsl(var(--ly-h) calc(var(--ly-s) * 0.92) 38.6%);
+--ly-2a66ba:hsl(var(--ly-h) calc(var(--ly-s) * 0.87) 36.5%);
+--ly-2a67e138:hsl(var(--ly-h) calc(var(--ly-s) * 1) 39.5% / 0.22);
+--ly-2a67e145:hsl(var(--ly-h) calc(var(--ly-s) * 1) 39.5% / 0.271);
+--ly-2a69e73d:hsl(var(--ly-h) calc(var(--ly-s) * 1) 40.1% / 0.239);
+--ly-2b4667:hsl(var(--ly-h) calc(var(--ly-s) * 0.57) 27.4%);
+--ly-2b486a:hsl(var(--ly-h) calc(var(--ly-s) * 0.58) 27.8%);
+--ly-2b4b70:hsl(var(--ly-h) calc(var(--ly-s) * 0.61) 28.6%);
+--ly-2b4d76:hsl(var(--ly-h) calc(var(--ly-s) * 0.64) 29.4%);
+--ly-2b518912:hsl(var(--ly-h) calc(var(--ly-s) * 0.72) 31.6% / 0.071);
+--ly-2b548e0b:hsl(var(--ly-h) calc(var(--ly-s) * 0.74) 32.2% / 0.043);
+--ly-2b66ba:hsl(var(--ly-h) calc(var(--ly-s) * 0.86) 36.8%);
+--ly-2b68e3:hsl(var(--ly-h) calc(var(--ly-s) * 1) 39.8%);
+--ly-2b6dcd:hsl(var(--ly-h) calc(var(--ly-s) * 0.9) 38.6%);
+--ly-2c394b:hsl(var(--ly-h) calc(var(--ly-s) * 0.36) 23.3%);
+--ly-2c5f9c:hsl(var(--ly-h) calc(var(--ly-s) * 0.77) 33.9%);
+--ly-2c609f:hsl(var(--ly-h) calc(var(--ly-s) * 0.78) 34.2%);
+--ly-2c69e2:hsl(var(--ly-h) calc(var(--ly-s) * 1) 39.8%);
+--ly-2c6cdb:hsl(var(--ly-h) calc(var(--ly-s) * 0.98) 39.3%);
+--ly-2c6fe4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 40.0%);
+--ly-2d405b:hsl(var(--ly-h) calc(var(--ly-s) * 0.47) 26.1%);
+--ly-2d425d:hsl(var(--ly-h) calc(var(--ly-s) * 0.48) 26.4%);
+--ly-2d4d73:hsl(var(--ly-h) calc(var(--ly-s) * 0.6) 29.4%);
+--ly-2d527b:hsl(var(--ly-h) calc(var(--ly-s) * 0.64) 30.3%);
+--ly-2d548c0f:hsl(var(--ly-h) calc(var(--ly-s) * 0.71) 32.3% / 0.059);
+--ly-2d548c1a:hsl(var(--ly-h) calc(var(--ly-s) * 0.71) 32.3% / 0.102);
+--ly-2d6de233:hsl(var(--ly-h) calc(var(--ly-s) * 1) 39.9% / 0.2);
+--ly-2d6fdb:hsl(var(--ly-h) calc(var(--ly-s) * 0.98) 39.4%);
+--ly-2e3d53:hsl(var(--ly-h) calc(var(--ly-s) * 0.4) 25.1%);
+--ly-2e4e74:hsl(var(--ly-h) calc(var(--ly-s) * 0.6) 29.7%);
+--ly-2e5a92:hsl(var(--ly-h) calc(var(--ly-s) * 0.72) 33.2%);
+--ly-2e609e:hsl(var(--ly-h) calc(var(--ly-s) * 0.76) 34.5%);
+--ly-2e619e:hsl(var(--ly-h) calc(var(--ly-s) * 0.76) 34.5%);
+--ly-2e66d0:hsl(var(--ly-h) calc(var(--ly-s) * 0.88) 39.5%);
+--ly-2e67cc:hsl(var(--ly-h) calc(var(--ly-s) * 0.87) 39.2%);
+--ly-2e68d2:hsl(var(--ly-h) calc(var(--ly-s) * 0.89) 39.6%);
+--ly-2e69bb:hsl(var(--ly-h) calc(var(--ly-s) * 0.84) 37.4%);
+--ly-2e6ee5:hsl(var(--ly-h) calc(var(--ly-s) * 1) 40.4%);
+--ly-2e70de:hsl(var(--ly-h) calc(var(--ly-s) * 1) 39.6%);
+--ly-2e70df:hsl(var(--ly-h) calc(var(--ly-s) * 1) 39.7%);
+--ly-2e70e2:hsl(var(--ly-h) calc(var(--ly-s) * 1) 40.0%);
+--ly-2f4c6e:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 29.1%);
+--ly-2f66bb:hsl(var(--ly-h) calc(var(--ly-s) * 0.83) 37.6%);
+--ly-2f66ce:hsl(var(--ly-h) calc(var(--ly-s) * 0.87) 39.5%);
+--ly-2f68d6:hsl(var(--ly-h) calc(var(--ly-s) * 0.93) 39.7%);
+--ly-2f69c40b:hsl(var(--ly-h) calc(var(--ly-s) * 0.85) 38.5% / 0.043);
+--ly-2f6ad8:hsl(var(--ly-h) calc(var(--ly-s) * 0.94) 39.8%);
+--ly-2f6fea:hsl(var(--ly-h) calc(var(--ly-s) * 1) 42.0%);
+--ly-2f6fea38:hsl(var(--ly-h) calc(var(--ly-s) * 1) 42.0% / 0.22);
+--ly-2f70de:hsl(var(--ly-h) calc(var(--ly-s) * 1) 39.7%);
+--ly-2f70df:hsl(var(--ly-h) calc(var(--ly-s) * 1) 39.8%);
+--ly-2f70e0:hsl(var(--ly-h) calc(var(--ly-s) * 1) 39.9%);
+--ly-2f70e8:hsl(var(--ly-h) calc(var(--ly-s) * 1) 41.4%);
+--ly-2f70e817:hsl(var(--ly-h) calc(var(--ly-s) * 1) 41.4% / 0.09);
+--ly-2f73ef:hsl(var(--ly-h) calc(var(--ly-s) * 1) 43.4%);
+--ly-2f74e8:hsl(var(--ly-h) calc(var(--ly-s) * 1) 41.4%);
+--ly-2f74e800:hsl(var(--ly-h) calc(var(--ly-s) * 1) 41.4% / 0.0);
+--ly-2f74e84c:hsl(var(--ly-h) calc(var(--ly-s) * 1) 41.4% / 0.298);
+--ly-303f55:hsl(var(--ly-h) calc(var(--ly-s) * 0.38) 25.7%);
+--ly-30445e:hsl(var(--ly-h) calc(var(--ly-s) * 0.45) 27.1%);
+--ly-30445eb8:hsl(var(--ly-h) calc(var(--ly-s) * 0.45) 27.1% / 0.722);
+--ly-30445ebf:hsl(var(--ly-h) calc(var(--ly-s) * 0.45) 27.1% / 0.749);
+--ly-30445ee0:hsl(var(--ly-h) calc(var(--ly-s) * 0.45) 27.1% / 0.878);
+--ly-30445ee6:hsl(var(--ly-h) calc(var(--ly-s) * 0.45) 27.1% / 0.902);
+--ly-30445ef2:hsl(var(--ly-h) calc(var(--ly-s) * 0.45) 27.1% / 0.949);
+--ly-30476b:hsl(var(--ly-h) calc(var(--ly-s) * 0.53) 28.9%);
+--ly-304a6a:hsl(var(--ly-h) calc(var(--ly-s) * 0.52) 28.7%);
+--ly-304d7d44:hsl(var(--ly-h) calc(var(--ly-s) * 0.61) 31.2% / 0.267);
+--ly-304f73:hsl(var(--ly-h) calc(var(--ly-s) * 0.57) 29.9%);
+--ly-305699:hsl(var(--ly-h) calc(var(--ly-s) * 0.72) 34.4%);
+--ly-3065b3:hsl(var(--ly-h) calc(var(--ly-s) * 0.8) 37.1%);
+--ly-3072e1:hsl(var(--ly-h) calc(var(--ly-s) * 1) 40.1%);
+--ly-314f72:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 30.0%);
+--ly-31547d:hsl(var(--ly-h) calc(var(--ly-s) * 0.6) 31.4%);
+--ly-31587f:hsl(var(--ly-h) calc(var(--ly-s) * 0.61) 31.6%);
+--ly-315a85:hsl(var(--ly-h) calc(var(--ly-s) * 0.64) 32.3%);
+--ly-315b93:hsl(var(--ly-h) calc(var(--ly-s) * 0.69) 33.9%);
+--ly-315d94:hsl(var(--ly-h) calc(var(--ly-s) * 0.69) 34.1%);
+--ly-315e99:hsl(var(--ly-h) calc(var(--ly-s) * 0.71) 34.6%);
+--ly-315f9f:hsl(var(--ly-h) calc(var(--ly-s) * 0.73) 35.2%);
+--ly-3166b7:hsl(var(--ly-h) calc(var(--ly-s) * 0.8) 37.7%);
+--ly-316cd5:hsl(var(--ly-h) calc(var(--ly-s) * 0.91) 40.1%);
+--ly-316eb5:hsl(var(--ly-h) calc(var(--ly-s) * 0.79) 37.5%);
+--ly-316eef:hsl(var(--ly-h) calc(var(--ly-s) * 1) 44.0%);
+--ly-316ef0:hsl(var(--ly-h) calc(var(--ly-s) * 1) 44.3%);
+--ly-325e9c:hsl(var(--ly-h) calc(var(--ly-s) * 0.71) 35.1%);
+--ly-3268c6:hsl(var(--ly-h) calc(var(--ly-s) * 0.82) 39.5%);
+--ly-326cd0:hsl(var(--ly-h) calc(var(--ly-s) * 0.87) 40.1%);
+--ly-326eda:hsl(var(--ly-h) calc(var(--ly-s) * 0.96) 40.1%);
+--ly-3274da:hsl(var(--ly-h) calc(var(--ly-s) * 0.96) 40.1%);
+--ly-334e72:hsl(var(--ly-h) calc(var(--ly-s) * 0.53) 30.3%);
+--ly-335171:hsl(var(--ly-h) calc(var(--ly-s) * 0.52) 30.2%);
+--ly-33577f:hsl(var(--ly-h) calc(var(--ly-s) * 0.59) 32.0%);
+--ly-335b8e:hsl(var(--ly-h) calc(var(--ly-s) * 0.65) 33.8%);
+--ly-3369b4:hsl(var(--ly-h) calc(var(--ly-s) * 0.77) 37.9%);
+--ly-337fdf:hsl(var(--ly-h) calc(var(--ly-s) * 1) 40.2%);
+--ly-344660:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 28.1%);
+--ly-344964:hsl(var(--ly-h) calc(var(--ly-s) * 0.44) 28.6%);
+--ly-344c6a:hsl(var(--ly-h) calc(var(--ly-s) * 0.47) 29.5%);
+--ly-34506f:hsl(var(--ly-h) calc(var(--ly-s) * 0.5) 30.2%);
+--ly-345272:hsl(var(--ly-h) calc(var(--ly-s) * 0.52) 30.5%);
+--ly-345372:hsl(var(--ly-h) calc(var(--ly-s) * 0.52) 30.5%);
+--ly-345577:hsl(var(--ly-h) calc(var(--ly-s) * 0.54) 31.2%);
+--ly-345578:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 31.3%);
+--ly-345579:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 31.4%);
+--ly-34577c:hsl(var(--ly-h) calc(var(--ly-s) * 0.56) 31.8%);
+--ly-345979:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 31.4%);
+--ly-345982:hsl(var(--ly-h) calc(var(--ly-s) * 0.59) 32.6%);
+--ly-345983:hsl(var(--ly-h) calc(var(--ly-s) * 0.6) 32.7%);
+--ly-345a87:hsl(var(--ly-h) calc(var(--ly-s) * 0.61) 33.2%);
+--ly-345c85:hsl(var(--ly-h) calc(var(--ly-s) * 0.6) 32.9%);
+--ly-3464a1:hsl(var(--ly-h) calc(var(--ly-s) * 0.71) 36.0%);
+--ly-346bd4:hsl(var(--ly-h) calc(var(--ly-s) * 0.9) 40.4%);
+--ly-3472bd:hsl(var(--ly-h) calc(var(--ly-s) * 0.78) 39.0%);
+--ly-3477ed:hsl(var(--ly-h) calc(var(--ly-s) * 1) 44.3%);
+--ly-3478ee:hsl(var(--ly-h) calc(var(--ly-s) * 1) 44.6%);
+--ly-354761:hsl(var(--ly-h) calc(var(--ly-s) * 0.4) 28.4%);
+--ly-35527a:hsl(var(--ly-h) calc(var(--ly-s) * 0.54) 31.8%);
+--ly-355c89:hsl(var(--ly-h) calc(var(--ly-s) * 0.61) 33.6%);
+--ly-355f8d:hsl(var(--ly-h) calc(var(--ly-s) * 0.63) 34.0%);
+--ly-356fda:hsl(var(--ly-h) calc(var(--ly-s) * 0.95) 40.6%);
+--ly-3572ca:hsl(var(--ly-h) calc(var(--ly-s) * 0.81) 40.5%);
+--ly-3573e1:hsl(var(--ly-h) calc(var(--ly-s) * 1) 41.1%);
+--ly-3573e3:hsl(var(--ly-h) calc(var(--ly-s) * 1) 41.7%);
+--ly-3577f1:hsl(var(--ly-h) calc(var(--ly-s) * 1) 45.7%);
+--ly-36557c:hsl(var(--ly-h) calc(var(--ly-s) * 0.54) 32.2%);
+--ly-365879:hsl(var(--ly-h) calc(var(--ly-s) * 0.53) 31.8%);
+--ly-365b84:hsl(var(--ly-h) calc(var(--ly-s) * 0.58) 33.2%);
+--ly-365b87:hsl(var(--ly-h) calc(var(--ly-s) * 0.59) 33.6%);
+--ly-365c87:hsl(var(--ly-h) calc(var(--ly-s) * 0.59) 33.6%);
+--ly-365d8e:hsl(var(--ly-h) calc(var(--ly-s) * 0.62) 34.4%);
+--ly-365e91:hsl(var(--ly-h) calc(var(--ly-s) * 0.63) 34.7%);
+--ly-365f91:hsl(var(--ly-h) calc(var(--ly-s) * 0.63) 34.7%);
+--ly-365f92:hsl(var(--ly-h) calc(var(--ly-s) * 0.63) 34.9%);
+--ly-365f96:hsl(var(--ly-h) calc(var(--ly-s) * 0.65) 35.3%);
+--ly-3668c8:hsl(var(--ly-h) calc(var(--ly-s) * 0.79) 40.6%);
+--ly-366fd3:hsl(var(--ly-h) calc(var(--ly-s) * 0.88) 40.8%);
+--ly-375471:hsl(var(--ly-h) calc(var(--ly-s) * 0.48) 31.0%);
+--ly-375a7f:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 32.8%);
+--ly-377afa:hsl(var(--ly-h) calc(var(--ly-s) * 1) 48.8%);
+--ly-377cdb:hsl(var(--ly-h) calc(var(--ly-s) * 0.96) 40.8%);
+--ly-377cdb1c:hsl(var(--ly-h) calc(var(--ly-s) * 0.96) 40.8% / 0.11);
+--ly-377cf6:hsl(var(--ly-h) calc(var(--ly-s) * 1) 47.7%);
+--ly-384e69:hsl(var(--ly-h) calc(var(--ly-s) * 0.42) 30.1%);
+--ly-38516e:hsl(var(--ly-h) calc(var(--ly-s) * 0.45) 30.8%);
+--ly-385371:hsl(var(--ly-h) calc(var(--ly-s) * 0.47) 31.2%);
+--ly-385477:hsl(var(--ly-h) calc(var(--ly-s) * 0.5) 32.0%);
+--ly-385d9311:hsl(var(--ly-h) calc(var(--ly-s) * 0.62) 35.4% / 0.067);
+--ly-3868ab0f:hsl(var(--ly-h) calc(var(--ly-s) * 0.7) 38.0% / 0.059);
+--ly-3884e01a:hsl(var(--ly-h) calc(var(--ly-s) * 1) 41.7% / 0.102);
+--ly-395877:hsl(var(--ly-h) calc(var(--ly-s) * 0.49) 32.2%);
+--ly-395b7e:hsl(var(--ly-h) calc(var(--ly-s) * 0.52) 33.1%);
+--ly-396fae:hsl(var(--ly-h) calc(var(--ly-s) * 0.7) 38.5%);
+--ly-3975dc:hsl(var(--ly-h) calc(var(--ly-s) * 0.97) 41.3%);
+--ly-3975df:hsl(var(--ly-h) calc(var(--ly-s) * 1.0) 41.7%);
+--ly-3976dd:hsl(var(--ly-h) calc(var(--ly-s) * 0.98) 41.4%);
+--ly-3977de:hsl(var(--ly-h) calc(var(--ly-s) * 0.99) 41.6%);
+--ly-3978eb:hsl(var(--ly-h) calc(var(--ly-s) * 1) 45.1%);
+--ly-3979dd:hsl(var(--ly-h) calc(var(--ly-s) * 0.98) 41.4%);
+--ly-3979e1:hsl(var(--ly-h) calc(var(--ly-s) * 1) 42.3%);
+--ly-397ee8:hsl(var(--ly-h) calc(var(--ly-s) * 1) 44.3%);
+--ly-3980ee:hsl(var(--ly-h) calc(var(--ly-s) * 1) 46.0%);
+--ly-3a6ba8:hsl(var(--ly-h) calc(var(--ly-s) * 0.67) 38.1%);
+--ly-3a77c9:hsl(var(--ly-h) calc(var(--ly-s) * 0.79) 41.2%);
+--ly-3a7cf0:hsl(var(--ly-h) calc(var(--ly-s) * 1) 46.8%);
+--ly-3b76de:hsl(var(--ly-h) calc(var(--ly-s) * 0.98) 42.3%);
+--ly-3c5472:hsl(var(--ly-h) calc(var(--ly-s) * 0.43) 32.1%);
+--ly-3c5f88:hsl(var(--ly-h) calc(var(--ly-s) * 0.54) 34.9%);
+--ly-3c77e1:hsl(var(--ly-h) calc(var(--ly-s) * 1) 43.1%);
+--ly-3d5a7c:hsl(var(--ly-h) calc(var(--ly-s) * 0.47) 33.7%);
+--ly-3d69aa:hsl(var(--ly-h) calc(var(--ly-s) * 0.65) 39.0%);
+--ly-3e5573:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 32.7%);
+--ly-3e5e82:hsl(var(--ly-h) calc(var(--ly-s) * 0.49) 34.6%);
+--ly-3e6a9f:hsl(var(--ly-h) calc(var(--ly-s) * 0.61) 38.0%);
+--ly-3e6eab:hsl(var(--ly-h) calc(var(--ly-s) * 0.65) 39.3%);
+--ly-3e72b3:hsl(var(--ly-h) calc(var(--ly-s) * 0.67) 40.2%);
+--ly-3e7dec:hsl(var(--ly-h) calc(var(--ly-s) * 1) 46.8%);
+--ly-3e82db:hsl(var(--ly-h) calc(var(--ly-s) * 0.95) 42.7%);
+--ly-3e82db1a:hsl(var(--ly-h) calc(var(--ly-s) * 0.95) 42.7% / 0.102);
+--ly-405878:hsl(var(--ly-h) calc(var(--ly-s) * 0.42) 33.8%);
+--ly-405a77:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 33.7%);
+--ly-405b7c:hsl(var(--ly-h) calc(var(--ly-s) * 0.44) 34.3%);
+--ly-405d7d:hsl(var(--ly-h) calc(var(--ly-s) * 0.45) 34.4%);
+--ly-405d80:hsl(var(--ly-h) calc(var(--ly-s) * 0.46) 34.8%);
+--ly-408aff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 52.8%);
+--ly-415e7d:hsl(var(--ly-h) calc(var(--ly-s) * 0.44) 34.6%);
+--ly-416187:hsl(var(--ly-h) calc(var(--ly-s) * 0.48) 35.9%);
+--ly-41618b:hsl(var(--ly-h) calc(var(--ly-s) * 0.5) 36.4%);
+--ly-416385:hsl(var(--ly-h) calc(var(--ly-s) * 0.47) 35.7%);
+--ly-41648f:hsl(var(--ly-h) calc(var(--ly-s) * 0.52) 36.8%);
+--ly-41699e:hsl(var(--ly-h) calc(var(--ly-s) * 0.58) 38.5%);
+--ly-426080:hsl(var(--ly-h) calc(var(--ly-s) * 0.44) 35.2%);
+--ly-42608a:hsl(var(--ly-h) calc(var(--ly-s) * 0.49) 36.4%);
+--ly-42658a:hsl(var(--ly-h) calc(var(--ly-s) * 0.49) 36.4%);
+--ly-42689b:hsl(var(--ly-h) calc(var(--ly-s) * 0.56) 38.4%);
+--ly-427cf20e:hsl(var(--ly-h) calc(var(--ly-s) * 1) 49.7% / 0.055);
+--ly-4285ee:hsl(var(--ly-h) calc(var(--ly-s) * 1) 48.6%);
+--ly-436ca5:hsl(var(--ly-h) calc(var(--ly-s) * 0.58) 39.8%);
+--ly-436ca6:hsl(var(--ly-h) calc(var(--ly-s) * 0.59) 39.9%);
+--ly-436ea81f:hsl(var(--ly-h) calc(var(--ly-s) * 0.59) 40.2% / 0.122);
+--ly-437ee81a:hsl(var(--ly-h) calc(var(--ly-s) * 1) 47.1% / 0.102);
+--ly-4385f7:hsl(var(--ly-h) calc(var(--ly-s) * 1) 51.4%);
+--ly-445d7e:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 35.4%);
+--ly-44618b:hsl(var(--ly-h) calc(var(--ly-s) * 0.47) 37.1%);
+--ly-446aa3:hsl(var(--ly-h) calc(var(--ly-s) * 0.57) 39.8%);
+--ly-446eac:hsl(var(--ly-h) calc(var(--ly-s) * 0.6) 40.8%);
+--ly-45617f:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 35.7%);
+--ly-456385:hsl(var(--ly-h) calc(var(--ly-s) * 0.44) 36.5%);
+--ly-45668f:hsl(var(--ly-h) calc(var(--ly-s) * 0.48) 37.7%);
+--ly-456785:hsl(var(--ly-h) calc(var(--ly-s) * 0.44) 36.5%);
+--ly-45698f:hsl(var(--ly-h) calc(var(--ly-s) * 0.48) 37.7%);
+--ly-456991:hsl(var(--ly-h) calc(var(--ly-s) * 0.49) 38.0%);
+--ly-4580e11c:hsl(var(--ly-h) calc(var(--ly-s) * 1.0) 45.7% / 0.11);
+--ly-46688f:hsl(var(--ly-h) calc(var(--ly-s) * 0.47) 38.0%);
+--ly-4684e11a:hsl(var(--ly-h) calc(var(--ly-s) * 0.99) 46.1% / 0.102);
+--ly-47627f:hsl(var(--ly-h) calc(var(--ly-s) * 0.39) 36.2%);
+--ly-47648a:hsl(var(--ly-h) calc(var(--ly-s) * 0.44) 37.6%);
+--ly-47658a:hsl(var(--ly-h) calc(var(--ly-s) * 0.44) 37.6%);
+--ly-47658ad1:hsl(var(--ly-h) calc(var(--ly-s) * 0.44) 37.6% / 0.82);
+--ly-476683:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 36.7%);
+--ly-476685:hsl(var(--ly-h) calc(var(--ly-s) * 0.42) 37.0%);
+--ly-47678a:hsl(var(--ly-h) calc(var(--ly-s) * 0.44) 37.6%);
+--ly-476b90:hsl(var(--ly-h) calc(var(--ly-s) * 0.47) 38.3%);
+--ly-477fdf:hsl(var(--ly-h) calc(var(--ly-s) * 0.97) 46.1%);
+--ly-486586:hsl(var(--ly-h) calc(var(--ly-s) * 0.42) 37.3%);
+--ly-4886e9:hsl(var(--ly-h) calc(var(--ly-s) * 1) 48.8%);
+--ly-496480:hsl(var(--ly-h) calc(var(--ly-s) * 0.38) 36.8%);
+--ly-496886:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 37.5%);
+--ly-4976ad:hsl(var(--ly-h) calc(var(--ly-s) * 0.56) 42.1%);
+--ly-4a6888:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 38.0%);
+--ly-4a6889:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 38.1%);
+--ly-4a7dd314:hsl(var(--ly-h) calc(var(--ly-s) * 0.84) 45.2% / 0.078);
+--ly-4a82e5:hsl(var(--ly-h) calc(var(--ly-s) * 1) 48.3%);
+--ly-4b6a91:hsl(var(--ly-h) calc(var(--ly-s) * 0.44) 39.3%);
+--ly-4b6e92:hsl(var(--ly-h) calc(var(--ly-s) * 0.44) 39.5%);
+--ly-4c6b92:hsl(var(--ly-h) calc(var(--ly-s) * 0.44) 39.6%);
+--ly-4c8ef1:hsl(var(--ly-h) calc(var(--ly-s) * 1) 52.3%);
+--ly-4d6d92:hsl(var(--ly-h) calc(var(--ly-s) * 0.43) 39.9%);
+--ly-4d84ed:hsl(var(--ly-h) calc(var(--ly-s) * 1) 51.4%);
+--ly-4f6988:hsl(var(--ly-h) calc(var(--ly-s) * 0.37) 39.1%);
+--ly-4f6d8d:hsl(var(--ly-h) calc(var(--ly-s) * 0.39) 39.8%);
+--ly-4f6d91:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 40.2%);
+--ly-4f6f96:hsl(var(--ly-h) calc(var(--ly-s) * 0.43) 40.8%);
+--ly-506989:hsl(var(--ly-h) calc(var(--ly-s) * 0.36) 39.5%);
+--ly-506a87:hsl(var(--ly-h) calc(var(--ly-s) * 0.35) 39.3%);
+--ly-506b8c:hsl(var(--ly-h) calc(var(--ly-s) * 0.38) 39.8%);
+--ly-507fae:hsl(var(--ly-h) calc(var(--ly-s) * 0.51) 43.8%);
+--ly-516781:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 38.7%);
+--ly-516985:hsl(var(--ly-h) calc(var(--ly-s) * 0.34) 39.2%);
+--ly-5183da:hsl(var(--ly-h) calc(var(--ly-s) * 0.9) 48.3%);
+--ly-518df9:hsl(var(--ly-h) calc(var(--ly-s) * 1) 56.0%);
+--ly-526783:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 39.2%);
+--ly-526b8a:hsl(var(--ly-h) calc(var(--ly-s) * 0.35) 40.1%);
+--ly-526b8e:hsl(var(--ly-h) calc(var(--ly-s) * 0.37) 40.6%);
+--ly-526c8b:hsl(var(--ly-h) calc(var(--ly-s) * 0.36) 40.2%);
+--ly-526e91:hsl(var(--ly-h) calc(var(--ly-s) * 0.38) 41.0%);
+--ly-526f92:hsl(var(--ly-h) calc(var(--ly-s) * 0.39) 41.0%);
+--ly-5276a3:hsl(var(--ly-h) calc(var(--ly-s) * 0.46) 43.0%);
+--ly-5285c2:hsl(var(--ly-h) calc(var(--ly-s) * 0.66) 45.2%);
+--ly-528ef4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 54.8%);
+--ly-536680:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 39.1%);
+--ly-536c8a:hsl(var(--ly-h) calc(var(--ly-s) * 0.34) 40.4%);
+--ly-536d8c:hsl(var(--ly-h) calc(var(--ly-s) * 0.35) 40.6%);
+--ly-536e91:hsl(var(--ly-h) calc(var(--ly-s) * 0.38) 41.1%);
+--ly-536f92:hsl(var(--ly-h) calc(var(--ly-s) * 0.38) 41.3%);
+--ly-5376a8:hsl(var(--ly-h) calc(var(--ly-s) * 0.47) 43.8%);
+--ly-5377ae:hsl(var(--ly-h) calc(var(--ly-s) * 0.5) 44.4%);
+--ly-546f91:hsl(var(--ly-h) calc(var(--ly-s) * 0.37) 41.4%);
+--ly-54769b:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 42.6%);
+--ly-54769b00:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 42.6% / 0.0);
+--ly-54769b0e:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 42.6% / 0.055);
+--ly-54769b14:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 42.6% / 0.078);
+--ly-54769b17:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 42.6% / 0.09);
+--ly-54769b1a:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 42.6% / 0.102);
+--ly-54769b1c:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 42.6% / 0.11);
+--ly-54769b1f:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 42.6% / 0.122);
+--ly-54769b26:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 42.6% / 0.149);
+--ly-54769b33:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 42.6% / 0.2);
+--ly-54769b38:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 42.6% / 0.22);
+--ly-54769b3d:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 42.6% / 0.239);
+--ly-54769b45:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 42.6% / 0.271);
+--ly-54769b4c:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 42.6% / 0.298);
+--ly-54769b52:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 42.6% / 0.322);
+--ly-54769bd1:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 42.6% / 0.82);
+--ly-54769beb:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 42.6% / 0.922);
+--ly-556d88:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 40.5%);
+--ly-557a9e:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 43.3%);
+--ly-557da9:hsl(var(--ly-h) calc(var(--ly-s) * 0.46) 44.4%);
+--ly-567398:hsl(var(--ly-h) calc(var(--ly-s) * 0.38) 42.8%);
+--ly-567fae:hsl(var(--ly-h) calc(var(--ly-s) * 0.49) 45.0%);
+--ly-576f91:hsl(var(--ly-h) calc(var(--ly-s) * 0.34) 42.2%);
+--ly-577192:hsl(var(--ly-h) calc(var(--ly-s) * 0.35) 42.2%);
+--ly-58708d:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 41.9%);
+--ly-58718d:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 41.9%);
+--ly-587491:hsl(var(--ly-h) calc(var(--ly-s) * 0.34) 42.3%);
+--ly-597390:hsl(var(--ly-h) calc(var(--ly-s) * 0.33) 42.4%);
+--ly-597391:hsl(var(--ly-h) calc(var(--ly-s) * 0.33) 42.6%);
+--ly-597796:hsl(var(--ly-h) calc(var(--ly-s) * 0.35) 43.2%);
+--ly-5a87c329:hsl(var(--ly-h) calc(var(--ly-s) * 0.64) 47.7% / 0.161);
+--ly-5b7390:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 43.0%);
+--ly-5b7497:hsl(var(--ly-h) calc(var(--ly-s) * 0.34) 43.8%);
+--ly-5b7898:hsl(var(--ly-h) calc(var(--ly-s) * 0.35) 43.9%);
+--ly-5c7395:hsl(var(--ly-h) calc(var(--ly-s) * 0.33) 43.8%);
+--ly-5c748f:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 43.1%);
+--ly-5c7696:hsl(var(--ly-h) calc(var(--ly-s) * 0.33) 43.9%);
+--ly-5c87c4:hsl(var(--ly-h) calc(var(--ly-s) * 0.65) 48.4%);
+--ly-5d7691:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 43.6%);
+--ly-5e7692:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 43.9%);
+--ly-5e7894:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 44.2%);
+--ly-607793:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 44.5%);
+--ly-607897:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 45.0%);
+--ly-607995:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 44.8%);
+--ly-607b9c:hsl(var(--ly-h) calc(var(--ly-s) * 0.33) 45.6%);
+--ly-617590:hsl(var(--ly-h) calc(var(--ly-s) * 0.27) 44.4%);
+--ly-617894:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 44.9%);
+--ly-617996:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 45.1%);
+--ly-617a99:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 45.5%);
+--ly-617b96:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 45.1%);
+--ly-618bd0:hsl(var(--ly-h) calc(var(--ly-s) * 0.75) 51.6%);
+--ly-627b96:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 45.4%);
+--ly-627b99:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 45.8%);
+--ly-627b9a:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 45.8%);
+--ly-627b9b:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 46.0%);
+--ly-627c9e:hsl(var(--ly-h) calc(var(--ly-s) * 0.33) 46.3%);
+--ly-627e9d:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 46.2%);
+--ly-63758d:hsl(var(--ly-h) calc(var(--ly-s) * 0.24) 44.6%);
+--ly-637c9b:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 46.3%);
+--ly-63a3ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 62.8%);
+--ly-647a94:hsl(var(--ly-h) calc(var(--ly-s) * 0.27) 45.6%);
+--ly-647e9f:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 46.9%);
+--ly-6495e6:hsl(var(--ly-h) calc(var(--ly-s) * 1.0) 56.0%);
+--ly-6498df:hsl(var(--ly-h) calc(var(--ly-s) * 0.91) 54.8%);
+--ly-649aff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 63.1%);
+--ly-657c99:hsl(var(--ly-h) calc(var(--ly-s) * 0.28) 46.5%);
+--ly-657d9c:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 46.8%);
+--ly-657e9b:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 46.8%);
+--ly-667e99:hsl(var(--ly-h) calc(var(--ly-s) * 0.28) 46.7%);
+--ly-667f9e:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 47.2%);
+--ly-66809e:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 47.2%);
+--ly-6680a3:hsl(var(--ly-h) calc(var(--ly-s) * 0.34) 47.7%);
+--ly-677e98:hsl(var(--ly-h) calc(var(--ly-s) * 0.27) 46.8%);
+--ly-687f9d:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 47.6%);
+--ly-68809b:hsl(var(--ly-h) calc(var(--ly-s) * 0.28) 47.4%);
+--ly-68809e:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 47.6%);
+--ly-6884a1:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 47.9%);
+--ly-6887a6:hsl(var(--ly-h) calc(var(--ly-s) * 0.36) 48.2%);
+--ly-689ff8:hsl(var(--ly-h) calc(var(--ly-s) * 1) 62.2%);
+--ly-68b8ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 64.2%);
+--ly-68b8ff26:hsl(var(--ly-h) calc(var(--ly-s) * 1) 64.2% / 0.149);
+--ly-6983a1:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 48.1%);
+--ly-6a809a:hsl(var(--ly-h) calc(var(--ly-s) * 0.26) 47.8%);
+--ly-6a819d:hsl(var(--ly-h) calc(var(--ly-s) * 0.28) 48.1%);
+--ly-6a87a8:hsl(var(--ly-h) calc(var(--ly-s) * 0.36) 48.9%);
+--ly-6a9be5:hsl(var(--ly-h) calc(var(--ly-s) * 0.97) 57.6%);
+--ly-6b70d3:hsl(var(--ly-h) calc(var(--ly-s) * 0.75) 55.0%);
+--ly-6b809a:hsl(var(--ly-h) calc(var(--ly-s) * 0.26) 48.0%);
+--ly-6b809b:hsl(var(--ly-h) calc(var(--ly-s) * 0.27) 48.0%);
+--ly-6b819f:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 48.5%);
+--ly-6b829e:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 48.3%);
+--ly-6b849f:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 48.5%);
+--ly-6b84a0:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 48.5%);
+--ly-6b9ce8:hsl(var(--ly-h) calc(var(--ly-s) * 1) 58.5%);
+--ly-6c8099:hsl(var(--ly-h) calc(var(--ly-s) * 0.25) 48.1%);
+--ly-6c839f:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 48.6%);
+--ly-6c849e:hsl(var(--ly-h) calc(var(--ly-s) * 0.28) 48.6%);
+--ly-6d72d8:hsl(var(--ly-h) calc(var(--ly-s) * 0.8) 56.4%);
+--ly-6d84a0:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 49.0%);
+--ly-6d84a2:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 49.0%);
+--ly-6d86a1:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 49.0%);
+--ly-6d86a5:hsl(var(--ly-h) calc(var(--ly-s) * 0.33) 49.3%);
+--ly-6d8db9:hsl(var(--ly-h) calc(var(--ly-s) * 0.49) 51.8%);
+--ly-6d9de7:hsl(var(--ly-h) calc(var(--ly-s) * 0.99) 58.9%);
+--ly-6e859e:hsl(var(--ly-h) calc(var(--ly-s) * 0.27) 49.1%);
+--ly-6e87a3:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 49.4%);
+--ly-6e87a6:hsl(var(--ly-h) calc(var(--ly-s) * 0.33) 49.6%);
+--ly-6f839e:hsl(var(--ly-h) calc(var(--ly-s) * 0.27) 49.2%);
+--ly-6f849f:hsl(var(--ly-h) calc(var(--ly-s) * 0.28) 49.3%);
+--ly-6f87a3:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 49.7%);
+--ly-6f8cb3:hsl(var(--ly-h) calc(var(--ly-s) * 0.43) 51.6%);
+--ly-7085a0:hsl(var(--ly-h) calc(var(--ly-s) * 0.28) 49.6%);
+--ly-7086a2:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 49.8%);
+--ly-7088a6:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 50.2%);
+--ly-7088a7:hsl(var(--ly-h) calc(var(--ly-s) * 0.33) 50.3%);
+--ly-7185a1:hsl(var(--ly-h) calc(var(--ly-s) * 0.28) 50.0%);
+--ly-7186a1:hsl(var(--ly-h) calc(var(--ly-s) * 0.28) 50.0%);
+--ly-7187a2:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 50.0%);
+--ly-7187a3:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 50.2%);
+--ly-7188a1:hsl(var(--ly-h) calc(var(--ly-s) * 0.28) 50.0%);
+--ly-719fed:hsl(var(--ly-h) calc(var(--ly-s) * 1) 61.7%);
+--ly-71a0ee:hsl(var(--ly-h) calc(var(--ly-s) * 1) 61.9%);
+--ly-7288a1:hsl(var(--ly-h) calc(var(--ly-s) * 0.28) 50.1%);
+--ly-728bac:hsl(var(--ly-h) calc(var(--ly-s) * 0.36) 51.5%);
+--ly-7389a4:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 50.9%);
+--ly-738aa6:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 51.0%);
+--ly-7396c5:hsl(var(--ly-h) calc(var(--ly-s) * 0.57) 55.3%);
+--ly-73a9e8:hsl(var(--ly-h) calc(var(--ly-s) * 0.99) 60.9%);
+--ly-7489a1:hsl(var(--ly-h) calc(var(--ly-s) * 0.27) 50.7%);
+--ly-7489a4:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 51.1%);
+--ly-7489a5:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 51.2%);
+--ly-748aa4:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 51.1%);
+--ly-748aa6:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 51.4%);
+--ly-758ca6:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 51.6%);
+--ly-768ba3:hsl(var(--ly-h) calc(var(--ly-s) * 0.27) 51.6%);
+--ly-768ca6:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 52.0%);
+--ly-768ca7:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 52.1%);
+--ly-7690b0:hsl(var(--ly-h) calc(var(--ly-s) * 0.37) 53.2%);
+--ly-76a8eb:hsl(var(--ly-h) calc(var(--ly-s) * 1) 62.5%);
+--ly-77879c:hsl(var(--ly-h) calc(var(--ly-s) * 0.22) 50.9%);
+--ly-778da5:hsl(var(--ly-h) calc(var(--ly-s) * 0.28) 52.1%);
+--ly-778da8:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 52.5%);
+--ly-788da9:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 52.8%);
+--ly-788fac:hsl(var(--ly-h) calc(var(--ly-s) * 0.33) 53.3%);
+--ly-7890a8:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 52.7%);
+--ly-7890a9:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 52.8%);
+--ly-7890ab:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 53.2%);
+--ly-7890ad:hsl(var(--ly-h) calc(var(--ly-s) * 0.34) 53.4%);
+--ly-7891af:hsl(var(--ly-h) calc(var(--ly-s) * 0.35) 53.7%);
+--ly-7893bc:hsl(var(--ly-h) calc(var(--ly-s) * 0.46) 55.5%);
+--ly-7990a9:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 53.2%);
+--ly-7990ad:hsl(var(--ly-h) calc(var(--ly-s) * 0.33) 53.7%);
+--ly-7a8ea8:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 53.3%);
+--ly-7a8fa9:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 53.4%);
+--ly-7a9aca:hsl(var(--ly-h) calc(var(--ly-s) * 0.59) 58.1%);
+--ly-7b8ea5:hsl(var(--ly-h) calc(var(--ly-s) * 0.26) 53.2%);
+--ly-7b90aa:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 53.8%);
+--ly-7b91a9:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 53.7%);
+--ly-7c91aa:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 54.2%);
+--ly-7c91ac:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 54.4%);
+--ly-7c92a9:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 54.0%);
+--ly-7d91ab:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 54.5%);
+--ly-7d92ad:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 54.8%);
+--ly-7d93ae:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 54.9%);
+--ly-7da5e5:hsl(var(--ly-h) calc(var(--ly-s) * 0.92) 63.3%);
+--ly-7e92ad:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 55.1%);
+--ly-7e93ae:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 55.2%);
+--ly-7e95b1:hsl(var(--ly-h) calc(var(--ly-s) * 0.34) 55.6%);
+--ly-7f93ad:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 55.4%);
+--ly-7f97b3:hsl(var(--ly-h) calc(var(--ly-s) * 0.35) 56.2%);
+--ly-7faaf0:hsl(var(--ly-h) calc(var(--ly-s) * 1) 66.5%);
+--ly-8091a7:hsl(var(--ly-h) calc(var(--ly-s) * 0.25) 54.9%);
+--ly-8093a8:hsl(var(--ly-h) calc(var(--ly-s) * 0.26) 55.0%);
+--ly-8093a9:hsl(var(--ly-h) calc(var(--ly-s) * 0.27) 55.1%);
+--ly-8093ad:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 55.6%);
+--ly-8094ae:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 55.7%);
+--ly-8099b9:hsl(var(--ly-h) calc(var(--ly-s) * 0.4) 57.3%);
+--ly-80b6ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 71.1%);
+--ly-8193a8:hsl(var(--ly-h) calc(var(--ly-s) * 0.25) 55.3%);
+--ly-8195ad:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 56.0%);
+--ly-8195ae:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 56.1%);
+--ly-8195af:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 56.2%);
+--ly-8196b0:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 56.3%);
+--ly-8294ab:hsl(var(--ly-h) calc(var(--ly-s) * 0.27) 56.0%);
+--ly-8294ad:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 56.2%);
+--ly-8295aa:hsl(var(--ly-h) calc(var(--ly-s) * 0.26) 55.9%);
+--ly-8295ad:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 56.2%);
+--ly-8296b0:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 56.6%);
+--ly-8297b1:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 56.7%);
+--ly-829cc0:hsl(var(--ly-h) calc(var(--ly-s) * 0.46) 58.8%);
+--ly-8395aa:hsl(var(--ly-h) calc(var(--ly-s) * 0.26) 56.1%);
+--ly-8396ac:hsl(var(--ly-h) calc(var(--ly-s) * 0.27) 56.4%);
+--ly-8397af:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 56.7%);
+--ly-8397b0:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 56.9%);
+--ly-8397b2:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 57.2%);
+--ly-839bb9:hsl(var(--ly-h) calc(var(--ly-s) * 0.38) 58.2%);
+--ly-83b5ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 71.9%);
+--ly-8496aa:hsl(var(--ly-h) calc(var(--ly-s) * 0.25) 56.4%);
+--ly-8497b0:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 57.2%);
+--ly-858af4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-8598b0:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 57.4%);
+--ly-859ab3:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 57.9%);
+--ly-85a5f4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-85a9f4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-85aaf4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-85abf4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-85acf4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-85adf4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-85aef4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-85aff4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-85b0f4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-85b1f4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-85b2f4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-85b3f4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-85b4f4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-85b5f4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-85b6f4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-85b7f4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-85b8f4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-85baf4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-85bcf4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.4%);
+--ly-86a1c4:hsl(var(--ly-h) calc(var(--ly-s) * 0.48) 60.5%);
+--ly-8798aa:hsl(var(--ly-h) calc(var(--ly-s) * 0.24) 57.2%);
+--ly-879ab2:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 58.3%);
+--ly-879ab3:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 58.4%);
+--ly-889cb5:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 59.0%);
+--ly-899aad:hsl(var(--ly-h) calc(var(--ly-s) * 0.25) 58.2%);
+--ly-899db6:hsl(var(--ly-h) calc(var(--ly-s) * 0.33) 59.3%);
+--ly-8a9cb4:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 59.4%);
+--ly-8a9db5:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 59.5%);
+--ly-8a9db6:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 59.7%);
+--ly-8a9db7:hsl(var(--ly-h) calc(var(--ly-s) * 0.33) 59.8%);
+--ly-8a9fb8:hsl(var(--ly-h) calc(var(--ly-s) * 0.34) 59.9%);
+--ly-8b9bb1:hsl(var(--ly-h) calc(var(--ly-s) * 0.27) 59.3%);
+--ly-8b9bb2:hsl(var(--ly-h) calc(var(--ly-s) * 0.28) 59.4%);
+--ly-8b9db3:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 59.5%);
+--ly-8b9db4:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 59.6%);
+--ly-8b9eb5:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 59.8%);
+--ly-8b9fb8:hsl(var(--ly-h) calc(var(--ly-s) * 0.33) 60.2%);
+--ly-8b9fb9:hsl(var(--ly-h) calc(var(--ly-s) * 0.34) 60.4%);
+--ly-8ca1bb:hsl(var(--ly-h) calc(var(--ly-s) * 0.35) 61.0%);
+--ly-8caad0:hsl(var(--ly-h) calc(var(--ly-s) * 0.58) 64.1%);
+--ly-8cb1ee:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.6%);
+--ly-8da0b5:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 60.4%);
+--ly-8da0b7:hsl(var(--ly-h) calc(var(--ly-s) * 0.31) 60.7%);
+--ly-8da0b9:hsl(var(--ly-h) calc(var(--ly-s) * 0.33) 60.9%);
+--ly-8da6c7:hsl(var(--ly-h) calc(var(--ly-s) * 0.47) 63.0%);
+--ly-8db5ed:hsl(var(--ly-h) calc(var(--ly-s) * 1) 69.6%);
+--ly-8ebcff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 75.1%);
+--ly-91a4ba:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 62.1%);
+--ly-91a4bb:hsl(var(--ly-h) calc(var(--ly-s) * 0.33) 62.3%);
+--ly-91a6c1:hsl(var(--ly-h) calc(var(--ly-s) * 0.39) 63.1%);
+--ly-91bfff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 75.9%);
+--ly-92a9c7:hsl(var(--ly-h) calc(var(--ly-s) * 0.44) 64.4%);
+--ly-92bdff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 76.2%);
+--ly-93a3b7:hsl(var(--ly-h) calc(var(--ly-s) * 0.28) 62.3%);
+--ly-94a6bc:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 63.3%);
+--ly-95a9c3:hsl(var(--ly-h) calc(var(--ly-s) * 0.38) 64.6%);
+--ly-95baf0:hsl(var(--ly-h) calc(var(--ly-s) * 1) 72.8%);
+--ly-95c1ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 77.0%);
+--ly-96a4b8:hsl(var(--ly-h) calc(var(--ly-s) * 0.27) 63.2%);
+--ly-96a9c11a:hsl(var(--ly-h) calc(var(--ly-s) * 0.36) 64.5% / 0.102);
+--ly-96c2ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 77.3%);
+--ly-98aac0:hsl(var(--ly-h) calc(var(--ly-s) * 0.33) 65.0%);
+--ly-98abc0:hsl(var(--ly-h) calc(var(--ly-s) * 0.33) 65.0%);
+--ly-99bdfa:hsl(var(--ly-h) calc(var(--ly-s) * 1) 76.8%);
+--ly-9aaac0:hsl(var(--ly-h) calc(var(--ly-s) * 0.32) 65.5%);
+--ly-9aacc1:hsl(var(--ly-h) calc(var(--ly-s) * 0.33) 65.7%);
+--ly-9ac2ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 78.5%);
+--ly-9eb3ce:hsl(var(--ly-h) calc(var(--ly-s) * 0.45) 68.8%);
+--ly-9ec5ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 79.6%);
+--ly-9fcaff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 79.9%);
+--ly-a0afc1:hsl(var(--ly-h) calc(var(--ly-s) * 0.29) 67.3%);
+--ly-a0b6d3:hsl(var(--ly-h) calc(var(--ly-s) * 0.51) 70.1%);
+--ly-a1b0c3:hsl(var(--ly-h) calc(var(--ly-s) * 0.3) 67.9%);
+--ly-a3b6d1:hsl(var(--ly-h) calc(var(--ly-s) * 0.46) 70.6%);
+--ly-a4b8d3:hsl(var(--ly-h) calc(var(--ly-s) * 0.48) 71.3%);
+--ly-a6b7ca:hsl(var(--ly-h) calc(var(--ly-s) * 0.35) 70.3%);
+--ly-a7c3e6:hsl(var(--ly-h) calc(var(--ly-s) * 0.77) 75.7%);
+--ly-a8c5e8:hsl(var(--ly-h) calc(var(--ly-s) * 0.8) 76.4%);
+--ly-a9bdd4:hsl(var(--ly-h) calc(var(--ly-s) * 0.46) 72.8%);
+--ly-aabdd4:hsl(var(--ly-h) calc(var(--ly-s) * 0.45) 73.0%);
+--ly-aac4e4:hsl(var(--ly-h) calc(var(--ly-s) * 0.71) 76.1%);
+--ly-aec1da:hsl(var(--ly-h) calc(var(--ly-s) * 0.51) 75.2%);
+--ly-afc1da:hsl(var(--ly-h) calc(var(--ly-s) * 0.51) 75.5%);
+--ly-afc5df:hsl(var(--ly-h) calc(var(--ly-s) * 0.59) 76.4%);
+--ly-b0bfd2:hsl(var(--ly-h) calc(var(--ly-s) * 0.38) 74.3%);
+--ly-b1c1d9:hsl(var(--ly-h) calc(var(--ly-s) * 0.48) 75.8%);
+--ly-b4c3da:hsl(var(--ly-h) calc(var(--ly-s) * 0.47) 76.8%);
+--ly-b4c4d6:hsl(var(--ly-h) calc(var(--ly-s) * 0.4) 76.0%);
+--ly-b4d5ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 85.3%);
+--ly-b6c7d9:hsl(var(--ly-h) calc(var(--ly-s) * 0.44) 77.1%);
+--ly-b7cce8:hsl(var(--ly-h) calc(var(--ly-s) * 0.71) 80.5%);
+--ly-b8cae1:hsl(var(--ly-h) calc(var(--ly-s) * 0.56) 79.2%);
+--ly-b8cce6:hsl(var(--ly-h) calc(var(--ly-s) * 0.66) 80.3%);
+--ly-b8d1f5:hsl(var(--ly-h) calc(var(--ly-s) * 1) 84.1%);
+--ly-b9d2f2:hsl(var(--ly-h) calc(var(--ly-s) * 0.95) 83.6%);
+--ly-b9d2f4:hsl(var(--ly-h) calc(var(--ly-s) * 1) 84.1%);
+--ly-b9d7ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 86.3%);
+--ly-bac7d8:hsl(var(--ly-h) calc(var(--ly-s) * 0.38) 77.9%);
+--ly-bbd5f9:hsl(var(--ly-h) calc(var(--ly-s) * 1) 85.5%);
+--ly-bdd2ef:hsl(var(--ly-h) calc(var(--ly-s) * 0.84) 83.9%);
+--ly-bdd4f5:hsl(var(--ly-h) calc(var(--ly-s) * 1) 85.1%);
+--ly-bdd7f2:hsl(var(--ly-h) calc(var(--ly-s) * 0.93) 84.5%);
+--ly-bdd9f8:hsl(var(--ly-h) calc(var(--ly-s) * 1) 85.7%);
+--ly-bfcee0:hsl(var(--ly-h) calc(var(--ly-s) * 0.48) 80.8%);
+--ly-bfd2ea:hsl(var(--ly-h) calc(var(--ly-s) * 0.7) 83.1%);
+--ly-c0cedd:hsl(var(--ly-h) calc(var(--ly-s) * 0.41) 80.4%);
+--ly-c2d1e6:hsl(var(--ly-h) calc(var(--ly-s) * 0.58) 82.9%);
+--ly-c2d6ee:hsl(var(--ly-h) calc(var(--ly-s) * 0.78) 84.7%);
+--ly-c4d6ed:hsl(var(--ly-h) calc(var(--ly-s) * 0.73) 84.9%);
+--ly-c4d8f0:hsl(var(--ly-h) calc(var(--ly-s) * 0.82) 85.5%);
+--ly-c5d4e8:hsl(var(--ly-h) calc(var(--ly-s) * 0.6) 84.1%);
+--ly-c5d6ec:hsl(var(--ly-h) calc(var(--ly-s) * 0.7) 84.9%);
+--ly-c5daf3:hsl(var(--ly-h) calc(var(--ly-s) * 0.91) 86.3%);
+--ly-c5deff7a:hsl(var(--ly-h) calc(var(--ly-s) * 1) 88.6% / 0.478);
+--ly-c6daf9:hsl(var(--ly-h) calc(var(--ly-s) * 1) 87.6%);
+--ly-c6dcf6:hsl(var(--ly-h) calc(var(--ly-s) * 1) 87.1%);
+--ly-c8d7ead1:hsl(var(--ly-h) calc(var(--ly-s) * 0.62) 85.1% / 0.82);
+--ly-c8daf2:hsl(var(--ly-h) calc(var(--ly-s) * 0.85) 86.7%);
+--ly-cbd8e7:hsl(var(--ly-h) calc(var(--ly-s) * 0.51) 85.1%);
+--ly-cbd9e9:hsl(var(--ly-h) calc(var(--ly-s) * 0.56) 85.5%);
+--ly-cbdaee:hsl(var(--ly-h) calc(var(--ly-s) * 0.7) 86.5%);
+--ly-ccdcef:hsl(var(--ly-h) calc(var(--ly-s) * 0.72) 86.9%);
+--ly-cddef7:hsl(var(--ly-h) calc(var(--ly-s) * 1.0) 88.6%);
+--ly-cddff7:hsl(var(--ly-h) calc(var(--ly-s) * 1.0) 88.6%);
+--ly-cddff9:hsl(var(--ly-h) calc(var(--ly-s) * 1) 89.0%);
+--ly-cfdded:hsl(var(--ly-h) calc(var(--ly-s) * 0.63) 87.1%);
+--ly-d1def0:hsl(var(--ly-h) calc(var(--ly-s) * 0.7) 88.0%);
+--ly-d2e1f5:hsl(var(--ly-h) calc(var(--ly-s) * 0.88) 89.2%);
+--ly-d3dfeb:hsl(var(--ly-h) calc(var(--ly-s) * 0.52) 87.5%);
+--ly-d3e2f4:hsl(var(--ly-h) calc(var(--ly-s) * 0.83) 89.2%);
+--ly-d3e2f6:hsl(var(--ly-h) calc(var(--ly-s) * 0.91) 89.6%);
+--ly-d4e1f0:hsl(var(--ly-h) calc(var(--ly-s) * 0.67) 88.6%);
+--ly-d4e2f1:hsl(var(--ly-h) calc(var(--ly-s) * 0.7) 88.8%);
+--ly-d4e2f3:hsl(var(--ly-h) calc(var(--ly-s) * 0.78) 89.2%);
+--ly-d4e2f6:hsl(var(--ly-h) calc(var(--ly-s) * 0.9) 89.8%);
+--ly-d4e2f8:hsl(var(--ly-h) calc(var(--ly-s) * 0.99) 90.2%);
+--ly-d4e5f7:hsl(var(--ly-h) calc(var(--ly-s) * 0.95) 90.0%);
+--ly-d5e1ef:hsl(var(--ly-h) calc(var(--ly-s) * 0.62) 88.6%);
+--ly-d5e3f4:hsl(var(--ly-h) calc(var(--ly-s) * 0.81) 89.6%);
+--ly-d5e4f8:hsl(var(--ly-h) calc(var(--ly-s) * 0.99) 90.4%);
+--ly-d5e4fb:hsl(var(--ly-h) calc(var(--ly-s) * 1) 91.0%);
+--ly-d5e5fa:hsl(var(--ly-h) calc(var(--ly-s) * 1) 90.8%);
+--ly-d5e7fb:hsl(var(--ly-h) calc(var(--ly-s) * 1) 91.0%);
+--ly-d6e2f1d1:hsl(var(--ly-h) calc(var(--ly-s) * 0.68) 89.2% / 0.82);
+--ly-d6e4f7:hsl(var(--ly-h) calc(var(--ly-s) * 0.93) 90.4%);
+--ly-d6e5f8:hsl(var(--ly-h) calc(var(--ly-s) * 0.98) 90.6%);
+--ly-d6e5f9:hsl(var(--ly-h) calc(var(--ly-s) * 1) 90.8%);
+--ly-d7e3ef:hsl(var(--ly-h) calc(var(--ly-s) * 0.59) 89.0%);
+--ly-d7e4f3:hsl(var(--ly-h) calc(var(--ly-s) * 0.74) 89.8%);
+--ly-d7e4f6:hsl(var(--ly-h) calc(var(--ly-s) * 0.87) 90.4%);
+--ly-d7e6fa:hsl(var(--ly-h) calc(var(--ly-s) * 1) 91.2%);
+--ly-d7e6fb:hsl(var(--ly-h) calc(var(--ly-s) * 1) 91.4%);
+--ly-d8e3f0:hsl(var(--ly-h) calc(var(--ly-s) * 0.61) 89.4%);
+--ly-d8e5f6:hsl(var(--ly-h) calc(var(--ly-s) * 0.86) 90.6%);
+--ly-d8e5f8:hsl(var(--ly-h) calc(var(--ly-s) * 0.96) 91.0%);
+--ly-d8e6fc:hsl(var(--ly-h) calc(var(--ly-s) * 1) 91.8%);
+--ly-d8e8fa8c:hsl(var(--ly-h) calc(var(--ly-s) * 1) 91.4% / 0.549);
+--ly-d8e8fb:hsl(var(--ly-h) calc(var(--ly-s) * 1) 91.6%);
+--ly-d8eaff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 92.4%);
+--ly-d9e3ef:hsl(var(--ly-h) calc(var(--ly-s) * 0.56) 89.4%);
+--ly-d9e3f0:hsl(var(--ly-h) calc(var(--ly-s) * 0.6) 89.6%);
+--ly-d9e4f0:hsl(var(--ly-h) calc(var(--ly-s) * 0.6) 89.6%);
+--ly-d9e4f1:hsl(var(--ly-h) calc(var(--ly-s) * 0.64) 89.8%);
+--ly-d9e4f2:hsl(var(--ly-h) calc(var(--ly-s) * 0.68) 90.0%);
+--ly-d9e5f4:hsl(var(--ly-h) calc(var(--ly-s) * 0.76) 90.4%);
+--ly-d9e8fa:hsl(var(--ly-h) calc(var(--ly-s) * 1) 91.6%);
+--ly-d9e8fb:hsl(var(--ly-h) calc(var(--ly-s) * 1) 91.8%);
+--ly-dae4f0:hsl(var(--ly-h) calc(var(--ly-s) * 0.58) 89.8%);
+--ly-dae5f3:hsl(var(--ly-h) calc(var(--ly-s) * 0.7) 90.4%);
+--ly-dae6f7:hsl(var(--ly-h) calc(var(--ly-s) * 0.89) 91.2%);
+--ly-dae7f6:hsl(var(--ly-h) calc(var(--ly-s) * 0.84) 91.0%);
+--ly-daeaff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 92.7%);
+--ly-dbe5f0:hsl(var(--ly-h) calc(var(--ly-s) * 0.57) 90.0%);
+--ly-dbe6f1:hsl(var(--ly-h) calc(var(--ly-s) * 0.61) 90.2%);
+--ly-dbe6f2:hsl(var(--ly-h) calc(var(--ly-s) * 0.65) 90.4%);
+--ly-dbe6f5:hsl(var(--ly-h) calc(var(--ly-s) * 0.78) 91.0%);
+--ly-dbe7f4:hsl(var(--ly-h) calc(var(--ly-s) * 0.73) 90.8%);
+--ly-dbe7f6:hsl(var(--ly-h) calc(var(--ly-s) * 0.83) 91.2%);
+--ly-dbe8f8:hsl(var(--ly-h) calc(var(--ly-s) * 0.93) 91.6%);
+--ly-dbe9fa:hsl(var(--ly-h) calc(var(--ly-s) * 1) 92.0%);
+--ly-dbeaff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 92.9%);
+--ly-dce5ef:hsl(var(--ly-h) calc(var(--ly-s) * 0.51) 90.0%);
+--ly-dce6f1:hsl(var(--ly-h) calc(var(--ly-s) * 0.59) 90.4%);
+--ly-dce6f2e6:hsl(var(--ly-h) calc(var(--ly-s) * 0.63) 90.6% / 0.902);
+--ly-dce6f3:hsl(var(--ly-h) calc(var(--ly-s) * 0.68) 90.8%);
+--ly-dce7f2:hsl(var(--ly-h) calc(var(--ly-s) * 0.63) 90.6%);
+--ly-dce7f4:hsl(var(--ly-h) calc(var(--ly-s) * 0.72) 91.0%);
+--ly-dce8f5:hsl(var(--ly-h) calc(var(--ly-s) * 0.77) 91.2%);
+--ly-dce8f6:hsl(var(--ly-h) calc(var(--ly-s) * 0.82) 91.4%);
+--ly-dce9f8:hsl(var(--ly-h) calc(var(--ly-s) * 0.92) 91.8%);
+--ly-dce9f9:hsl(var(--ly-h) calc(var(--ly-s) * 0.98) 92.0%);
+--ly-dce9fc:hsl(var(--ly-h) calc(var(--ly-s) * 1) 92.5%);
+--ly-dceaff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 93.1%);
+--ly-dde7f4e0:hsl(var(--ly-h) calc(var(--ly-s) * 0.71) 91.2% / 0.878);
+--ly-dde8f5:hsl(var(--ly-h) calc(var(--ly-s) * 0.75) 91.4%);
+--ly-dde9f6:hsl(var(--ly-h) calc(var(--ly-s) * 0.8) 91.6%);
+--ly-dee8f3f2:hsl(var(--ly-h) calc(var(--ly-s) * 0.64) 91.2% / 0.949);
+--ly-dee9f7f2:hsl(var(--ly-h) calc(var(--ly-s) * 0.84) 92.0% / 0.949);
+--ly-deeafb:hsl(var(--ly-h) calc(var(--ly-s) * 1) 92.7%);
+--ly-deebfa:hsl(var(--ly-h) calc(var(--ly-s) * 1) 92.5%);
+--ly-dfe6f2:hsl(var(--ly-h) calc(var(--ly-s) * 0.58) 91.2%);
+--ly-dfe8f3:hsl(var(--ly-h) calc(var(--ly-s) * 0.63) 91.4%);
+--ly-dfe9f4:hsl(var(--ly-h) calc(var(--ly-s) * 0.67) 91.6%);
+--ly-dfe9f5:hsl(var(--ly-h) calc(var(--ly-s) * 0.72) 91.8%);
+--ly-dfe9f6:hsl(var(--ly-h) calc(var(--ly-s) * 0.77) 92.0%);
+--ly-dfebfa:hsl(var(--ly-h) calc(var(--ly-s) * 1) 92.7%);
+--ly-dfebfc:hsl(var(--ly-h) calc(var(--ly-s) * 1) 93.1%);
+--ly-dfedff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 93.7%);
+--ly-e0e9f3:hsl(var(--ly-h) calc(var(--ly-s) * 0.61) 91.6%);
+--ly-e0e9f4:hsl(var(--ly-h) calc(var(--ly-s) * 0.66) 91.8%);
+--ly-e0e9f6:hsl(var(--ly-h) calc(var(--ly-s) * 0.76) 92.2%);
+--ly-e0eaf4:hsl(var(--ly-h) calc(var(--ly-s) * 0.66) 91.8%);
+--ly-e0eaf5:hsl(var(--ly-h) calc(var(--ly-s) * 0.71) 92.0%);
+--ly-e0eaf6:hsl(var(--ly-h) calc(var(--ly-s) * 0.76) 92.2%);
+--ly-e0eaf6b8:hsl(var(--ly-h) calc(var(--ly-s) * 0.76) 92.2% / 0.722);
+--ly-e0eafa:hsl(var(--ly-h) calc(var(--ly-s) * 1.0) 92.9%);
+--ly-e0ebfd:hsl(var(--ly-h) calc(var(--ly-s) * 1) 93.5%);
+--ly-e1e8f1:hsl(var(--ly-h) calc(var(--ly-s) * 0.5) 91.4%);
+--ly-e1e9f3:hsl(var(--ly-h) calc(var(--ly-s) * 0.59) 91.8%);
+--ly-e1e9f4:hsl(var(--ly-h) calc(var(--ly-s) * 0.64) 92.0%);
+--ly-e1e9f5:hsl(var(--ly-h) calc(var(--ly-s) * 0.69) 92.2%);
+--ly-e1eaf4:hsl(var(--ly-h) calc(var(--ly-s) * 0.64) 92.0%);
+--ly-e1eaf5:hsl(var(--ly-h) calc(var(--ly-s) * 0.69) 92.2%);
+--ly-e1eaf6:hsl(var(--ly-h) calc(var(--ly-s) * 0.74) 92.4%);
+--ly-e1ebf5:hsl(var(--ly-h) calc(var(--ly-s) * 0.69) 92.2%);
+--ly-e1ebf6:hsl(var(--ly-h) calc(var(--ly-s) * 0.74) 92.4%);
+--ly-e1edfc:hsl(var(--ly-h) calc(var(--ly-s) * 1) 93.5%);
+--ly-e2eaf4:hsl(var(--ly-h) calc(var(--ly-s) * 0.62) 92.2%);
+--ly-e2ebf4:hsl(var(--ly-h) calc(var(--ly-s) * 0.62) 92.2%);
+--ly-e2ebf5:hsl(var(--ly-h) calc(var(--ly-s) * 0.67) 92.4%);
+--ly-e2ebf6:hsl(var(--ly-h) calc(var(--ly-s) * 0.73) 92.5%);
+--ly-e2ecf8:hsl(var(--ly-h) calc(var(--ly-s) * 0.84) 92.9%);
+--ly-e2edfa:hsl(var(--ly-h) calc(var(--ly-s) * 0.97) 93.3%);
+--ly-e3eaf3:hsl(var(--ly-h) calc(var(--ly-s) * 0.55) 92.2%);
+--ly-e3ebf4:hsl(var(--ly-h) calc(var(--ly-s) * 0.6) 92.4%);
+--ly-e3ebf5:hsl(var(--ly-h) calc(var(--ly-s) * 0.65) 92.5%);
+--ly-e3ebf6:hsl(var(--ly-h) calc(var(--ly-s) * 0.71) 92.7%);
+--ly-e3ecf7:hsl(var(--ly-h) calc(var(--ly-s) * 0.77) 92.9%);
+--ly-e3edf8:hsl(var(--ly-h) calc(var(--ly-s) * 0.83) 93.1%);
+--ly-e4ebf4:hsl(var(--ly-h) calc(var(--ly-s) * 0.58) 92.5%);
+--ly-e4ebf5:hsl(var(--ly-h) calc(var(--ly-s) * 0.63) 92.7%);
+--ly-e4ebf6:hsl(var(--ly-h) calc(var(--ly-s) * 0.69) 92.9%);
+--ly-e4ecf5:hsl(var(--ly-h) calc(var(--ly-s) * 0.63) 92.7%);
+--ly-e4edf6:hsl(var(--ly-h) calc(var(--ly-s) * 0.69) 92.9%);
+--ly-e4edf8:hsl(var(--ly-h) calc(var(--ly-s) * 0.81) 93.3%);
+--ly-e5edf5:hsl(var(--ly-h) calc(var(--ly-s) * 0.61) 92.9%);
+--ly-e5edf6:hsl(var(--ly-h) calc(var(--ly-s) * 0.67) 93.1%);
+--ly-e5edf8:hsl(var(--ly-h) calc(var(--ly-s) * 0.79) 93.5%);
+--ly-e5edfa:hsl(var(--ly-h) calc(var(--ly-s) * 0.93) 93.9%);
+--ly-e5eef8:hsl(var(--ly-h) calc(var(--ly-s) * 0.79) 93.5%);
+--ly-e5eef9:hsl(var(--ly-h) calc(var(--ly-s) * 0.86) 93.7%);
+--ly-e5f0ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 94.9%);
+--ly-e6edf5:hsl(var(--ly-h) calc(var(--ly-s) * 0.59) 93.1%);
+--ly-e6edf6:hsl(var(--ly-h) calc(var(--ly-s) * 0.65) 93.3%);
+--ly-e6eef7:hsl(var(--ly-h) calc(var(--ly-s) * 0.71) 93.5%);
+--ly-e6eef8:hsl(var(--ly-h) calc(var(--ly-s) * 0.78) 93.7%);
+--ly-e6efff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 95.1%);
+--ly-e6f0ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 95.1%);
+--ly-e7eef6:hsl(var(--ly-h) calc(var(--ly-s) * 0.63) 93.5%);
+--ly-e7eef8:hsl(var(--ly-h) calc(var(--ly-s) * 0.76) 93.9%);
+--ly-e7eff8:hsl(var(--ly-h) calc(var(--ly-s) * 0.76) 93.9%);
+--ly-e7eff9:hsl(var(--ly-h) calc(var(--ly-s) * 0.83) 94.1%);
+--ly-e7f0ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 95.3%);
+--ly-e7f1ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 95.3%);
+--ly-e8ecf2:hsl(var(--ly-h) calc(var(--ly-s) * 0.38) 92.9%);
+--ly-e8eff6:hsl(var(--ly-h) calc(var(--ly-s) * 0.6) 93.7%);
+--ly-e8eff7:hsl(var(--ly-h) calc(var(--ly-s) * 0.67) 93.9%);
+--ly-e8eff8:hsl(var(--ly-h) calc(var(--ly-s) * 0.74) 94.1%);
+--ly-e8f0f9:hsl(var(--ly-h) calc(var(--ly-s) * 0.81) 94.3%);
+--ly-e8f0fb:hsl(var(--ly-h) calc(var(--ly-s) * 0.97) 94.7%);
+--ly-e8f1ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 95.5%);
+--ly-e8f2ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 95.5%);
+--ly-e9eff6:hsl(var(--ly-h) calc(var(--ly-s) * 0.58) 93.9%);
+--ly-e9eff7:hsl(var(--ly-h) calc(var(--ly-s) * 0.64) 94.1%);
+--ly-e9eff8:hsl(var(--ly-h) calc(var(--ly-s) * 0.71) 94.3%);
+--ly-e9f0f9b8:hsl(var(--ly-h) calc(var(--ly-s) * 0.79) 94.5% / 0.722);
+--ly-e9f1fb:hsl(var(--ly-h) calc(var(--ly-s) * 0.96) 94.9%);
+--ly-e9f2ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 95.7%);
+--ly-e9f3ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 95.7%);
+--ly-eaf0f7:hsl(var(--ly-h) calc(var(--ly-s) * 0.62) 94.3%);
+--ly-eaf0f9:hsl(var(--ly-h) calc(var(--ly-s) * 0.77) 94.7%);
+--ly-eaf2ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 95.9%);
+--ly-eaf3ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 95.9%);
+--ly-eaf4ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 95.9%);
+--ly-ebf0f6:hsl(var(--ly-h) calc(var(--ly-s) * 0.52) 94.3%);
+--ly-ebf3ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 96.1%);
+--ly-ecf1f9:hsl(var(--ly-h) calc(var(--ly-s) * 0.72) 95.1%);
+--ly-ecf4ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 96.3%);
+--ly-edf2f7:hsl(var(--ly-h) calc(var(--ly-s) * 0.53) 94.9%);
+--ly-edf2f8:hsl(var(--ly-h) calc(var(--ly-s) * 0.61) 95.1%);
+--ly-edf2f9:hsl(var(--ly-h) calc(var(--ly-s) * 0.69) 95.3%);
+--ly-edf2fa:hsl(var(--ly-h) calc(var(--ly-s) * 0.78) 95.5%);
+--ly-edf3fa:hsl(var(--ly-h) calc(var(--ly-s) * 0.78) 95.5%);
+--ly-edf3fc:hsl(var(--ly-h) calc(var(--ly-s) * 0.99) 95.9%);
+--ly-edf4fe:hsl(var(--ly-h) calc(var(--ly-s) * 1) 96.3%);
+--ly-edf4ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 96.5%);
+--ly-edf5ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 96.5%);
+--ly-edf6ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 96.5%);
+--ly-eef2f8:hsl(var(--ly-h) calc(var(--ly-s) * 0.58) 95.3%);
+--ly-eef3f8:hsl(var(--ly-h) calc(var(--ly-s) * 0.58) 95.3%);
+--ly-eef3f9:hsl(var(--ly-h) calc(var(--ly-s) * 0.66) 95.5%);
+--ly-eef4fb:hsl(var(--ly-h) calc(var(--ly-s) * 0.85) 95.9%);
+--ly-eef5fd:hsl(var(--ly-h) calc(var(--ly-s) * 1) 96.3%);
+--ly-eef5ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 96.7%);
+--ly-eef6ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 96.7%);
+--ly-eff0ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 96.9%);
+--ly-eff3f8:hsl(var(--ly-h) calc(var(--ly-s) * 0.54) 95.5%);
+--ly-eff3fb:hsl(var(--ly-h) calc(var(--ly-s) * 0.83) 96.1%);
+--ly-eff5fd:hsl(var(--ly-h) calc(var(--ly-s) * 1) 96.5%);
+--ly-eff5ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 96.9%);
+--ly-eff6ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 96.9%);
+--ly-f0f1ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 97.1%);
+--ly-f0f3f8:hsl(var(--ly-h) calc(var(--ly-s) * 0.5) 95.7%);
+--ly-f0f4f8:hsl(var(--ly-h) calc(var(--ly-s) * 0.5) 95.7%);
+--ly-f0f5fb:hsl(var(--ly-h) calc(var(--ly-s) * 0.8) 96.3%);
+--ly-f0f6fd:hsl(var(--ly-h) calc(var(--ly-s) * 1) 96.7%);
+--ly-f0f6fe:hsl(var(--ly-h) calc(var(--ly-s) * 1) 96.9%);
+--ly-f0f6ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 97.1%);
+--ly-f0f7ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 97.1%);
+--ly-f1f5fa:hsl(var(--ly-h) calc(var(--ly-s) * 0.65) 96.3%);
+--ly-f1f5fb:hsl(var(--ly-h) calc(var(--ly-s) * 0.77) 96.5%);
+--ly-f1f6fc:hsl(var(--ly-h) calc(var(--ly-s) * 0.89) 96.7%);
+--ly-f1f6fd:hsl(var(--ly-h) calc(var(--ly-s) * 1) 96.9%);
+--ly-f1f6fe:hsl(var(--ly-h) calc(var(--ly-s) * 1) 97.1%);
+--ly-f1f6ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 97.3%);
+--ly-f1f7ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 97.3%);
+--ly-f2f6fb:hsl(var(--ly-h) calc(var(--ly-s) * 0.73) 96.7%);
+--ly-f2f7fd:hsl(var(--ly-h) calc(var(--ly-s) * 1) 97.1%);
+--ly-f2f7ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 97.5%);
+--ly-f2f8ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 97.5%);
+--ly-f3f6fb:hsl(var(--ly-h) calc(var(--ly-s) * 0.69) 96.9%);
+--ly-f3f7fb:hsl(var(--ly-h) calc(var(--ly-s) * 0.69) 96.9%);
+--ly-f3f7fc:hsl(var(--ly-h) calc(var(--ly-s) * 0.83) 97.1%);
+--ly-f3f7fd:hsl(var(--ly-h) calc(var(--ly-s) * 0.99) 97.3%);
+--ly-f3f7fe:hsl(var(--ly-h) calc(var(--ly-s) * 1) 97.5%);
+--ly-f3f8ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 97.6%);
+--ly-f4f8fd:hsl(var(--ly-h) calc(var(--ly-s) * 0.96) 97.5%);
+--ly-f4f8fe:hsl(var(--ly-h) calc(var(--ly-s) * 1) 97.6%);
+--ly-f4f8ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 97.8%);
+--ly-f4f9ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 97.8%);
+--ly-f5f8fc:hsl(var(--ly-h) calc(var(--ly-s) * 0.74) 97.5%);
+--ly-f5f8fd:hsl(var(--ly-h) calc(var(--ly-s) * 0.92) 97.6%);
+--ly-f5f9fe:hsl(var(--ly-h) calc(var(--ly-s) * 1) 97.8%);
+--ly-f5f9ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 98.0%);
+--ly-f5faff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 98.0%);
+--ly-f6f9fc:hsl(var(--ly-h) calc(var(--ly-s) * 0.69) 97.6%);
+--ly-f6f9fe:hsl(var(--ly-h) calc(var(--ly-s) * 1) 98.0%);
+--ly-f6f9ff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 98.2%);
+--ly-f6faff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 98.2%);
+--ly-f7f9fc:hsl(var(--ly-h) calc(var(--ly-s) * 0.63) 97.8%);
+--ly-f7faff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 98.4%);
+--ly-f7fbff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 98.4%);
+--ly-f8fafd:hsl(var(--ly-h) calc(var(--ly-s) * 0.77) 98.2%);
+--ly-f8fbff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 98.6%);
+--ly-f8fbfffb:hsl(var(--ly-h) calc(var(--ly-s) * 1) 98.6% / 0.984);
+--ly-f9fbfe:hsl(var(--ly-h) calc(var(--ly-s) * 0.99) 98.6%);
+--ly-f9fbff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 98.8%);
+--ly-f9fcff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 98.8%);
+--ly-fafbfd:hsl(var(--ly-h) calc(var(--ly-s) * 0.59) 98.6%);
+--ly-fafcff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 99.0%);
+--ly-fafcffeb:hsl(var(--ly-h) calc(var(--ly-s) * 1) 99.0% / 0.922);
+--ly-fafdff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 99.0%);
+--ly-fbfcfe:hsl(var(--ly-h) calc(var(--ly-s) * 0.83) 99.0%);
+--ly-fbfcff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 99.2%);
+--ly-fbfdff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 99.2%);
+--ly-fbfdffe0:hsl(var(--ly-h) calc(var(--ly-s) * 1) 99.2% / 0.878);
+--ly-fcfdff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 99.4%);
+--ly-fdfeff:hsl(var(--ly-h) calc(var(--ly-s) * 1) 99.6%);
+}
+
+.ly-quota-row{padding:12px 0;border-bottom:1px solid var(--ui-control-border);line-height:1.65}
+.ly-quota-row p{margin:6px 0 10px}
+
+/* 全工作区共用标题与间距。保留任务表、站点和表单各自的滚动容器。 */
+#lxApp .lx-main{--page-pad:16px;--page-gap:12px}
+#lxApp .lx-main .ref-card-head{
+ display:flex;align-items:center;gap:9px;flex:0 0 auto;flex-wrap:wrap;
+ min-height:48px;padding:8px var(--page-pad);margin:0;
+ border-bottom:1px solid var(--list-rule);box-sizing:border-box
+}
+#lxApp .lx-main .ref-card-head h1{font:700 15px/1.4 var(--ui);margin:0;color:var(--list-ink)}
+#lxApp .lx-main .ref-card-icon{width:28px;height:28px;flex:0 0 28px;border-radius:8px}
+#lxApp .lx-main .ref-card-icon svg{width:16px;height:16px}
+#lxApp .ref-card-head>small{font-size:12px;font-weight:400;color:var(--list-muted)}
+#lxApp .ref-card-head>:is(.lx-right,.lx-page-head-actions,.v-tail){margin-left:auto}
+#lxApp .ref-card-head .lx-btn.sm{min-height:31px;padding-inline:11px;font-size:12.5px;border-radius:8px}
+#lxApp .lx-auth-page>.lx-page-head{justify-content:flex-start;margin-bottom:12px;background:light-dark(#fff,var(--ly-182438,#182438));border:1px solid var(--list-rule);border-radius:15px}
+#lxApp .lx-auth-page .lx-auth-grid{gap:var(--page-gap)}
+#lxApp .game-panel:has(.river-zone){padding-inline:0}
+#lxApp .game-panel:has(.river-zone)>:is(.lx-status,.river-zone,.river-intro),#lxApp .game-panel>.lx-status{
+ margin:var(--page-gap) var(--page-pad);padding:12px var(--page-pad);border-radius:11px
+}
+#lxApp .game-panel>.ref-card-head>:is(.lx-select,.lx-btn):nth-child(3){margin-left:auto}
+#lxApp .game-panel>.ref-card-head .lx-btn{flex:none}
+#lxApp .river-zone h3,.lx-main .dpet-section-label>strong{font-size:14px;line-height:1.55;font-weight:650}
+#lxApp #growthSlot>.dgr-tabs{padding:6px var(--page-pad);gap:5px;flex-wrap:nowrap}
+#lxApp #growthSlot>.dgr-tabs button{flex:none;min-height:32px;padding:5px 11px;font-size:13px}
+#lxApp .lx-main :is(.dgr-body,.dpet-body,.pvp-body){padding:var(--page-gap) var(--page-pad)}
+#lxApp .lx-main .lx-status{padding:11px 14px;gap:12px;border-radius:11px}
+#lxApp .lx-main .lx-status :is(p,strong){font-size:13px}
+#lxApp .lx-main .lx-status small{font-size:12px}
+#lxApp .dpet-board .dpet-section-label{font-size:14px;margin-bottom:10px}
+#lxApp .dpet-board :is(.dpet-field,.dpet-range)>span:first-child{font-size:13px}
+#lxApp .dpet-board .dpet-field small{font-size:12px;line-height:1.5}
+#lxApp .dpet-board :is(.dpet-grid,.dpet-ranges){row-gap:13px}
+#lxApp .dpet-board .dpet-footer{gap:12px;flex-wrap:wrap;padding-block:12px 2px}
+#lxApp .lx-main :is(.dgr-toolbar,.dpet-footer,.pvp-foot,.v-foot){font-size:12px;line-height:1.55}
+#lxApp .lx-main .lx-daily-row{min-height:clamp(54px,7vh,68px);padding-block:9px}
+#lxApp .lx-daily-row .dy-choice{min-width:0;max-width:100%}
+#lxApp .dy-choice>:is(select,input,.lx-select){min-width:0;flex:1 1 0;width:0}
+#lxApp .dy-choice .dy-more:only-child{max-width:100%;white-space:normal;height:auto;text-align:left}
+#lxApp .dy-choice .dy-more:only-child span{white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+#lxApp .lx-main .dy-history details{padding:12px var(--page-pad)}
+#lxApp .lx-main .dy-history{overflow:auto;max-height:100%}
+@media(max-width:1120px){
+ #lxApp .lx-main{--page-pad:13px;--page-gap:10px}
+ #lxApp .dpet-board :is(.dpet-grid,.dpet-ranges){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #lxApp .lx-main .ref-card-head{gap:7px}
+ #lxApp .lx-status{flex-wrap:wrap}
+}
+
+/* One task grid for the daily board and category pages. */
+#lxApp .lx-main :is(.lx-daily-board,.v-list) :is(.lx-daily-row,.lx-daily-head){
+  grid-template-columns:20px minmax(176px,1fr) minmax(180px,1.12fr) clamp(86px,8.5vw,112px) 78px 64px;
+  column-gap:14px;padding-inline:20px;align-items:center
+}
+#lxApp .lx-main :is(.lx-daily-board,.v-list) .lx-daily-row{
+  min-height:clamp(62px,8.3vh,70px);padding-block:10px
+}
+#lxApp .lx-main :is(.lx-daily-board,.v-list) .lx-daily-head{min-height:44px}
+#lxApp .lx-main :is(.lx-daily-board,.v-list) .dy-choice .dy-more-quiet{border-color:transparent;background:transparent;box-shadow:none;padding-inline:6px}
+@media(max-width:1120px){
+ #lxApp .lx-main :is(.lx-daily-board,.v-list) :is(.lx-daily-row,.lx-daily-head){
+  grid-template-columns:18px minmax(138px,1fr) minmax(134px,1.12fr) 80px 62px 58px;
+  column-gap:7px;padding-inline:12px
+ }
+}

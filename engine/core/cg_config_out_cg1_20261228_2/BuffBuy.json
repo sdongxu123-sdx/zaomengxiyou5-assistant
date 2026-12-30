@@ -1,0 +1,1 @@
+{"1": {"consume_subType": "ticket", "id": 1, "consume_type": "coin", "name": "战斗鼓舞", "consume_count": 100, "describe": "战斗鼓舞\n回血、回魔提高100%\n仅在联盟BOSS副本内有效\n购买消耗点券：100", "buffSceneId": "301101;302101", "swf": "buff/lmzf.swf", "dayPurchaseMaxNum": 100}}

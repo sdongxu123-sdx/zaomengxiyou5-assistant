@@ -1,0 +1,15 @@
+{
+    "1": {
+        "probability": "0.03;0.05;0.13;0.79",
+        "level": "4;3;2;1",
+        "activityId": 96,
+        "id": 1,
+        "sendDayNum": 2,
+        "sendTicket": 100,
+        "stallNum": 3,
+        "completeTicket": 10,
+        "refreshTicket": 15,
+        "refreshTicketMaxNum": 50,
+        "refreshDayNum": 2
+    }
+}

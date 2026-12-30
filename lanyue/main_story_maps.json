@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "note": "仅用于界面归类：按官方 Dungeon.mapURL 的 No_N 地图号展示主线阶段。它不是执行白名单；真正可提交的关卡仍由内置 main_custom_stages.json 与 main_boss_routes.json 决定。",
+  "regions": [
+    {
+      "id": "yaochi",
+      "label": "瑶池仙境",
+      "first_map": 1,
+      "last_map": 4
+    },
+    {
+      "id": "shenlei",
+      "label": "神雷玉府",
+      "first_map": 5,
+      "last_map": 8
+    },
+    {
+      "id": "beiji",
+      "label": "北极天宫",
+      "first_map": 9,
+      "last_map": 12
+    },
+    {
+      "id": "qinghua",
+      "label": "青华长乐界",
+      "first_map": 13,
+      "last_map": 16
+    },
+    {
+      "id": "shizhou",
+      "label": "十洲三岛",
+      "first_map": 17,
+      "last_map": 20
+    },
+    {
+      "id": "doufu",
+      "label": "斗府星宫",
+      "first_map": 21,
+      "last_map": 27
+    },
+    {
+      "id": "yuxu",
+      "label": "玉虚宫",
+      "first_map": 28,
+      "last_map": 28
+    }
+  ]
+}

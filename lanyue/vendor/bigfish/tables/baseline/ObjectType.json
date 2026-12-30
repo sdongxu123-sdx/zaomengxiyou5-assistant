@@ -1,0 +1,832 @@
+{
+    "1": {
+        "type": "coin",
+        "propId": -1,
+        "id": 1,
+        "order": 4,
+        "isShow": 1,
+        "resourceId": 56,
+        "subType": "ticket",
+        "describe": "点券"
+    },
+    "2": {
+        "type": "coin",
+        "propId": -1,
+        "id": 2,
+        "order": 5,
+        "isShow": 1,
+        "resourceId": 57,
+        "subType": "exp",
+        "describe": "经验"
+    },
+    "3": {
+        "type": "coin",
+        "propId": 101000002,
+        "id": 3,
+        "order": 6,
+        "isShow": 1,
+        "resourceId": 58,
+        "subType": "spirit",
+        "describe": "灵魂"
+    },
+    "4": {
+        "type": "item",
+        "propId": -1,
+        "id": 4,
+        "order": 1,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "item",
+        "describe": "道具"
+    },
+    "5": {
+        "type": "equipment",
+        "propId": -1,
+        "id": 5,
+        "order": 7,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "equipment",
+        "describe": "装备"
+    },
+    "6": {
+        "type": "coin",
+        "propId": -1,
+        "id": 6,
+        "order": 105,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "xp",
+        "describe": "无双"
+    },
+    "7": {
+        "type": "role",
+        "propId": -1,
+        "id": 7,
+        "order": 106,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "hpMax",
+        "describe": "生命"
+    },
+    "8": {
+        "type": "role",
+        "propId": -1,
+        "id": 8,
+        "order": 107,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "mpMax",
+        "describe": "法力"
+    },
+    "9": {
+        "type": "role",
+        "propId": -1,
+        "id": 9,
+        "order": 108,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "atk",
+        "describe": "攻击"
+    },
+    "10": {
+        "type": "role",
+        "propId": -1,
+        "id": 10,
+        "order": 109,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "phyDef",
+        "describe": "物防"
+    },
+    "11": {
+        "type": "role",
+        "propId": -1,
+        "id": 11,
+        "order": 110,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "hit",
+        "describe": "命中"
+    },
+    "12": {
+        "type": "role",
+        "propId": -1,
+        "id": 12,
+        "order": 111,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "dodge",
+        "describe": "闪避"
+    },
+    "13": {
+        "type": "role",
+        "propId": -1,
+        "id": 13,
+        "order": 112,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "critical",
+        "describe": "暴击"
+    },
+    "14": {
+        "type": "role",
+        "propId": -1,
+        "id": 14,
+        "order": 113,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "toughness",
+        "describe": "韧性"
+    },
+    "15": {
+        "type": "role",
+        "propId": -1,
+        "id": 15,
+        "order": 114,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "lucky",
+        "describe": "幸运"
+    },
+    "16": {
+        "type": "role",
+        "propId": -1,
+        "id": 16,
+        "order": 115,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "guardian",
+        "describe": "守护"
+    },
+    "17": {
+        "type": "role",
+        "propId": -1,
+        "id": 17,
+        "order": 116,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "reHP",
+        "describe": "生命回复"
+    },
+    "18": {
+        "type": "role",
+        "propId": -1,
+        "id": 18,
+        "order": 117,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "reMP",
+        "describe": "法力回复"
+    },
+    "19": {
+        "type": "amulet",
+        "propId": -1,
+        "id": 19,
+        "order": 118,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "amulet",
+        "describe": "法宝"
+    },
+    "20": {
+        "type": "pet",
+        "propId": -1,
+        "id": 20,
+        "order": 119,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "pet",
+        "describe": "宠物"
+    },
+    "21": {
+        "type": "coin",
+        "propId": 101000003,
+        "id": 21,
+        "order": 120,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "unionMoney",
+        "describe": "个人贡献"
+    },
+    "22": {
+        "type": "fashion",
+        "propId": -1,
+        "id": 22,
+        "order": 121,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "fashion",
+        "describe": "时装"
+    },
+    "23": {
+        "type": "buff",
+        "propId": -1,
+        "id": 23,
+        "order": 122,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "buff",
+        "describe": "buff"
+    },
+    "24": {
+        "type": "coin",
+        "propId": -1,
+        "id": 24,
+        "order": 123,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "energy",
+        "describe": "时光能量"
+    },
+    "25": {
+        "type": "coin",
+        "propId": -1,
+        "id": 25,
+        "order": 124,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "arenaMoney",
+        "describe": "竞技币"
+    },
+    "26": {
+        "type": "coin",
+        "propId": -1,
+        "id": 26,
+        "order": 125,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "activePoint",
+        "describe": "活跃度"
+    },
+    "27": {
+        "type": "card",
+        "propId": -1,
+        "id": 27,
+        "order": 126,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "card",
+        "describe": "卡牌"
+    },
+    "28": {
+        "type": "coin",
+        "propId": 101000006,
+        "id": 28,
+        "order": 127,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "fairyMoney",
+        "describe": "仙魄"
+    },
+    "29": {
+        "type": "coin",
+        "propId": -1,
+        "id": 29,
+        "order": 128,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "petArenaMoney",
+        "describe": "斗宠积分"
+    },
+    "30": {
+        "type": "feather",
+        "propId": -1,
+        "id": 30,
+        "order": 129,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "feather",
+        "describe": "羽毛"
+    },
+    "31": {
+        "type": "coin",
+        "propId": -1,
+        "id": 31,
+        "order": 130,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "rechargeMoney",
+        "describe": "积分"
+    },
+    "32": {
+        "type": "coin",
+        "propId": -1,
+        "id": 32,
+        "order": 131,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "yuanxiaoMoney",
+        "describe": "元宵积分"
+    },
+    "33": {
+        "type": "coin",
+        "propId": -1,
+        "id": 33,
+        "order": 132,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "workersMoney",
+        "describe": "粮食"
+    },
+    "34": {
+        "type": "coin",
+        "propId": 101000007,
+        "id": 34,
+        "order": 3,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "yuanbao",
+        "describe": "元宝"
+    },
+    "35": {
+        "type": "coin",
+        "propId": -1,
+        "id": 35,
+        "order": 134,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "childMoney",
+        "describe": "六一积分"
+    },
+    "36": {
+        "type": "coin",
+        "propId": -1,
+        "id": 36,
+        "order": 135,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "sweepEnergy",
+        "describe": "速通能量"
+    },
+    "37": {
+        "type": "mazeProp",
+        "propId": -1,
+        "id": 37,
+        "order": 136,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "mazeProp",
+        "describe": "神器"
+    },
+    "38": {
+        "type": "coin",
+        "propId": -1,
+        "id": 38,
+        "order": 137,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "dailyTaskExp",
+        "describe": "进度"
+    },
+    "39": {
+        "type": "coin",
+        "propId": 101000008,
+        "id": 39,
+        "order": 138,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "dailyTaskMoney",
+        "describe": "玉珠"
+    },
+    "40": {
+        "type": "coin",
+        "propId": -1,
+        "id": 40,
+        "order": 139,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "dog_1",
+        "describe": "博美汪"
+    },
+    "41": {
+        "type": "coin",
+        "propId": -1,
+        "id": 41,
+        "order": 140,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "dog_2",
+        "describe": "斗牛汪"
+    },
+    "42": {
+        "type": "coin",
+        "propId": -1,
+        "id": 42,
+        "order": 141,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "dog_3",
+        "describe": "蝴蝶汪"
+    },
+    "43": {
+        "type": "coin",
+        "propId": -1,
+        "id": 43,
+        "order": 142,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "dog_4",
+        "describe": "杜宾汪"
+    },
+    "44": {
+        "type": "coin",
+        "propId": -1,
+        "id": 44,
+        "order": 143,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "dog_5",
+        "describe": "金毛汪"
+    },
+    "45": {
+        "type": "coin",
+        "propId": -1,
+        "id": 45,
+        "order": 144,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "dog_6",
+        "describe": "牧羊汪"
+    },
+    "46": {
+        "type": "coin",
+        "propId": -1,
+        "id": 46,
+        "order": 145,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "dog_7",
+        "describe": "贵宾汪"
+    },
+    "47": {
+        "type": "coin",
+        "propId": -1,
+        "id": 47,
+        "order": 146,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "dog_8",
+        "describe": "松狮汪"
+    },
+    "48": {
+        "type": "coin",
+        "propId": -1,
+        "id": 48,
+        "order": 147,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "dog_9",
+        "describe": "秋田汪"
+    },
+    "49": {
+        "type": "coin",
+        "propId": -1,
+        "id": 49,
+        "order": 148,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "dog_10",
+        "describe": "冠毛汪"
+    },
+    "50": {
+        "type": "coin",
+        "propId": -1,
+        "id": 50,
+        "order": 149,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "dog_11",
+        "describe": "藏獒汪"
+    },
+    "51": {
+        "type": "coin",
+        "propId": 101000020,
+        "id": 51,
+        "order": 150,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "trialStone",
+        "describe": "妖灵豆"
+    },
+    "52": {
+        "type": "coin",
+        "propId": 101000021,
+        "id": 52,
+        "order": 151,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "jingshu",
+        "describe": "经书"
+    },
+    "53": {
+        "type": "rune",
+        "propId": -1,
+        "id": 53,
+        "order": 152,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "rune",
+        "describe": "灵符"
+    },
+    "54": {
+        "type": "coin",
+        "propId": 101000022,
+        "id": 54,
+        "order": 153,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "holidayMoney",
+        "describe": "秋枫积分"
+    },
+    "55": {
+        "type": "coin",
+        "propId": -1,
+        "id": 55,
+        "order": 154,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "freeMazeMoney",
+        "describe": "迷宫币"
+    },
+    "56": {
+        "type": "coin",
+        "propId": -1,
+        "id": 56,
+        "order": 155,
+        "isShow": 1,
+        "resourceId": 3340,
+        "subType": "teacherMoney",
+        "describe": "师尊券"
+    },
+    "57": {
+        "type": "coin",
+        "propId": -1,
+        "id": 57,
+        "order": 156,
+        "isShow": 1,
+        "resourceId": 3342,
+        "subType": "studentMoney",
+        "describe": "学徒券"
+    },
+    "58": {
+        "type": "formationFlag",
+        "propId": -1,
+        "id": 58,
+        "order": 157,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "formationFlag",
+        "describe": "阵旗"
+    },
+    "59": {
+        "type": "coin",
+        "propId": -1,
+        "id": 59,
+        "order": 158,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "returnPoint",
+        "describe": "回归积分"
+    },
+    "60": {
+        "type": "coin",
+        "propId": -1,
+        "id": 60,
+        "order": 159,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "tehuiPoint",
+        "describe": "特惠积分"
+    },
+    "61": {
+        "type": "coin",
+        "propId": -1,
+        "id": 61,
+        "order": 160,
+        "isShow": 0,
+        "resourceId": -1,
+        "subType": "haohuaPoint",
+        "describe": "豪华礼包购买次数"
+    },
+    "62": {
+        "type": "coin",
+        "propId": 101000024,
+        "id": 62,
+        "order": 161,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "petLeitaiPoint",
+        "describe": "擂台币"
+    },
+    "63": {
+        "type": "coin",
+        "propId": 101000025,
+        "id": 63,
+        "order": 162,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "haloMoney",
+        "describe": "光玉"
+    },
+    "64": {
+        "type": "coin",
+        "propId": 101000026,
+        "id": 64,
+        "order": 2,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "baoquan",
+        "describe": "宝券"
+    },
+    "65": {
+        "type": "petElf",
+        "propId": -1,
+        "id": 65,
+        "order": 164,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "petElf",
+        "describe": "真灵"
+    },
+    "66": {
+        "type": "coin",
+        "propId": 101000027,
+        "id": 66,
+        "order": 165,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "petJingcaiPoint",
+        "describe": "竞猜币"
+    },
+    "67": {
+        "type": "coin",
+        "propId": -1,
+        "id": 67,
+        "order": 166,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "duelPoint",
+        "describe": "活跃度"
+    },
+    "68": {
+        "type": "coin",
+        "propId": -1,
+        "id": 68,
+        "order": 167,
+        "isShow": 1,
+        "resourceId": 57,
+        "subType": "chapterRoleEXP",
+        "describe": "战记角色经验"
+    },
+    "69": {
+        "type": "coin",
+        "propId": -1,
+        "id": 69,
+        "order": 168,
+        "isShow": 1,
+        "resourceId": 57,
+        "subType": "chapterEnergy",
+        "describe": "战记能量"
+    },
+    "70": {
+        "type": "coin",
+        "propId": -1,
+        "id": 70,
+        "order": 169,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "spacePoint",
+        "describe": "空间碎片"
+    },
+    "71": {
+        "type": "coin",
+        "propId": 101000028,
+        "id": 71,
+        "order": 170,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "treeWater2",
+        "describe": "仙液"
+    },
+    "72": {
+        "type": "coin",
+        "propId": -1,
+        "id": 72,
+        "order": 171,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "achievementPoints",
+        "describe": "成就点"
+    },
+    "73": {
+        "type": "petAttr",
+        "propId": -1,
+        "id": 73,
+        "order": 172,
+        "isShow": 1,
+        "resourceId": 57,
+        "subType": "petEXP",
+        "describe": "宠物经验"
+    },
+    "74": {
+        "type": "coin",
+        "propId": 101000029,
+        "id": 74,
+        "order": 173,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "lingyu",
+        "describe": "妖灵玉"
+    },
+    "75": {
+        "type": "coin",
+        "propId": -1,
+        "id": 75,
+        "order": 174,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "warMoney",
+        "describe": "能量结晶"
+    },
+    "76": {
+        "type": "petBtlFuLu",
+        "propId": -1,
+        "id": 76,
+        "order": 175,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "petBtlFuLu",
+        "describe": "灵宠乱斗符箓"
+    },
+    "77": {
+        "type": "petBtlTianFu",
+        "propId": -1,
+        "id": 77,
+        "order": 176,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "petBtlTianFu",
+        "describe": "灵宠乱斗天赋"
+    },
+    "78": {
+        "type": "coin",
+        "propId": -1,
+        "id": 78,
+        "order": 177,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "petBtlMoney",
+        "describe": "乱斗币"
+    },
+    "79": {
+        "type": "coin",
+        "propId": -1,
+        "id": 79,
+        "order": 178,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "gongXun",
+        "describe": "功勋"
+    },
+    "80": {
+        "type": "coin",
+        "propId": -1,
+        "id": 80,
+        "order": 179,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "gutou",
+        "describe": "白骨"
+    },
+    "81": {
+        "type": "coin",
+        "propId": 101000030,
+        "id": 81,
+        "order": 180,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "growthExp",
+        "describe": "成长挑战积分"
+    },
+    "82": {
+        "type": "coin",
+        "propId": 101000031,
+        "id": 82,
+        "order": 181,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "quxiefu",
+        "describe": "驱邪符"
+    },
+    "83": {
+        "type": "coin",
+        "propId": -1,
+        "id": 83,
+        "order": 182,
+        "isShow": 1,
+        "resourceId": -1,
+        "subType": "rechargeMoney2",
+        "describe": "充值积分选择商品"
+    }
+}

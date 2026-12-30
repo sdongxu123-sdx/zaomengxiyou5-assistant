@@ -1,0 +1,12 @@
+{
+    "1": {
+        "stashExp": "0;10;50",
+        "id": 1,
+        "backGround": "1.png",
+        "name": "幽渺平澜",
+        "stashMaxLevel": 3,
+        "stashPower": "100;200;300",
+        "dayNumMax": 3,
+        "challengeTicket": 200
+    }
+}

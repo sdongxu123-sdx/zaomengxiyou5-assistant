@@ -1,0 +1,315 @@
+"""DSH-owned PvP bridge: argument mapping and isolated worker lifecycle.
+
+No test connects to the game. Controller lifecycle tests replace the real
+adapter with a tiny protocol-imitating child process. Separate tests verify
+the production adapter path and its local protocol without signing in or
+launching a game script.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from lanyue import pvp
+from lanyue.service import ConflictError, ValidationError, Workbench
+
+
+FAKE_WORKER = r'''
+import json, os, sys, time
+prefix = "@@DSPVP@@"
+job = json.loads(sys.stdin.readline())
+def emit(obj):
+    print(prefix + json.dumps(obj), flush=True)
+mode = os.environ.get("LANYUE_TEST_DSH_PVP_MODE", "done")
+emit({"progress": "正在处理隔离演练任务"})
+if mode == "slow":
+    time.sleep(12)
+elif mode == "incomplete":
+    emit({"terminal": {"code": 1, "reason": "演练：原版脚本异常退出。"}})
+elif mode == "crash":
+    os._exit(3)
+else:
+    assert job["kind"] in ("world", "union", "duel", "brawl")
+    emit({"terminal": {"code": 0, "reason": ""}})
+'''
+
+
+def _argv(kind, **params):
+    return pvp.build_job(kind, params)[0]
+
+
+class PvpJobMappingTests(unittest.TestCase):
+    def test_production_worker_is_the_dedicated_original_adapter(self):
+        worker = pvp.WORKER
+        self.assertEqual(worker.name, "pvp_original.py")
+        self.assertEqual(worker.parent, Path(pvp.__file__).resolve().parent)
+        self.assertTrue(worker.is_file())
+        self.assertNotEqual(worker, Path(pvp.__file__).resolve())
+
+    def test_production_adapter_uses_only_original_allowlisted_scripts(self):
+        from lanyue import pvp_original
+        self.assertEqual(set(pvp_original.SCRIPTS), set(pvp.KINDS))
+        core = Path(pvp.__file__).resolve().parent.parent / "engine" / "core"
+        for filename in pvp_original.SCRIPTS.values():
+            self.assertTrue((core / filename).is_file(), filename)
+        # This malformed local job is rejected before any game script is run.
+        result = subprocess.run(
+            [sys.executable, "-I", str(pvp.WORKER)],
+            input=json.dumps({"kind": "not-a-game", "argv": []}) + "\n",
+            text=True, encoding="utf-8", capture_output=True, timeout=10, check=True,
+        )
+        self.assertEqual(result.stderr, "")
+        lines = result.stdout.splitlines()
+        self.assertEqual(len(lines), 1)
+        self.assertTrue(lines[0].startswith(pvp.PREFIX))
+        self.assertEqual(json.loads(lines[0][len(pvp.PREFIX):])["terminal"]["code"], 64)
+
+    def test_production_adapter_filters_raw_output_and_reports_exit(self):
+        # Run the actual adapter source against a harmless temporary stand-in
+        # for the original script, in the same relative layout as production.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            app_dir = root / "lanyue"
+            app_dir.mkdir()
+            worker = app_dir / "pvp_original.py"
+            shutil.copyfile(pvp.WORKER, worker)
+            core = root / "engine" / "core"
+            core.mkdir(parents=True)
+            (core / "world_boss.py").write_text(
+                'print("ACCOUNT_SECRET_DO_NOT_LEAK")\n'
+                'print("[世界Boss] 已加入，挑战次数原为 5")\n',
+                encoding="utf-8",
+            )
+            env = dict(os.environ, PYTHONPATH=str(core), PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-u", str(worker)],
+                input=json.dumps({"kind": "world", "argv": ["--safe-local-probe"]}) + "\n",
+                text=True, encoding="utf-8", capture_output=True, timeout=10, check=True, env=env,
+            )
+        self.assertEqual(result.stderr, "")
+        self.assertNotIn("ACCOUNT_SECRET_DO_NOT_LEAK", result.stdout)
+        lines = result.stdout.splitlines()
+        self.assertTrue(lines and all(line.startswith(pvp.PREFIX) for line in lines))
+        events = [json.loads(line[len(pvp.PREFIX):]) for line in lines]
+        self.assertTrue(any("已加入世界 BOSS 房间" in e.get("progress", "") for e in events))
+        self.assertEqual(events[-1], {"terminal": {"code": 0, "reason": ""}})
+
+    def test_world_defaults_match_desktop_gui_and_special_flags(self):
+        self.assertEqual(
+            _argv("world", boss_id=960101),
+            ["--boss-id", "960101", "--expected-dps", "300000", "--target-percent", "5.05", "--auto-boss"],
+        )
+        argv = _argv("world", boss_id="123", damage_mode="custom", expected_dps="12.5",
+                     target_percent="2.5", auto_boss=False, attack_target=False, idle_mode=True)
+        for flag in ("--mock-damage", "--no-target", "--idle-mode"):
+            self.assertIn(flag, argv)
+        self.assertNotIn("--auto-boss", argv)
+        self.assertEqual(argv[argv.index("--boss-id") + 1], "123")
+        # "custom" is the original GUI's local damage-model switch, never a
+        # reason to replace the real game request with a local demo.
+        self.assertIn("--expected-dps", argv)
+
+    def test_union_defaults_and_auto_tier(self):
+        self.assertEqual(
+            _argv("union"),
+            ["--level", "0", "--target-percent", "0.2"],
+        )
+        argv = _argv("union", damage_mode="custom", expected_dps=99.5, target_percent=1,
+                     attack_target=False, idle_mode=True)
+        self.assertEqual(argv[:2], ["--level", "0"])
+        for flag in ("--expected-dps", "99.5", "--mock-damage", "--no-target", "--idle-mode"):
+            self.assertIn(flag, argv)
+
+    def test_duel_and_brawl_use_original_gui_strategies(self):
+        self.assertEqual(_argv("duel"), ["--matches", "7", "--surrender", "--robot-fail", "--robot-streak", "7"])
+        self.assertEqual(_argv("duel", robot="win"), ["--matches", "7", "--surrender"])
+        self.assertEqual(_argv("duel", matches=2, human="wait", robot="win"), ["--matches", "2"])
+        self.assertEqual(_argv("duel", human="instant")[-4:], ["--instant-fail", "--robot-fail", "--robot-streak", "7"])
+        self.assertEqual(_argv("duel", human="hybrid")[2], "--model-fail")
+        self.assertEqual(
+            _argv("brawl"),
+            ["--matches", "4", "--human-escape-load", "--escape-limit", "3", "--robot-fail", "--robot-fail-streak", "4"],
+        )
+        self.assertEqual(_argv("brawl", human="robot_only", robot="win"), ["--matches", "4", "--robot-only", "--robot-win"])
+        self.assertEqual(_argv("brawl", human="normal", robot="win"), ["--matches", "4", "--robot-win"])
+        self.assertEqual(_argv("brawl", human="escape_match")[:5], ["--matches", "4", "--human-escape", "--escape-limit", "3"])
+
+    def test_rejects_unsafe_or_out_of_range_inputs(self):
+        bad = [
+            ("world", {"boss_id": True}), ("world", {"boss_id": "1; whoami"}), ("world", {"boss_id": -1}),
+            ("world", {"expected_dps": 0}), ("world", {"expected_dps": float("nan")}),
+            ("world", {"expected_dps": float("inf")}), ("world", {"target_percent": 100.01}),
+            ("world", {"attack_target": 1}), ("world", {"damage_mode": "anything"}),
+            ("union", {"expected_dps": "nan"}), ("union", {"target_percent": -0.1}),
+            ("duel", {"matches": 0}), ("duel", {"matches": 2.5}), ("duel", {"matches": "3.0"}),
+            ("duel", {"human": "local-fake"}), ("brawl", {"matches": 201}), ("brawl", {"robot": "fake"}),
+            ("unknown", {}), ("world", None),
+        ]
+        for kind, params in bad:
+            with self.subTest(kind=kind, params=params):
+                with self.assertRaises(ValidationError):
+                    pvp.build_job(kind, params)
+
+    def test_metadata_comes_from_real_bundled_catalog(self):
+        meta = pvp._meta()
+        self.assertGreaterEqual(len(meta["world"]), 2)
+        self.assertGreaterEqual(len(meta["union"]), 2)
+        self.assertTrue(all(isinstance(x["id"], int) and x["name"] for x in meta["world"]))
+        self.assertEqual([x["level"] for x in meta["union"]], list(range(1, len(meta["union"]) + 1)))
+
+
+class _Engine:
+    def __init__(self, core):
+        self.app_dir = Path(core)
+        self.deps_dir = Path(core)
+        self.python_exe = sys.executable
+        self.ready_flag = True
+
+    def status(self):
+        return {"id": "dsh-pvp-test", "ready": self.ready_flag, "issues": [], "real_tasks": [],
+                "read_only_tools": [], "controlled_actions": []}
+
+
+class PvpControllerTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="dsh-pvp-tests-")
+        root = Path(self.tmp.name)
+        core = root / "core"
+        (core / "accounts").mkdir(parents=True)
+        session = {"uid": "1000000000001", "username": "fixture-pvp-dsh", "record_index": 0,
+                   "cookies": {k: "fixture-not-a-real-cookie" for k in ("USESSIONID", "Uauth", "Pauth", "Xauth")}}
+        text = json.dumps(session)
+        (core / "accounts" / "fixture.json").write_text(text, encoding="utf-8")
+        (core / "account.local.json").write_text(text, encoding="utf-8")
+        self.old = {k: os.environ.get(k) for k in ("LANYUE_REAL_ONLY", "LANYUE_TEST_DSH_PVP_MODE")}
+        os.environ["LANYUE_REAL_ONLY"] = "1"
+        self.bench = Workbench(root / "data", engine=_Engine(core))
+        self.scope = self.bench.accounts.active_scope()
+        self.assertTrue(self.scope)
+        self.assertEqual(self.scope, self.bench.storage.current_scope())
+        self.fake = root / "fake_worker.py"
+        self.fake.write_text(FAKE_WORKER, encoding="utf-8")
+        self.patcher = patch.object(pvp, "WORKER", self.fake)
+        self.patcher.start()
+
+    def tearDown(self):
+        self.patcher.stop()
+        for key, old in self.old.items():
+            if old is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = old
+        self.tmp.cleanup()
+
+    def _mode(self, mode):
+        os.environ["LANYUE_TEST_DSH_PVP_MODE"] = mode
+
+    def _start(self, kind="world", **extra):
+        request = {"cmd": "start", "scope": self.scope, "kind": kind, "params": {"boss_id": 960101}, "confirm": True}
+        request.update(extra)
+        return pvp.dispatch(self.bench, request)
+
+    def _wait_idle(self, timeout=6.0):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            state = pvp.dispatch(self.bench, {"cmd": "poll"})
+            if state["record"] is not None and not state["record"]["busy"]:
+                return state["record"]
+            time.sleep(0.03)
+        self.fail("isolated worker did not finish")
+
+    def test_confirmation_and_scope_guards_prevent_start(self):
+        for request in (
+            {"cmd": "start", "scope": self.scope, "kind": "world", "params": {"boss_id": 960101}, "confirm": False},
+            {"cmd": "start", "scope": "wrong", "kind": "world", "params": {"boss_id": 960101}, "confirm": True},
+            {"cmd": "start", "scope": self.scope, "kind": "world", "params": {"boss_id": 960101}, "confirm": True, "acknowledge_unknown": "yes"},
+            {"cmd": "teleport"},
+        ):
+            with self.subTest(request=request):
+                with self.assertRaises((ConflictError, ValidationError)):
+                    pvp.dispatch(self.bench, request)
+                self.assertIsNone(pvp.dispatch(self.bench, {"cmd": "state"})["record"])
+                self.assertIsNone(self.bench._action_ctx)
+        self.bench.engine.ready_flag = False
+        with self.assertRaises(ConflictError):
+            self._start()
+        self.assertIsNone(self.bench._action_ctx)
+
+    def test_real_worker_normal_completion_clears_lock_without_claiming_reward(self):
+        self._mode("done")
+        accepted = self._start()
+        self.assertTrue(accepted["record"]["busy"])
+        self.assertEqual(accepted["record"]["status"], "starting")
+        self.assertNotIn("scope", accepted["record"])
+        final = self._wait_idle()
+        self.assertEqual(final["status"], "done")
+        self.assertIn("以游戏内记录为准", final["message"])
+        self.assertIn("结算成功", final["message"])
+        self.assertTrue(final["ended_at"])
+        self.assertIsNone(self.bench._action_ctx)
+        self.assertTrue(any("世界BOSS" in row.get("message", "") for row in self.bench.bootstrap().get("logs", [])
+                            if isinstance(row, dict)))
+
+    def test_running_job_excludes_second_start_and_stop_reports_possible_effects(self):
+        self._mode("slow")
+        accepted = self._start("duel", params={"matches": 2})
+        token = accepted["record"]["id"]
+        end = time.monotonic() + 4
+        while time.monotonic() < end:
+            state = pvp.dispatch(self.bench, {"cmd": "poll"})
+            if state["record"]["status"] == "running":
+                break
+            time.sleep(0.03)
+        self.assertEqual(state["record"]["status"], "running")
+        self.assertIn("正在处理隔离演练任务", state["record"]["message"])
+        with self.assertRaises(ConflictError):
+            self._start()
+        with self.assertRaises(ConflictError):
+            pvp.dispatch(self.bench, {"cmd": "stop", "id": "pvp-not-the-active-id"})
+        stopped = pvp.dispatch(self.bench, {"cmd": "stop", "id": token})
+        self.assertEqual(stopped["record"]["id"], token)
+        final = self._wait_idle()
+        self.assertEqual(final["status"], "stopped")
+        self.assertIn("可能仍然生效", final["message"])
+        self.assertIn("不会自动重开", final["message"])
+        self.assertIsNone(self.bench._action_ctx)
+
+    def test_incomplete_requires_explicit_new_acknowledgement_and_never_auto_retries(self):
+        self._mode("incomplete")
+        self._start()
+        first = self._wait_idle()
+        self.assertEqual(first["status"], "incomplete")
+        self.assertIn("核对前不会自动重发", first["message"])
+        self.assertIn("原版脚本异常退出", first["message"])
+        self.assertIn("实际结果以游戏内记录为准", first["message"])
+        with self.assertRaises(ConflictError):
+            self._start()
+        with self.assertRaises(ConflictError):
+            self._start(acknowledge_unknown=False)
+        self.assertEqual(pvp.dispatch(self.bench, {"cmd": "state"})["record"]["id"], first["id"])
+        self._mode("done")
+        self._start(acknowledge_unknown=True)
+        second = self._wait_idle()
+        self.assertEqual(second["status"], "done")
+        self.assertNotEqual(first["id"], second["id"])
+
+    def test_missing_terminal_is_incomplete_not_success(self):
+        self._mode("crash")
+        self._start("brawl")
+        final = self._wait_idle()
+        self.assertEqual(final["status"], "incomplete")
+        self.assertIn("可能已有场次或伤害生效", final["message"])
+        self.assertIsNone(self.bench._action_ctx)
+
+
+if __name__ == "__main__":
+    unittest.main()

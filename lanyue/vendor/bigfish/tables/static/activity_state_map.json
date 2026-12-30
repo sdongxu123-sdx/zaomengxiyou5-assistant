@@ -1,0 +1,810 @@
+{
+  "generatedAt": "2026-11-03 05:33:53",
+  "activityJson": "20261026_1",
+  "cases": [
+    {
+      "case": "activityAlone_bullKing",
+      "name": "周年挑战牛魔王",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "activityAlone_moLong",
+      "name": "时光之舟挑战魔龙",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "activityAlone_xingTian",
+      "name": "时光之舟挑战刑天",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "antiAddiction",
+      "name": "实名认证礼包",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "aprilfool",
+      "name": "愚人节活动",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "blackMarket",
+      "name": "黑市特惠",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "btn4399Live",
+      "name": "国庆真人直播",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "btnCommon",
+      "name": "十一手动领取buff",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "btnContribute",
+      "name": "投稿活动",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "btnEmpty",
+      "name": "二郎神预告",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "btnFight",
+      "name": "斗宠积分挑战1.5倍积分",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "btnGroup",
+      "name": "不删档公测礼包",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "btnQzone",
+      "name": "开学礼包",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "btnShop",
+      "name": "七夕活动",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "btn_7tdl",
+      "name": "新版7天登陆20180404",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "btn_czhk",
+      "name": "20171219单笔充值",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "btn_czsl",
+      "name": "20171219累计充值0点券",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "btn_s11_0",
+      "name": "全服抢购",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "btn_s11_1",
+      "name": "折扣商店",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "btn_zqbb",
+      "name": "中秋博饼",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "bullKing",
+      "name": "周年挑战牛魔王",
+      "key": "RUN_ACT_MONKIAN",
+      "state": ""
+    },
+    {
+      "case": "camp1",
+      "name": "白虎阵营",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "camp2",
+      "name": "朱雀阵营",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "camp3",
+      "name": "玄武阵营",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "camp4",
+      "name": "青龙阵营",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "campAgainst",
+      "name": "阵营对决总活动时间",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "cardHouse",
+      "name": "藏宝洞",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "catch_chick",
+      "name": "感恩节-抓火鸡",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "chapterRole",
+      "name": "篇章挑战-九天玄女",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "cheerGm",
+      "name": "GM拜年",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "child_day",
+      "name": "六一签到送魔童",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "cloudLadder",
+      "name": "登云梯",
+      "key": "RUN_CLOUD_LADDER",
+      "state": ""
+    },
+    {
+      "case": "cyclicTrial",
+      "name": "轮回试炼-觜火猴",
+      "key": "RUN_CYCLIC_TRIAL",
+      "state": ""
+    },
+    {
+      "case": "dailyTask",
+      "name": "每日任务得时装",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "danFang",
+      "name": "炼制丹方",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "double11Dog__0",
+      "name": "2025买就送活动",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "double11Dog__1",
+      "name": "2025瓜分元宝",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "duanWuGift",
+      "name": "端午好礼",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "eight_year",
+      "name": "造梦大周年签到",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "everyDayRecharge",
+      "name": "每日充值",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "fightGm",
+      "name": "挑战GM",
+      "key": "RUN_ACT_GM",
+      "state": ""
+    },
+    {
+      "case": "fightGm2",
+      "name": "GM切磋",
+      "key": "RUN_ACT_GM2",
+      "state": ""
+    },
+    {
+      "case": "game45",
+      "name": "龙宫寻宝",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "gameHighJump",
+      "name": "登高采菊",
+      "key": "RUN_CLIMB_HIGH",
+      "state": ""
+    },
+    {
+      "case": "giftBag",
+      "name": "2026奋进礼包总览",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "greetCard",
+      "name": "小周年贺卡",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "growthChallenge",
+      "name": "弃用",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "hallowmas",
+      "name": "2026万圣节活动",
+      "key": "RUN_HALLOWMAS_WITCH",
+      "state": ""
+    },
+    {
+      "case": "helpFight",
+      "name": "何仙姑助战礼包",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "holidayWelfare",
+      "name": "2026秋枫盛典",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "integral",
+      "name": "充值送积分活动",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "jieQiActivity",
+      "name": "霜降节日礼包",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "jumpOneJump",
+      "name": "七夕跳一跳",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "landingReward15",
+      "name": "登录15天领好礼",
+      "key": "RUN_LANDING15_REWARD",
+      "state": "summerLogin"
+    },
+    {
+      "case": "login_three",
+      "name": "六一3天签到",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "maxYearTogether",
+      "name": "15周年庆合集",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "maxYear_1",
+      "name": "造梦大周年签到",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "maxYear_2",
+      "name": "大周年每日充值",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "mayDay",
+      "name": "五一农田除害总活动",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "midAutFight",
+      "name": "魔玉兔悬赏",
+      "key": "RUN_MID_AUTUMN",
+      "state": ""
+    },
+    {
+      "case": "midAutumnMc",
+      "name": "中秋制作月饼",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "midAutumnPt",
+      "name": "中秋拼图",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "midShop",
+      "name": "时光之舟-中秋商店",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "min_year",
+      "name": "造梦5二周年签到",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "moLong",
+      "name": "挑战魔龙",
+      "key": "RUN_ACT_DRAGON",
+      "state": ""
+    },
+    {
+      "case": "montherDay",
+      "name": "母亲节登陆领取",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "nationalDay",
+      "name": "国庆许愿",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "newPlayerTask",
+      "name": "新手有礼",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "newRoleVote",
+      "name": "上色投票",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "newYear",
+      "name": "元旦3天登录",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "nianShou",
+      "name": "2026年兽副本",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "oldPlayerReturn",
+      "name": "老回家回归",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "oldRecord",
+      "name": "2020回归有礼",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "rechargeDraw",
+      "name": "充值满1000点券抽奖",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "rechargeTehui",
+      "name": "充值特惠",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "rechargeThank",
+      "name": "新版充值回馈20261027",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "rechargeThank3",
+      "name": "新版充值回馈20240116",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "rechargeYuanbao",
+      "name": "每日充值送元宝",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "rechargeYuanbao2",
+      "name": "聚宝盆",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "redPacket",
+      "name": "福马红包",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "redPacket__1",
+      "name": "萌哥最帅红包",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "redPacket__2",
+      "name": "金秋送福",
+      "key": "RUN_JIN_QIU",
+      "state": ""
+    },
+    {
+      "case": "relicTreasure",
+      "name": "遗迹寻宝",
+      "key": "RUN_RELIC_TREASURE",
+      "state": ""
+    },
+    {
+      "case": "shop",
+      "name": "时光商店",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "shop_10",
+      "name": "时光之舟-年兽商店",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "shop_12",
+      "name": "时光之舟-元宵商店",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "shop_14",
+      "name": "时光之舟-清明商店",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "shop_16",
+      "name": "时光之舟-端午商店",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "shop_19",
+      "name": "时光之舟-七夕商店",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "shop_21",
+      "name": "时光之舟-重阳商店",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "shop_22",
+      "name": "时光之舟-玉珠商店",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "shop_27",
+      "name": "时光之舟-暑假商店",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "shop_28",
+      "name": "时光之舟-清禾商店",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "shop_29",
+      "name": "时光之舟-魔龙商店",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "shop_31",
+      "name": "时光之舟-造梦商店",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "shop_37",
+      "name": "时光之舟-GM商店",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "shop_38",
+      "name": "时光之舟-签到商店",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "shop_7",
+      "name": "时光之舟-圣诞商店",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "signinMonth",
+      "name": "2026暑假78签到",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "signinReward",
+      "name": "七夕三天登陆",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "speedDevelop",
+      "name": "快速养成总活动时间",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "springGift",
+      "name": "春分礼包",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "teacherDay",
+      "name": "教师节答题活动",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "thank_day",
+      "name": "感恩节-5天登录",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "threeHit",
+      "name": "三打白骨精",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "timeEnergy",
+      "name": "时光能量",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "timeGift",
+      "name": "时光之舟-时光之礼",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "total5",
+      "name": "20210330累计充值0点券",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "treeWater",
+      "name": "2026植树节活动二",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "vote",
+      "name": "方案征集-无量灭法",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "whiteDragonTask",
+      "name": "白龙活动总览",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "whiteDragonTask__1",
+      "name": "悟空新手养成",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "whiteDragonTask__2",
+      "name": "唐僧新手养成",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "whiteDragonTask__3",
+      "name": "龙女新手养成",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "whiteDragonTask__4",
+      "name": "杨戬新手养成",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "whiteDragonTask__5",
+      "name": "八戒新手养成",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "whiteDragonTask__6",
+      "name": "沙僧新手养成",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "whiteDragonTask__7",
+      "name": "白龙新手养成",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "whiteDragonTask__8",
+      "name": "九尾新手养成",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "xieBaiLong",
+      "name": "挑战镜像_邪白龙",
+      "key": "RUN_ACT_XBAILONG",
+      "state": ""
+    },
+    {
+      "case": "xieBajie",
+      "name": "挑战镜像_邪八戒",
+      "key": "RUN_ACT_XBAJIE",
+      "state": ""
+    },
+    {
+      "case": "xieLongnv",
+      "name": "挑战镜像_邪龙女",
+      "key": "RUN_ACT_XLONG",
+      "state": ""
+    },
+    {
+      "case": "xieShaseng",
+      "name": "挑战镜像_邪沙僧",
+      "key": "RUN_ACT_XSHASENG",
+      "state": ""
+    },
+    {
+      "case": "xieTangSeng",
+      "name": "挑战镜像_邪唐僧",
+      "key": "RUN_ACT_XTANG",
+      "state": ""
+    },
+    {
+      "case": "xieWukong",
+      "name": "挑战镜像_邪悟空",
+      "key": "RUN_ACT_XWUKONG",
+      "state": ""
+    },
+    {
+      "case": "xieYangjian",
+      "name": "挑战镜像_邪二郎神",
+      "key": "RUN_ACT_XYANGJIAN",
+      "state": ""
+    },
+    {
+      "case": "xieYaoyao",
+      "name": "挑战镜像_邪瑶瑶",
+      "key": "RUN_ACT_XYAOYAO",
+      "state": ""
+    },
+    {
+      "case": "xingTian",
+      "name": "挑战刑天",
+      "key": "RUN_ACT_XINGTIAN",
+      "state": ""
+    },
+    {
+      "case": "xiongShou",
+      "name": "凶兽入侵",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "yearMin",
+      "name": "9周年合集",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "yuanXiao",
+      "name": "元宵活动",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "zhongYuanJie",
+      "name": "中元节挑战无常",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "zm5Year3",
+      "name": "造梦5三周年做蛋糕",
+      "key": "",
+      "state": ""
+    },
+    {
+      "case": "zmYear10",
+      "name": "14周年庆集字",
+      "key": "",
+      "state": ""
+    }
+  ]
+}

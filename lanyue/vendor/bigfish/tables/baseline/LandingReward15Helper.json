@@ -1,0 +1,18 @@
+{
+    "1": {
+        "activityId": 2042,
+        "open_subType": "101088",
+        "name": "15天签到奖励",
+        "continueTime": 25,
+        "open_count": 1,
+        "colors": "#f6efa2;#915e41",
+        "describe": "貔貅送福：回魔提高11点，有效期7天;貔貅送福：攻击提高360点，有效期7天;貔貅送福：掉宝率加成40%，有效期7天",
+        "day": 15,
+        "open_ticket": 2399,
+        "id": 1,
+        "tips2": "确定花费num点券激活15天登录高级奖励吗？",
+        "open_type": "buff",
+        "tips": "激活15天登录高级奖励\n额外赠送",
+        "buffIcon": "A.png,E.png,B.png"
+    }
+}
