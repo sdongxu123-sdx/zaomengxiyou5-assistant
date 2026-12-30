@@ -15,9 +15,9 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: System.Reflection.AssemblyTitle("懒月工作台")]
 [assembly: System.Reflection.AssemblyProduct("懒月工作台")]
-[assembly: System.Reflection.AssemblyVersion("1.4.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.4.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.4")]
+[assembly: System.Reflection.AssemblyVersion("1.3.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.3.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.3")]
 
 namespace LanyueDesktop
 {
@@ -36,7 +36,7 @@ namespace LanyueDesktop
 
         public WorkbenchForm()
         {
-            Text = "懒月工作台 v1.4"; Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Text = "懒月工作台 v1.3"; Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition = FormStartPosition.Manual;
             // Design in logical pixels, then size the physical window explicitly
             // for the active DPI. WebView2 receives the matching rasterisation
