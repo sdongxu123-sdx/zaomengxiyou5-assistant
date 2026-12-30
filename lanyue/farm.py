@@ -167,8 +167,14 @@ class MainFarmRunner:
         engine = self.workbench.engine
         core_value = getattr(engine, "app_dir", None)
         core = Path(core_value) if core_value else None
-        stages = _read_json(core / "main_custom_stages.json", []) if core else []
-        routes = _read_json(core / "main_boss_routes.json", {}) if core else {}
+        stages, routes = [], {}
+        if core:
+            try:
+                from engine.core.lanyue_main_catalog import load_catalog
+                stages, routes = load_catalog(core)
+            except (ImportError, OSError, ValueError, TypeError):
+                stages = _read_json(core / "main_custom_stages.json", [])
+                routes = _read_json(core / "main_boss_routes.json", {})
         definitions = _main_story_map_definitions()
         map_version, map_tokens = _official_map_tokens(core)
         buckets = {item["id"]: {**item, "count": 0, "normal_boss_count": 0, "hidden_boss_count": 0} for item in definitions}

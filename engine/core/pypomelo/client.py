@@ -52,6 +52,8 @@ class PomeloClient:
         self._kicked_cb = None
 
         self.heartbeat = 0.0
+        self._hb_lock = threading.RLock()
+        self._last_heartbeat = None
         self._hb_timer: threading.Timer | None = None
         self._reader: threading.Thread | None = None
         self._running = False
@@ -74,8 +76,16 @@ class PomeloClient:
         ctx.verify_mode = ssl.CERT_NONE
 
         raw = socket.create_connection((host, port), timeout=timeout)
-        self._sock = ctx.wrap_socket(raw, server_hostname=host)
-        self._sock.settimeout(None)
+        try:
+            raw.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        except OSError:
+            pass
+        try:
+            self._sock = ctx.wrap_socket(raw, server_hostname=host)
+            self._sock.settimeout(None)
+        except Exception:
+            raw.close()
+            raise
 
         # 本地 protos -> protoVersion (对应 AS: MD5(client + server))
         sys_info = {
@@ -96,9 +106,9 @@ class PomeloClient:
 
         info = {"sys": sys_info, "user": user or {}}
         body = json.dumps(info, separators=(",", ":")).encode("utf-8")
-        self._send_package(package.TYPE_HANDSHAKE, body)
-
+        self._last_heartbeat = None
         self._running = True
+        self._send_package(package.TYPE_HANDSHAKE, body)
         self._reader = threading.Thread(target=self._read_loop, daemon=True)
         self._reader.start()
 
@@ -119,17 +129,29 @@ class PomeloClient:
     def set_kicked_callback(self, cb) -> None:
         self._kicked_cb = cb
 
-    def request(self, route: str, data, callback=None) -> None:
+    def request(self, route: str, data, callback=None):
         """发请求; callback(resp_body)。callback 为空则按 notify 发。"""
         if callback is None:
             self.notify(route, data)
             return
+        if not self._running:
+            raise ConnectionError("连接已断开，未发送请求")
         with self._lock:
             self._req_id += 1
             rid = self._req_id
             self._pending[rid] = {"route": route, "callback": callback}
-        payload = self.codec.encode(rid, route, data or {})
-        self._send_package(package.TYPE_DATA, payload)
+        try:
+            payload = self.codec.encode(rid, route, data or {})
+            self._send_package(package.TYPE_DATA, payload)
+        except Exception:
+            self.cancel_request(rid)
+            raise
+        return rid
+
+    def cancel_request(self, rid):
+        # Only remove a local callback; never retry a possibly submitted request.
+        with self._lock:
+            self._pending.pop(rid, None)
 
     def notify(self, route: str, data) -> None:
         payload = self.codec.encode(0, route, data or {})
@@ -138,27 +160,40 @@ class PomeloClient:
     def disconnect(self) -> None:
         self._running = False
         self._cancel_heartbeat()
-        try:
-            if self._sock:
-                self._sock.close()
-        except OSError:
-            pass
-        self._sock = None
+        with self._lock:
+            self._pending.clear()
+        sock, self._sock = self._sock, None
+        if sock is not None:
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except (OSError, AttributeError):
+                pass
+            try:
+                sock.close()
+            except OSError:
+                pass
 
     # ------------------------------------------------------------------ send
     def _send_package(self, pkg_type: int, body: bytes | None = None) -> None:
         packet = package.encode(pkg_type, body)
-        with self._send_lock:
-            sock = self._sock
-            if sock is None:
-                return
-            sock.sendall(packet)
+        try:
+            with self._send_lock:
+                sock = self._sock
+                if sock is None:
+                    raise ConnectionError("连接已断开，未发送请求")
+                sock.sendall(packet)
+        except OSError:
+            self.disconnect()
+            raise
 
     # ------------------------------------------------------------------ recv loop
     def _read_exact(self, n: int) -> bytes:
         buf = bytearray()
         while len(buf) < n:
-            chunk = self._sock.recv(n - len(buf))
+            sock = self._sock
+            if sock is None:
+                raise ConnectionError("connection closed")
+            chunk = sock.recv(n - len(buf))
             if not chunk:
                 raise ConnectionError("connection closed")
             buf += chunk
@@ -174,8 +209,7 @@ class PomeloClient:
         except (OSError, ConnectionError):
             pass
         finally:
-            self._running = False
-            self._cancel_heartbeat()
+            self.disconnect()
             if self._close_cb:
                 try:
                     self._close_cb()
@@ -189,7 +223,9 @@ class PomeloClient:
         elif pkg_type == package.TYPE_HANDSHAKE_ACK:
             pass
         elif pkg_type == package.TYPE_HEARTBEAT:
-            self._schedule_heartbeat()
+            # Peer pulses must receive a reply and cannot starve the independent
+            # periodic timer. Suppress an immediate echo of our own reply.
+            self._send_heartbeat()
         elif pkg_type == package.TYPE_DATA:
             self._on_data(body)
         elif pkg_type == package.TYPE_KICK:
@@ -225,11 +261,13 @@ class PomeloClient:
                 pass
 
     def _on_data(self, body: bytes) -> None:
-        pending_routes = {rid: item["route"] for rid, item in self._pending.items()}
+        with self._lock:
+            pending_routes = {rid: item["route"] for rid, item in self._pending.items()}
         msg = self.codec.decode(body, pending_routes)
         rid = msg["id"]
         if rid:
-            item = self._pending.pop(rid, None)
+            with self._lock:
+                item = self._pending.pop(rid, None)
             if item:
                 try:
                     item["callback"](msg["body"])
@@ -245,25 +283,33 @@ class PomeloClient:
 
     # ------------------------------------------------------------------ heartbeat
     def _cancel_heartbeat(self) -> None:
-        if self._hb_timer:
-            self._hb_timer.cancel()
-            self._hb_timer = None
+        with self._hb_lock:
+            if self._hb_timer:
+                self._hb_timer.cancel()
+                self._hb_timer = None
 
     def _schedule_heartbeat(self) -> None:
-        """收到服务端心跳后, 定时回发心跳(对应 AS: setTimeout(beat, hb*1000))。"""
-        if not self.heartbeat:
-            return
-        self._cancel_heartbeat()
-        self._hb_timer = threading.Timer(self.heartbeat, self._beat)
-        self._hb_timer.daemon = True
-        self._hb_timer.start()
+        with self._hb_lock:
+            if not self._running or self.heartbeat<=0:
+                return
+            self._cancel_heartbeat()
+            self._hb_timer = threading.Timer(self.heartbeat, self._beat)
+            self._hb_timer.daemon = True
+            self._hb_timer.start()
+
+    def _send_heartbeat(self) -> None:
+        with self._hb_lock:
+            if not self._running or self.heartbeat<=0:
+                return
+            stamp=time.monotonic()
+            if self._last_heartbeat is not None and stamp-self._last_heartbeat<min(1.0,self.heartbeat/3):
+                return
+            self._send_package(package.TYPE_HEARTBEAT)
+            self._last_heartbeat=stamp
 
     def _beat(self) -> None:
-        if not self._running:
-            return
         try:
-            self._send_package(package.TYPE_HEARTBEAT)
+            self._send_heartbeat()
         except OSError:
             return
-        # 发完后继续等服务端下一个心跳; 这里也兜底再排一次
         self._schedule_heartbeat()

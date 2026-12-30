@@ -330,6 +330,32 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
     def _post(self):
         path = self._path()
+        if path in ("/api/software-update/check", "/api/software-update/download", "/api/software-update/ready"):
+            from . import software_update as su
+            body = self._read_json_object()
+            try:
+                if path.endswith("/check"):
+                    result = su.check()
+                else:
+                    wb = self.server.workbench
+                    with wb._lock:
+                        wb._account_idle_locked("更新软件")
+                        if (getattr(wb, "_original", None) or {}).get("busy"):
+                            raise ValidationError("请等待当前操作完成后再更新软件。")
+                    if path.endswith("/download"):
+                        if type(body.get("target")) is not int:
+                            raise ValidationError("请先检查软件版本。")
+                        result = su.stage(wb.storage.root, body["target"])
+                    else:
+                        result = su.verify_staged(wb.storage.root)
+                        result = {"ready": True, "target": result["target"]}
+                self._send_json(200, result)
+            except WorkbenchError:
+                raise
+            except (OSError, ValueError, KeyError):
+                self._send_json(503, {"error":{"code":"software_update","message":"更新检查或文件校验失败，请稍后重试。原版本与既有数据未改动。"}})
+            return
+
         if path == "/api/pvp":
             # DSH 独立模块：不进入或改动 Codex 的 /api/original 状态。
             from .pvp import dispatch as dispatch_pvp

@@ -19,9 +19,9 @@ from lanyue_main_first_clear import (
 
 
 HERE = Path(__file__).parent
-ROUTES = json.loads((HERE / "main_boss_routes.json").read_text(encoding="utf-8"))
-STAGES = {int(row["mid"]): row["name"] for row in
-          json.loads((HERE / "main_custom_stages.json").read_text(encoding="utf-8"))}
+from lanyue_main_catalog import load_catalog
+_STAGE_ROWS, ROUTES = load_catalog(HERE)
+STAGES = {int(row["mid"]): row["name"] for row in _STAGE_ROWS}
 _DUNGEON = None
 
 

@@ -13,6 +13,7 @@
 """
 
 import threading
+import time
 
 from .client import PomeloClient
 from .login4399 import DEFAULT_UA
@@ -29,6 +30,17 @@ class GameLoginFlow:
         self.game = None
         self._fashion_online_clock = None
 
+    @staticmethod
+    def _wait_response(client, done, timeout, label):
+        deadline=time.monotonic()+timeout
+        while not done.is_set():
+            if getattr(client, "_running", True) is False:
+                raise ConnectionError("%s：连接已断开，结果未确认" % label)
+            remaining=deadline-time.monotonic()
+            if remaining<=0:
+                raise TimeoutError("%s 响应超时" % label)
+            done.wait(min(0.05,remaining))
+
     # 进游戏后(主线程)用的同步请求
     def _request_sync(self, client, route, data, timeout=15):
         done = threading.Event()
@@ -38,9 +50,14 @@ class GameLoginFlow:
             box["body"] = body
             done.set()
 
-        client.request(route, data, cb)
-        if not done.wait(timeout):
-            raise TimeoutError("等待 %s 响应超时" % route)
+        rid=client.request(route, data, cb)
+        try:
+            self._wait_response(client, done, timeout, "等待 "+route)
+        except (ConnectionError,TimeoutError):
+            cancel=getattr(client, "cancel_request", None)
+            if rid is not None and callable(cancel):
+                cancel(rid)
+            raise
         return box["body"]
 
     # ---- 阶段1: gate 服 queryEntry ----
@@ -60,8 +77,11 @@ class GameLoginFlow:
 
         self.gate.connect(gate_host, gate_port, user={},
                           handshake_cb=on_handshake)
-        if not done.wait(timeout + 5):
-            raise TimeoutError("gate 握手/queryEntry 超时")
+        try:
+            self._wait_response(self.gate,done,timeout+5,"gate 握手/queryEntry")
+        except (ConnectionError,TimeoutError):
+            self.gate.disconnect()
+            raise
         body = entry["resp"]
         host, port = body["host"], body["port"]
         self.gate.disconnect()
@@ -86,8 +106,11 @@ class GameLoginFlow:
                 on_auth_resp)
 
         self.game.connect(host, port, user={}, handshake_cb=on_handshake)
-        if not done.wait(timeout + 5):
-            raise TimeoutError("场景服握手/auth 超时")
+        try:
+            self._wait_response(self.game,done,timeout+5,"场景服握手/auth")
+        except (ConnectionError,TimeoutError):
+            self.game.disconnect()
+            raise
         body = result["body"]
         if isinstance(body, dict) and body.get("code") == 50:
             raise RuntimeError("auth 被拒: %s" % body.get("error"))

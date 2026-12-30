@@ -65,7 +65,7 @@ def run(flow,info,slot,report_dir=None):
         done('max_level',level=level)
         print('[上古丹方] 已是最高炉阶，无下一阶可升；出售本阶成品',flush=True)
     # 仅销售本次完成的旧炉阶配方成品，其他炉阶丹药和原材料不在范围内。
-    from bag_warehouse import sell
+    from bag_warehouse import sell, sale_rejected_without_change
     sold=[]
     for recipe in recipes:
         info=enter(flow,slot);pid=int(recipe['successProp']);amount=af.count(info,pid)
@@ -75,7 +75,12 @@ def run(flow,info,slot,report_dir=None):
         user=flow.request('connector.roleHandler.getUserInfo',{}).get('user') or {}
         pending('sell',item=pid,count=amount)
         result,after_info,_=sell(flow,info,user,pid,amount,password=os.environ.get('ZM5_FORMULA_PASSWORD',''),refresh=lambda:enter(flow,slot))
-        if not result.get('verified') or af.wallet(flow)!=before:
+        wallet=af.wallet(flow)
+        if wallet==before and sale_rejected_without_change(result):
+            done('sell_failed',name=recipe['name'],count=amount,reason='server_rejected_no_change')
+            print('[上古丹方] 二级密码未通过校验，核对确认库存及余额未变，保留本品并继续其他项目',flush=True)
+            continue
+        if not result.get('verified') or wallet!=before:
             raise RuntimeError('成品出售数量或点券元宝核对异常，停止且不重发')
         sold.append({'name':recipe['name'],'count':amount})
         done('sell',name=recipe['name'],count=amount)

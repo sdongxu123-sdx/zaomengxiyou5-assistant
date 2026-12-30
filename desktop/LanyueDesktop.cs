@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -31,6 +31,7 @@ namespace LanyueDesktop
         private Process backend;
         private string baseUrl;
         private bool closingConfirmed;
+        private string updateRoot, updateData;
 
         public WorkbenchForm()
         {
@@ -155,7 +156,7 @@ namespace LanyueDesktop
                 baseUrl = "http://127.0.0.1:" + port + "/";
                 string dataDir = Environment.GetEnvironmentVariable("LANYUE_DATA_DIR");
                 if (string.IsNullOrWhiteSpace(dataDir)) dataDir = Path.Combine(root, "data");
-                Directory.CreateDirectory(dataDir);
+                Directory.CreateDirectory(dataDir); updateRoot=root; updateData=dataDir;
                 string logDir = Path.Combine(dataDir, "desktop");
                 Directory.CreateDirectory(logDir);
 
@@ -212,6 +213,7 @@ namespace LanyueDesktop
                 settings.AreBrowserAcceleratorKeysEnabled = true;
                 browser.CoreWebView2.NavigationStarting += OnNavigationStarting;
                 browser.CoreWebView2.NewWindowRequested += OnNewWindowRequested;
+                browser.CoreWebView2.WebMessageReceived += ApplySoftwareUpdate;
                 await browser.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.__LANYUE_DESKTOP__ = true; window.__LANYUE_SHELL__ = 'webview2-winforms';");
                 browser.CoreWebView2.Navigate(baseUrl);
                 loading.Visible = false;
@@ -252,6 +254,31 @@ namespace LanyueDesktop
         {
             e.Handled = true;
         }
+
+        private void ApplySoftwareUpdate(object sender, CoreWebView2WebMessageReceivedEventArgs e)
+        {
+            if (baseUrl == null || !e.Source.StartsWith(baseUrl, StringComparison.OrdinalIgnoreCase)) return;
+            try
+            {
+                if (e.TryGetWebMessageAsString() != "lanyue-apply-update") return;
+                if (updateData == null || updateRoot == null) return;
+                if (!File.Exists(Path.Combine(updateData, "software-update", "ready.json"))) return;
+                // Run a copy outside the installation being replaced.
+                string helper = Path.Combine(Path.GetTempPath(), "lanyue-update-"+Guid.NewGuid().ToString("N")+".py");
+                File.Copy(Path.Combine(updateRoot,"desktop","apply_update.py"),helper);
+                string python = FindPython(updateRoot);
+                if (!File.Exists(python)) throw new InvalidOperationException("缺少内置 Python");
+                var info=new ProcessStartInfo(python,
+                    "-X utf8 \""+helper+"\" \""+updateRoot+"\" \""+updateData+"\" "+Process.GetCurrentProcess().Id);
+                info.UseShellExecute=false;info.CreateNoWindow=true;info.WorkingDirectory=updateRoot;
+                info.EnvironmentVariables["PYTHONUTF8"]="1";
+                Process.Start(info);
+                closingConfirmed=true;
+                Close();
+            }
+            catch(Exception ex){MessageBox.Show(this,"启动更新失败："+ex.Message,"懒月工作台");}
+        }
+
 
         private void OnWatchdog()
         {

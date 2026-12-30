@@ -3771,14 +3771,14 @@ def run_extension_daily(flow, module_name, action):
         print('[扩展日常] %s 执行失败：%s' % (module_name, exc))
 
 
-def _step(label, func, *args, **kwargs):
+def _step(step_name, func, *args, **kwargs):
     """单项失败只记录并继续，避免一个请求异常拖停后续所有日常。"""
     try:
         return func(*args, **kwargs)
     except (KeyboardInterrupt, SystemExit):
         raise
     except Exception as exc:
-        print("[%s] 执行失败：%s；已跳过本项，继续后续任务" % (label, exc), flush=True)
+        print("[%s] 执行失败：%s；已跳过本项，继续后续任务" % (step_name, exc), flush=True)
         return None
 
 

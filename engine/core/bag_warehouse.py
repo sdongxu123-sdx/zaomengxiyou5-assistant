@@ -225,10 +225,38 @@ def sell(flow,info,user,item_id,count,password='',refresh=None):
     result={'route':'scene.itemHandler.sellObject','params':{'type':'item','id':str(item_id),'count':count},'reply':reply,
             'before':before,'after':after,'ticket_before':user['ticket'],'ticket_after':after_user['ticket'],
             'yuanbao_before':user.get('yuanbao'),'yuanbao_after':after_user.get('yuanbao'),
-            'spirit_before':user.get('spirit'),'spirit_after':after_user.get('spirit'),
+            'spirit_before':user.get('spirit',info.get('spirit')),
+            'spirit_after':after_user.get('spirit',after_info.get('spirit')),
             'needs_password':reply.get('code')==502,
             'verified':reply.get('code')==200 and not reply.get('error') and after==expected and user['ticket']==after_user['ticket']}
     return result,after_info,after_user
+
+def sale_rejected_without_change(result):
+    """A rejected password-protected sale can be skipped only after exact readback.
+
+    Other statuses (including missing/timeout responses) remain uncertain.
+    """
+    if not isinstance(result,dict) or result.get("verified") is not False:
+        return False
+    reply=result.get("reply")
+    if not isinstance(reply,dict) or reply.get("code")!=502:
+        return False
+    if any(reply.get(k) not in (None,[]) for k in ("consume","give")):
+        return False
+    before,after=result.get("before"),result.get("after")
+    if not isinstance(before,dict) or set(before)!=set(TABLES) or before!=after:
+        return False
+    if not all(type(n) is int and n>=0 for n in before.values()):
+        return False
+    for name in ("ticket","yuanbao"):
+        a,b=result.get(name+"_before"),result.get(name+"_after")
+        if type(a) is not int or a<0 or type(b) is not int or a!=b:
+            return False
+    # Spirit is also a currency affected by sale; accept only a full exact
+    # readback rather than treating unavailable values as unchanged.
+    a,b=result.get("spirit_before"),result.get("spirit_after")
+    return type(a) is int and a>=0 and type(b) is int and a==b
+
 
 def sell_rune(flow,info,user,entity_id,password='',refresh=None):
     rows={r['entityId']:r for r in rune_entries(info)}

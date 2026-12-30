@@ -49,7 +49,7 @@ public final class MainActivity extends Activity {
     }
     private File installBundle() throws IOException {
         File root=new File(getFilesDir(),"workbench");root.mkdirs();
-        File marker=new File(root,".mobile-build");String version="11007";
+        File marker=new File(root,".mobile-build");String version="11008";
         if(marker.isFile())try(FileInputStream in=new FileInputStream(marker)){
             byte[] bytes=new byte[32];int n=in.read(bytes);if(n>0&&new String(bytes,0,n,StandardCharsets.UTF_8).equals(version))return root;
         }
@@ -62,7 +62,7 @@ public final class MainActivity extends Activity {
                 if(!dest.getCanonicalPath().startsWith(prefix) || !(name.startsWith("lanyue/")||name.startsWith("engine/core/")))throw new IOException("unsafe bundle path");
                 if(e.isDirectory()){dest.mkdirs();continue;}
                 // Never overwrite user accounts or already-synced official data.
-                if((name.startsWith("engine/core/cg_config_out_")||name.endsWith("/main_custom_stages.json")||name.endsWith("/lanyue_dungeon_catalog.json"))&&dest.isFile())continue;
+                if((name.startsWith("engine/core/cg_config_out_")||name.endsWith("/gui_config.py")||name.endsWith("/main_custom_stages.json")||name.endsWith("/lanyue_dungeon_catalog.json"))&&dest.isFile())continue;
                 dest.getParentFile().mkdirs();File tmp=new File(dest.getParentFile(),dest.getName()+".installing");
                 try(FileOutputStream out=new FileOutputStream(tmp)){int count;while((count=in.read(buffer))!=-1)out.write(buffer,0,count);}
                 if(dest.exists()&&!dest.delete())throw new IOException("cannot upgrade code");
@@ -84,7 +84,7 @@ public final class MainActivity extends Activity {
         origin="http://127.0.0.1:"+port;
         web=new WebView(this);web.setBackgroundColor(Color.rgb(244,248,254));
         WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setSupportZoom(false);s.setJavaScriptCanOpenWindowsAutomatically(false);
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient()); web.addJavascriptInterface(new UpdateBridge(),"LanyueUpdate");
         web.setWebViewClient(new WebViewClient(){ 
             @Override public void onPageFinished(WebView v,String url){
                 if(url.startsWith(origin+"/")){ready(v,0);}
@@ -100,6 +100,31 @@ public final class MainActivity extends Activity {
         web.postDelayed(()->intro.reveal(),6500);
         cm.setCookie(origin+"/","lanyue_app="+secret+"; Path=/; HttpOnly; SameSite=Strict",ok->{cm.flush();web.loadUrl(origin+"/");});
     }
+    private final class UpdateBridge {
+        @JavascriptInterface public void install(){runOnUiThread(()->installVerified());}
+    }
+    private void installVerified(){
+        try{
+            if(web==null||web.getUrl()==null||!web.getUrl().startsWith(origin+"/"))return;
+            File apk=UpdateFileProvider.apk(this);
+            if(!apk.isFile()||!new File(apk.getParentFile(),"ready.json").isFile())throw new IOException("更新包未准备");
+            android.content.pm.PackageInfo next=getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(),0);
+            if(next==null||!getPackageName().equals(next.packageName)||next.versionCode<=11008)
+                throw new IOException("版本或包名不匹配");
+            if(android.os.Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
+                new android.app.AlertDialog.Builder(this).setTitle("允许安装更新")
+                .setMessage("首次更新需允许懒月安装应用。授权后返回，再点击立即更新。账号和存档不会被删除。")
+                .setPositiveButton("前往设置",(d,w)->startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,android.net.Uri.parse("package:"+getPackageName()))))
+                .setNegativeButton("取消",null).show();return;
+            }
+            android.net.Uri uri=android.net.Uri.parse("content://"+getPackageName()+".updates/"+UpdateFileProvider.NAME);
+            android.content.Intent i=new android.content.Intent(android.content.Intent.ACTION_VIEW);
+            i.setDataAndType(uri,"application/vnd.android.package-archive");
+            i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(i);
+        }catch(Exception ex){Toast.makeText(this,"打开安装程序失败："+ex.getMessage(),Toast.LENGTH_LONG).show();}
+    }
+
     @Override public void onBackPressed(){
         if(web!=null){
             web.evaluateJavascript("(function(){if(document.body.classList.contains('ly-mobile-open')){document.body.classList.remove('ly-mobile-open');return true;}return false;})()",value->{

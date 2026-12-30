@@ -31,7 +31,7 @@ def is_stone(pid):
 
 def run(flow, slot, *, wait_seconds=25, max_rounds=160, report_dir=None, log=print):
     from teacher_trial import enter, checked
-    from bag_warehouse import quantity, sell, state
+    from bag_warehouse import quantity, sell, state, sale_rejected_without_change
     if not 0 <= wait_seconds <= 3600 or not 1 <= max_rounds <= 160:
         raise ValueError('等待时间或最大轮数无效')
     props = json.loads(config_table_path('Prop').read_text(encoding='utf-8-sig'))
@@ -135,8 +135,10 @@ def run(flow, slot, *, wait_seconds=25, max_rounds=160, report_dir=None, log=pri
                 sale.update(phase='returned', result=result)
                 save()
                 if not result['verified'] or any(user.get(k) != before['wallet'][k] for k in ('ticket', 'yuanbao')):
-                    if result.get('needs_password') and not password:
-                        log('[万能强化石] 未填写二级密码，%s×%d 保留在背包，继续翻牌' % (pid, n))
+                    if sale_rejected_without_change(result):
+                        sale.update(phase='retained_after_rejection')
+                        save()
+                        log('[万能强化石] 二级密码未通过校验，库存和余额未变，%s×%d 保留在背包，继续翻牌' % (pid,n))
                         continue
                     raise RuntimeError('奖励出售核对失败；需要二级密码时请填写后再执行')
             log('[万能强化石] 本场翻牌结束，今日%s→%s；万能强化石背包%s→%s' %

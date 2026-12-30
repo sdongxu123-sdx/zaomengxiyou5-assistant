@@ -3410,9 +3410,40 @@
     if(op==='clear'&&!confirm('清除本机保存的二级密码并停用？不会改动游戏账号。'))return;
     void syncDaily('/api/secondary','PUT',body);
   }
+  let softwareUpdate={busy:false,info:null};
+  async function softwareUpdateClick(install){
+    if(softwareUpdate.busy)return;
+    if(desk.busy||runtime.boot?.active_run||farmRunning()||queryBusy()||auth.busy||auth.pending)return showToast('请等待当前任务完成再更新。');
+    if(dirty()||auto.promise){if(!await flushPlan())return;}
+    softwareUpdate.busy=true;
+    renderApp(false);
+    try{
+      if(!install){softwareUpdate.info=await apiJson('/api/software-update/check',{method:'POST',body:{}});}
+      else{
+        const i=softwareUpdate.info;
+        if(!i?.available)return;
+        if(!confirm('下载并安装 '+i.latest+'？已保存的账号、存档和日常方案会保留。'))return;
+        if(!window.chrome?.webview&&!window.LanyueUpdate)throw new Error('请在独立客户端内更新。');
+        await apiJson('/api/software-update/download',{method:'POST',body:{target:i.target}});
+        await apiJson('/api/software-update/ready',{method:'POST',body:{}});
+        if(window.chrome?.webview)window.chrome.webview.postMessage('lanyue-apply-update');
+        else window.LanyueUpdate.install();
+        showToast('更新包已核验，正在打开安装程序。');
+      }
+    }catch(e){showToast(shortError(e));}
+    finally{softwareUpdate.busy=false;renderApp(false);}
+  }
+  function softwareUpdateRow(){
+    const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
+    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.1 · 11008';
+    const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
+      (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
+    return infoRow('软件更新',text,action)+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');
+  }
+
   function renderSettings(){
     const b=runtime.boot,g=b?.game_release||{},m=g.monitor||{},local=g.local_config||{};
-    const lines=infoRow('账号与存档',activeProfile()?.label||'未登录',btn('data-route="account"','账号管理','user','outline sm'))+
+    const lines=softwareUpdateRow()+infoRow('账号与存档',activeProfile()?.label||'未登录',btn('data-route="account"','账号管理','user','outline sm'))+
       infoRow('游戏版本',m.current?.release?.release_version||m.current?.release_version||'尚未检测',btn('data-route="release"','版本与活动','refresh','outline sm'))+
       infoRow('本地配置',local.version?local.version+' · '+local.tables+' 张表':'尚未安装',btn('data-route="stages"','关卡图鉴','map','outline sm'))+
       infoRow('存档核对','按需读取，不会自动结算',btn('data-inspect="main_stage_status"','数据核对','book','outline sm'));
@@ -5030,6 +5061,7 @@
     const navLeaf=target.closest('[data-nav-leaf]');
     if(navLeaf){goNavLeaf(navLeaf.dataset.navLeaf);return;}
     if(auto.waiting)return;
+    const suBtn=target.closest("[data-software-update]");if(suBtn){void softwareUpdateClick(suBtn.dataset.softwareUpdate==="install");return;}
     if((native.pending||native.view?.busy)&&!target.closest('[data-native-stop],[data-log-toggle]')){
       showToast('请等待当前操作返回，或先停止本次操作');return;
     }

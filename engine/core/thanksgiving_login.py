@@ -69,16 +69,22 @@ def _gate_allows(info, activity):
     """按当期 activityId 与 Activity.posName 核对 FunctionOpen 等级/前置关卡门槛。"""
     path = config_table_path('FunctionOpen')
     if not path.is_file():
-        return True, ''
+        return False, '入口配置缺失，无法确认开放条件'
     table = _load_table('FunctionOpen')
-    pos = ''
     act_path = config_table_path('Activity')
-    if act_path.is_file():
-        row = (_load_table('Activity')).get(str(activity.get('id')))
-        if isinstance(row, dict):
-            pos = str(row.get('posName') or '')
+    if not act_path.is_file():
+        return False, '活动配置缺失，无法确认开放条件'
+    # Config JSON keys are not always activity IDs; use the row's official id.
+    aid=str(activity.get('id'))
+    activity_rows=[row for row in _load_table('Activity').values()
+                   if isinstance(row,dict) and str(row.get('id'))==aid]
+    if len(activity_rows)!=1:
+        return False, '当前活动入口配置无法唯一核实'
+    pos=str(activity_rows[0].get('posName') or '')
     matched = [row for row in table.values()
-               if isinstance(row, dict) and str(row.get('activityId')) == str(activity.get('id'))]
+               if isinstance(row, dict) and str(row.get('activityId')) == aid]
+    if not matched:
+        return False, '当前活动无可核对的入口门槛，未领取' 
     named = [row for row in matched if row.get('name') and pos and str(row['name']) in pos]
     gates = named or matched
     level = max(int((info.get(role) or {}).get('level') or 0) for role in ('p1', 'p2'))
@@ -116,7 +122,7 @@ def _no_consume(reply):
 
 
 def claim(flow, slot, now=None, *, preview=False):
-    activity = availability_snapshot()[TASK]
+    activity = availability_snapshot(now=now)[TASK]
     if activity['status'] != 'open' or not activity.get('id'):
         print('[节日登录] 当前未开放，跳过')
         return None

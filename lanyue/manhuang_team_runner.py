@@ -154,9 +154,21 @@ def execute(request, rt=None, emit=None):
             state = rt.state(info, None)
             dungeon = info.get("dungeon")
             _need(isinstance(dungeon, dict), "通关资料缺失。")
-            passed = (dungeon.get(str(mid)) or {}).get("passNum") if isinstance(dungeon.get(str(mid)), dict) else None
-            _need(type(passed) is int and passed > 0,
-                  "至少一个所选存档尚无该关通关记录，未建房、未领奖；请先在游戏内通关所选关。")
+            try:
+                from engine.core.lanyue_first_clear import main_pass_count
+            except ImportError:
+                from lanyue_first_clear import main_pass_count
+            passed = main_pass_count(info, mid)
+            if not (type(passed) is int and passed > 0):
+                try:
+                    from engine.core.lanyue_manhuang_unlock import unlock_state
+                except ImportError:
+                    from lanyue_manhuang_unlock import unlock_state
+                state_code = unlock_state(info, mid)
+                detail = {"unlocked": "已解锁但尚无通关记录，请先完成首通",
+                          "locked": "前置关卡尚未通关，请先完成前置",
+                          "unknown": "无法核对官方解锁条件，请刷新存档"}[state_code]
+                _need(False, "至少一个所选存档尚无该关通关记录：%s；未建房、未领奖。" % detail)
             _need(state["remain"] > 0, "至少一个所选存档没有剩余共享宝箱次数，未建房、未领奖。")
             _need(state["remain"] <= policy["max"], "共享宝箱次数超过官方上限，停止。")
             totals, free = rt.inventory(info, None)

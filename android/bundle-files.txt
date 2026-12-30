@@ -1381,3 +1381,6 @@ lanyue/vendor/bigfish/tables/static/skill_tables.json
 lanyue/vendor/bigfish/tables/static/stage_names.json
 lanyue/vendor/bigfish/tables/static/time_energy_catalog.json
 lanyue/vendor/bigfish/tables/static/wish_pool_stages.json
+lanyue/software_update.py
+engine/core/lanyue_main_catalog.py
+engine/core/lanyue_manhuang_unlock.py
