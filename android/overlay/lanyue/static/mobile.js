@@ -43,7 +43,8 @@
 
     const tray=document.createElement("section");tray.className="mobile-drawer-tools";tray.setAttribute("aria-label","常用工具");
     const all=bar.querySelector(".lx-top-tool[data-route=legacy],.lx-top-tool[data-route=daily]"),theme=bar.querySelector(".ly-theme"),run=bar.querySelector("[data-run-all]");
-    if(all)tray.append(all);if(theme)tray.append(theme);if(run)tray.append(run);
+    if(all)tray.append(all);if(theme)tray.append(theme);
+    const update=document.createElement("button");update.type="button";update.className="mobile-update-shortcut";update.dataset.route="settings";update.setAttribute("aria-label","检查软件更新");update.innerHTML=svg('<path d="M12 3v12m-5-5 5 5 5-5m-12 8v3h14v-3"/>')+'<span>软件更新</span>';update.addEventListener("click",close);tray.append(update);if(run)tray.append(run);
     const nav=side.querySelector(".lx-nav");nav?.before(tray);
     const bottom=document.createElement("nav");bottom.className="mobile-bottom";bottom.setAttribute("aria-label","快捷导航");
     const route=(location.hash.split('/')[1]||'daily').split('?')[0];

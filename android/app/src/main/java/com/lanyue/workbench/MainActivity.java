@@ -21,6 +21,7 @@ public final class MainActivity extends Activity {
     private static int port;
     private TextView status;
     private String origin;
+    private boolean waitingUpdatePermission;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         WorkerBridge.init(this);
@@ -49,7 +50,7 @@ public final class MainActivity extends Activity {
     }
     private File installBundle() throws IOException {
         File root=new File(getFilesDir(),"workbench");root.mkdirs();
-        File marker=new File(root,".mobile-build");String version="11010";
+        File marker=new File(root,".mobile-build");String version="11011";
         if(marker.isFile())try(FileInputStream in=new FileInputStream(marker)){
             byte[] bytes=new byte[32];int n=in.read(bytes);if(n>0&&new String(bytes,0,n,StandardCharsets.UTF_8).equals(version))return root;
         }
@@ -109,12 +110,12 @@ public final class MainActivity extends Activity {
             File apk=UpdateFileProvider.apk(this);
             if(!apk.isFile()||!new File(apk.getParentFile(),"ready.json").isFile())throw new IOException("更新包未准备");
             android.content.pm.PackageInfo next=getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(),0);
-            if(next==null||!getPackageName().equals(next.packageName)||next.versionCode<=11010)
+            if(next==null||!getPackageName().equals(next.packageName)||next.versionCode<=11011)
                 throw new IOException("版本或包名不匹配");
             if(android.os.Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
                 new android.app.AlertDialog.Builder(this).setTitle("允许安装更新")
-                .setMessage("首次更新需允许懒月安装应用。授权后返回，再点击立即更新。账号和存档不会被删除。")
-                .setPositiveButton("前往设置",(d,w)->startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,android.net.Uri.parse("package:"+getPackageName()))))
+                .setMessage("首次更新需允许懒月安装应用。授权后返回，将自动继续打开系统安装程序。账号和存档不会被删除。")
+                .setPositiveButton("前往设置",(d,w)->{waitingUpdatePermission=true;startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,android.net.Uri.parse("package:"+getPackageName())));})
                 .setNegativeButton("取消",null).show();return;
             }
             android.net.Uri uri=android.net.Uri.parse("content://"+getPackageName()+".updates/"+UpdateFileProvider.NAME);
@@ -125,6 +126,14 @@ public final class MainActivity extends Activity {
         }catch(Exception ex){Toast.makeText(this,"打开安装程序失败："+ex.getMessage(),Toast.LENGTH_LONG).show();}
     }
 
+    @Override protected void onResume(){
+        super.onResume();
+        if(waitingUpdatePermission){waitingUpdatePermission=false;
+            if(android.os.Build.VERSION.SDK_INT<26||getPackageManager().canRequestPackageInstalls()){
+                if(web!=null)web.post(()->installVerified());
+            }else Toast.makeText(this,"尚未允许安装更新，可以稍后重试。",Toast.LENGTH_LONG).show();
+        }
+    }
     @Override public void onBackPressed(){
         if(web!=null){
             web.evaluateJavascript("(function(){if(document.body.classList.contains('ly-mobile-open')){document.body.classList.remove('ly-mobile-open');return true;}return false;})()",value->{

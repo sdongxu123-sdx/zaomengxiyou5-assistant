@@ -6,7 +6,7 @@
 
 这是个人维护的非官方游戏辅助工作台，与游戏运营方无隶属关系。
 
-[Windows v1.1 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.1-build11009) · [Android v1.2 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.2-build11010) · [全部版本](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases) · [问题反馈](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/issues)
+[Windows v1.1 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.1-build11009) · [Android v1.2 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.2-build11011) · [全部版本](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases) · [问题反馈](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/issues)
 
 ## 界面预览
 
@@ -112,4 +112,11 @@
 - 从本次起，Windows 和 Android 分别维护自己的版本号，每次只将修改的平台版本递增 0.1；构建编号全局递增，用来避免发行标签冲突。
 - Windows 正式包保持 build 11009；Android v1.2（build 11010）优化一键日常次数选择和卡片密度，未改变 Windows 程序或保存方案。
 - 正式平台清单分别为 windows-release-feed.json 和 android-release-feed.json；只给发生改动的平台上传对应的发行资产。现有 11009 客户端仍使用 legacy release-feed.json 进入首次独立更新；它不应安装其他平台的包。
-- [Windows v1.1 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.1-build11009)；[Android v1.2 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.2-build11010)。
+- [Windows v1.1 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.1-build11009)；[Android v1.2 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.2-build11011)。
+
+### Android v1.2 修复版（11011）
+- 修复手机版主题选择菜单越界及遮挡，八种主题均可完整选择；侧栏增加软件更新快捷入口。
+- 首次系统安装授权返回后继续打开安装程序。保持 Android v1.2、Windows v1.1；只提高 Android 内部构建号。
+- 320px 与 420px 分别扫描 89 个页面及弹窗状态，52 项离线交互回归通过；未使用真实账号。
+
+![手机版主题选择与软件更新快捷入口](docs/screenshots/android-theme.png)

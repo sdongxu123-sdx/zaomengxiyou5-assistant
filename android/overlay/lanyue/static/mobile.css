@@ -660,3 +660,42 @@ body dialog.lx-modal[open].dy-task-dialog .dy-field:has(>input[type=number]:last
   .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]:has(>.ly-number.dy-number-only):has(>.dy-choice>.dy-more)>.dy-choice>.dy-more{grid-area:settings!important;width:100%!important;min-width:0!important;min-height:36px!important;margin:0!important;align-self:center!important}
   .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]:has(>.ly-number.dy-number-only):has(>.dy-choice>.dy-more)>.dy-choice>.dy-more>span{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2!important;overflow:hidden!important;min-width:0!important}
 }
+
+/* v1.2 hotfix: theme chooser lives at the left edge of the mobile drawer.
+   The two-column palette stays inside the drawer and never extends left
+   of the screen. Retain the existing theme state and click handling. */
+@media(max-width:1000px){
+  .lx-app.mobile-shell .mobile-drawer-tools .ly-theme{position:relative!important;z-index:3;overflow:visible!important;min-height:42px!important}
+  .lx-app.mobile-shell .mobile-drawer-tools .ly-theme [data-theme-toggle]{width:42px!important;min-width:42px!important;height:42px!important}
+  .lx-app.mobile-shell .mobile-drawer-tools .ly-theme [data-theme-menu]{width:34px!important;min-width:34px!important;height:42px!important}
+  .lx-app.mobile-shell .mobile-drawer-tools #lyThemes{
+    position:absolute!important;left:0!important;right:auto!important;top:calc(100% + 7px)!important;
+    width:min(252px,calc(86vw - 40px))!important;max-width:100vw!important;min-width:0!important;
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:6px!important;
+    max-height:min(260px,calc(100dvh - 190px))!important;overflow:auto!important;
+    z-index:30!important;border-radius:12px!important;box-sizing:border-box!important;
+    background:var(--card)!important;color:var(--text)!important;
+  }
+  .lx-app.mobile-shell .mobile-drawer-tools #lyThemes:not([hidden]){display:grid!important}
+  .lx-app.mobile-shell .mobile-drawer-tools #lyThemes[hidden]{display:none!important}
+  .lx-app.mobile-shell .mobile-drawer-tools #lyThemes button[data-theme-choice]{
+    width:100%!important;min-width:0!important;min-height:42px!important;height:42px!important;
+    gap:5px!important;padding:0 7px!important;font-size:13px!important;font-weight:600!important;
+    white-space:nowrap!important;text-align:left!important;margin:0!important;border:0!important;
+  }
+  .lx-app.mobile-shell .mobile-drawer-tools #lyThemes .ly-swatch{width:14px!important;height:14px!important;flex:0 0 14px}
+  .lx-app.mobile-shell .mobile-drawer-tools #lyThemes button svg{flex-shrink:0}
+  .lx-app.mobile-shell .mobile-drawer-tools #lyThemes [data-theme-choice=system]{grid-column:1/-1;border-top:1px solid var(--ui-control-border)!important;border-radius:0 0 8px 8px!important}
+  .lx-app.mobile-shell .mobile-drawer-tools .mobile-update-shortcut{
+    min-height:42px!important;height:42px!important;padding:0 11px!important;gap:6px;
+    display:inline-flex;align-items:center;justify-content:center;font-size:13px!important;font-weight:600;
+    background:var(--inset)!important;border:1px solid var(--line)!important;border-radius:10px!important;color:var(--blue)!important;
+  }
+  .lx-app.mobile-shell .mobile-drawer-tools .mobile-update-shortcut svg{width:16px;height:16px}
+}
+
+@media(max-width:1000px){
+  .lx-app.mobile-shell .mobile-drawer-tools{position:relative!important;z-index:100!important;overflow:visible!important}
+  .lx-app.mobile-shell .mobile-drawer-tools #lyThemes{background:light-dark(#fff,var(--ly-19273d,#19273d))!important;isolation:isolate!important;opacity:1!important}
+  .lx-app.mobile-shell .mobile-drawer-tools #lyThemes button[data-theme-choice]{position:relative!important;z-index:1!important}
+}
