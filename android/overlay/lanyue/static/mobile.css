@@ -1030,3 +1030,167 @@ html[data-plan-locked="true"] .lx-task-name{cursor:default}
   #lxApp .mobile-shell .lx-main:has(#pvpSuite){scroll-padding-bottom:78px!important}
   #lxApp .mobile-shell .lx-main:has(#pvpSuite) .pvp-telemetry{scroll-margin-bottom:78px!important}
 }
+
+/* Android workspace: full-width page chrome, inset content cards.
+   The outer desktop board is no longer a floating card on a phone.
+   Only this mobile overlay is changed; the original DOM/events remain intact. */
+@media(max-width:1000px){
+  #lxApp .mobile-shell .lx-workspace .lx-main:not(:has(.lx-daily-board)){
+    padding:0!important;min-width:0!important;overflow-x:hidden!important;
+    background:var(--canvas)!important;
+  }
+  #lxApp .mobile-shell .lx-main-inner:not(:has(>.lx-daily-board)){
+    display:flex!important;flex-direction:column!important;min-height:100%!important;
+    height:auto!important;gap:0!important;box-sizing:border-box!important;
+  }
+  #lxApp .mobile-shell .lx-main-inner:not(:has(>.lx-daily-board))>:is(.lx-board,.v11,.rt){
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    margin:0!important;border:0!important;border-radius:0!important;
+    box-shadow:none!important;background:transparent!important;
+    overflow:visible!important;box-sizing:border-box!important;flex:0 0 auto;
+  }
+  #lxApp .mobile-shell .lx-main-inner:not(:has(>.lx-daily-board))>.rt{
+    padding-inline:10px!important;
+  }
+  #lxApp .mobile-shell .lx-main-inner:not(:has(>.lx-daily-board))>.rt>.ref-card-head,
+  #lxApp .mobile-shell .lx-main-inner:not(:has(>.lx-daily-board))>.rt>.rt-bar:first-child{
+    margin-inline:-10px!important;
+  }
+  #lxApp .mobile-shell .lx-main-inner:not(:has(>.lx-daily-board))>:is(.lx-board,.v11,.rt)>.ref-card-head{
+    display:flex!important;flex-wrap:wrap;align-items:center;gap:6px!important;
+    padding:8px 12px!important;min-height:42px!important;border:0!important;
+    border-bottom:1px solid var(--edge)!important;border-radius:0!important;
+    background:var(--paper)!important;box-shadow:none!important;
+  }
+  #lxApp .mobile-shell .lx-main-inner:not(:has(>.lx-daily-board))>:is(.lx-board,.v11,.rt)>.ref-card-head>.ref-card-icon{
+    display:none!important;
+  }
+  #lxApp .mobile-shell .lx-main-inner:not(:has(>.lx-daily-board))>:is(.lx-board,.v11,.rt)>.ref-card-head h1{
+    font-size:16px!important;line-height:1.4!important;min-width:0;
+  }
+  #lxApp .mobile-shell .lx-main-inner:not(:has(>.lx-daily-board))>:is(.lx-board,.v11,.rt)>.ref-card-head>.v-tail{
+    margin-left:auto;min-width:0;max-width:100%;
+  }
+  #lxApp .mobile-shell .lx-main-inner:not(:has(>.lx-daily-board))>:is(.lx-board,.v11,.rt)>:is(.v-body,.v11-body,.rt-body,.dgr-body){
+    padding:10px!important;min-width:0!important;overflow:visible!important;
+  }
+  #lxApp .mobile-shell .lx-main-inner:not(:has(>.lx-daily-board))>:is(.lx-auth-page,.home-group){
+    margin:0!important;width:100%!important;max-width:none!important;
+    min-width:0!important;box-shadow:none!important;
+  }
+  /* A flat full-width tab rail matches the daily page; only tabs scroll horizontally. */
+  #lxApp .mobile-shell .lx-main-inner>.pvp-page-switch:not([hidden]){
+    width:100%!important;box-sizing:border-box!important;flex:none!important;
+    margin:0!important;padding:4px 10px!important;min-height:44px!important;
+    border:0!important;border-radius:0!important;border-bottom:1px solid var(--edge)!important;
+    box-shadow:none!important;background:var(--paper)!important;
+  }
+  #lxApp .mobile-shell .pvp-page-switch .pvp-page-tabs{flex:1;min-width:0}
+  #lxApp .mobile-shell .pvp-page-switch .pvp-page-tabs button{
+    min-height:36px!important;letter-spacing:0;font-size:13px!important;padding:5px 8px!important;
+  }
+  #lxApp .mobile-shell .lx-main-inner:not(:has(>.lx-daily-board)) :is(.nav-group-tabs,.dgr-tabs,.ot-tabs[aria-label]){
+    border-radius:0!important;box-shadow:none!important;
+    background:var(--paper)!important;border-bottom:1px solid var(--edge)!important;
+  }
+  /* Fill a short page and let its content grow naturally on longer pages.
+     During PVP height measurement the pager is hidden, so do not stretch the board then. */
+  #lxApp .mobile-shell .lx-main-inner:not(:has(>.pvp-page-switch))>.v11:only-child:has(>.v-foot),
+  #lxApp .mobile-shell .lx-main-inner:has(>.pvp-page-switch:not([hidden]))>#pvpSuite:not(.pvp-page-hidden){
+    display:flex!important;flex-direction:column!important;flex:1 0 auto!important;min-height:0!important;
+  }
+  #lxApp .mobile-shell .lx-main-inner:not(:has(>.pvp-page-switch))>.v11:only-child:has(>.v-foot)>.v-body,
+  #lxApp .mobile-shell .lx-main-inner:has(>.pvp-page-switch:not([hidden]))>#pvpSuite:not(.pvp-page-hidden)>.pvp-body{
+    flex:1 0 auto!important;min-height:0!important;
+  }
+  /* Screen-edge footer: always the same horizontal gutter as daily,
+     a full-width separator, and a clear primary action. */
+  #lxApp .mobile-shell .lx-main-inner>:is(.v11,.lx-board)>.v-foot{
+    padding:8px 14px!important;border:0!important;border-top:1px solid var(--edge)!important;
+    border-radius:0!important;background:var(--paper)!important;box-shadow:none!important;
+    gap:6px 8px!important;min-height:60px!important;box-sizing:border-box;
+  }
+  #lxApp .mobile-shell .lx-main-inner>.v11:only-child>.v-foot{
+    position:sticky!important;bottom:0!important;z-index:4;
+  }
+  #lxApp .mobile-shell .lx-main-inner>:is(.v11,.lx-board)>.v-foot :is(.v-actions,.v-foot-actions){
+    justify-content:flex-end!important;margin-left:auto!important;gap:6px!important;
+    min-width:0!important;max-width:100%!important;
+  }
+  #lxApp .mobile-shell .lx-main-inner>:is(.v11,.lx-board)>.v-foot .lx-btn.primary{
+    min-height:44px!important;border-radius:12px!important;padding:7px 12px!important;
+    box-shadow:none!important;
+  }
+  #lxApp .mobile-shell .lx-main-inner>:is(.v11,.lx-board)>.v-foot>.lx-btn.primary:only-of-type{
+    flex:0 0 auto!important;width:auto!important;margin-left:auto!important;
+  }
+  #lxApp .mobile-shell .lx-main-inner>#pvpSuite>.pvp-foot{
+    position:sticky!important;bottom:0!important;z-index:4;
+    min-height:76px!important;padding:6px 14px!important;gap:3px 6px!important;
+    border:0!important;border-top:1px solid var(--edge)!important;border-radius:0!important;
+    background:var(--paper)!important;box-shadow:none!important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) minmax(108px,39%)!important;
+    grid-template-rows:minmax(20px,auto) 32px!important;
+  }
+  #lxApp .mobile-shell .lx-main-inner>#pvpSuite .pvp-foot-copy strong{
+    font-size:11.5px!important;line-height:1.35!important;max-height:31px;
+  }
+  #lxApp .mobile-shell .lx-main-inner>#pvpSuite .pvp-actions :is([data-pvp-reset],[data-pvp-save]){
+    height:32px!important;min-height:32px!important;border-radius:8px!important;
+  }
+  #lxApp .mobile-shell .lx-main-inner>#pvpSuite [data-pvp-start]{
+    height:46px!important;min-height:46px!important;border-radius:12px!important;
+  }
+  /* Keep sections such as strategy and stopping conditions as the inset cards,
+     not their entire page. The row controls remain easy to tap. */
+  #lxApp .mobile-shell .lx-main-inner>#pvpSuite>.pvp-body{padding:10px!important;gap:8px!important}
+  #lxApp .mobile-shell .lx-main-inner>#pvpSuite .pvp-section{border-radius:12px!important}
+  #lxApp .mobile-shell .lx-main:has(#pvpSuite){scroll-padding-bottom:84px!important}
+  #lxApp .mobile-shell .lx-main:has(#pvpSuite) .pvp-telemetry{scroll-margin-bottom:84px!important}
+  @media(max-width:355px){
+    #lxApp .mobile-shell .lx-main-inner>#pvpSuite>.pvp-foot{padding-inline:10px!important;gap:3px 4px!important}
+    #lxApp .mobile-shell .lx-main-inner>#pvpSuite [data-pvp-start]{font-size:12px!important}
+  }
+}
+
+/* Remaining independently mounted mobile modules share the same page chrome. */
+@media(max-width:1000px){
+  #lxApp .mobile-shell .lx-main-inner>#pvpSuite,
+  #lxApp .mobile-shell .lx-main-inner>#growthSlot,
+  #lxApp .mobile-shell .lx-main-inner>.dpet-slot,
+  #lxApp .mobile-shell .lx-main-inner #petLab{
+    width:100%!important;max-width:none!important;min-width:0!important;
+    padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
+    background:transparent!important;box-shadow:none!important;overflow:visible!important;
+  }
+  #lxApp .mobile-shell .lx-main-inner>:is(#growthSlot,.dpet-slot) .ref-card-head,
+  #lxApp .mobile-shell .lx-main-inner #petLab>.ref-card-head,
+  #lxApp .mobile-shell .lx-main-inner>.lx-auth-page>.lx-page-head{
+    border:0!important;border-radius:0!important;border-bottom:1px solid var(--edge)!important;
+    background:var(--paper)!important;box-shadow:none!important;margin:0!important;
+    padding:8px 12px!important;min-height:42px!important;align-items:center!important;gap:6px!important;
+  }
+  #lxApp .mobile-shell .lx-main-inner>:is(#growthSlot,.dpet-slot) .ref-card-head>.ref-card-icon,
+  #lxApp .mobile-shell .lx-main-inner #petLab>.ref-card-head>.ref-card-icon{display:none!important}
+  #lxApp .mobile-shell .lx-main-inner>#growthSlot>.dgr-body,
+  #lxApp .mobile-shell .lx-main-inner #petLab>.dpet-body{padding:10px!important;min-width:0!important}
+  #lxApp .mobile-shell .lx-main-inner>.lx-auth-page{padding:0!important}
+  #lxApp .mobile-shell .lx-main-inner>.lx-auth-page>.lx-auth-grid{padding:10px!important;gap:10px!important}
+  #lxApp .mobile-shell .lx-main-inner>:is(.v11,.lx-board) .v-stock{
+    background:var(--paper)!important;
+  }
+  #lxApp .mobile-shell .lx-main-inner>.v11:has(.v-list.lx-daily-body)>.ref-card-head>.v-tail:has(>.v-tools>.lx-btn:only-child){
+    flex:0 0 auto!important;width:auto!important;margin-left:auto!important;
+  }
+  #lxApp .mobile-shell .lx-main-inner>.v11:has(.v-list.lx-daily-body)>.ref-card-head>.v-tail>.v-tools:has(>.lx-btn:only-child){
+    display:flex!important;flex:none!important;width:auto!important;
+  }
+  #lxApp .mobile-shell .lx-main-inner>.v11:has(.v-list.lx-daily-body)>.ref-card-head>.v-tail>.v-tools>.lx-btn:only-child{
+    width:auto!important;white-space:nowrap!important;
+  }
+  /* Pet capture has its own footer inside the body, so widen its rail only. */
+  #lxApp .mobile-shell .lx-main-inner #petLab .dpet-footer{
+    margin:10px -10px 0!important;padding:8px 14px!important;background:var(--paper)!important;
+    border-radius:0!important;border-top:1px solid var(--edge)!important;box-sizing:border-box;
+  }
+}
