@@ -496,6 +496,61 @@ class Storage:
                 raise
 
 
+    def export_tabs(self, key):
+        """Snapshot a stored scheme, not account-specific projected events."""
+        with self._lock:
+            book=self._state.get("plan_books",{}).get(GLOBAL_BOOK) or self._blank_book()
+            item=next((x for x in book["items"] if x["id"]==key),None)
+            if item is None:
+                raise ValueError("方案已变化，请刷新。")
+            if key==book["active"]:
+                return self._compact_plan(self._state)
+            saved=self._clean_scheme(item.get("saved"))
+            if saved is None:
+                raise ValueError("无法读取此方案。")
+            return self._compact_plan(saved)
+
+    def import_tabs(self, name, payload):
+        """Create and switch to a uniquely named independent plan atomically."""
+        with self._lock:
+            if not self._state.get("scope_key"):
+                raise ValueError("当前方案状态无效。")
+            book=copy.deepcopy(self._state.get("plan_books",{}).get(GLOBAL_BOOK) or self._blank_book())
+            items=book["items"]
+            if len(items)>=20:
+                raise ValueError("最多可保存 20 个方案，导入没有覆盖任何现有方案。")
+            if not isinstance(name,str):
+                raise ValueError("方案名称格式无效。")
+            clean=name.strip() or "导入方案"
+            if not 1<=len(clean)<=20 or not clean.isprintable():
+                raise ValueError("方案名请填写 1–20 个可见字符。")
+            used={x["name"].casefold() for x in items}
+            actual=clean
+            number=2
+            while actual.casefold() in used:
+                suffix="（%d）"%number
+                actual=clean[:20-len(suffix)]+suffix
+                number+=1
+            data=self._clean_scheme(payload)
+            if data is None:
+                raise ValueError("导入方案内容无效。")
+            current=next(x for x in items if x["id"]==book["active"])
+            new_id=uuid.uuid4().hex
+            before=copy.deepcopy(self._state)
+            try:
+                current["saved"]=self._compact_plan(self._state)
+                items.append({"id":new_id,"name":actual})
+                book["active"]=new_id
+                book["version"]=uuid.uuid4().hex
+                self._state.update(data)
+                self._numeric_daily(self._state)
+                self._state.setdefault("plan_books",{})[GLOBAL_BOOK]=book
+                self._write_locked()
+            except Exception:
+                self._state=before
+                raise
+            return {"id":new_id,"name":actual}
+
     @classmethod
     def event_skips(cls,state):
         book=state.get("plan_books",{}).get(GLOBAL_BOOK) or cls._blank_book()

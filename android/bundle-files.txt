@@ -1384,3 +1384,8 @@ lanyue/vendor/bigfish/tables/static/wish_pool_stages.json
 lanyue/software_update.py
 engine/core/lanyue_main_catalog.py
 engine/core/lanyue_manhuang_unlock.py
+lanyue/release_announcements.py
+lanyue/static/announcements.js
+lanyue/static/announcements.css
+lanyue/static/release-announcements.json
+lanyue/plan_share.py

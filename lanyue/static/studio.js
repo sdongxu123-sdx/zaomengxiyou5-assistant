@@ -478,12 +478,13 @@
       else { saveTitle = '尚未载入账号'; saveSub = '点击登录或导入会话'; }
     }
     const footLabel = isConnected() ? '本机服务已连接' : runtime.phase === 'error' ? '本机服务未连接' : '正在连接本机服务';
-    const footVersion = isConnected() && runtime.boot.version ? `v${runtime.boot.version}` : 'v1.1';
+    const footVersion = isConnected() && runtime.boot.version ? `v${runtime.boot.version}` : 'v1.2';
     return `<aside class="lx-sidebar" aria-label="主导航">
       <div class="lx-brand">
         <div class="lx-logo">${icon('moon', 23)}</div>
         <div class="lx-brand-copy"><div class="lx-brand-title">懒月工作台</div><div class="lx-brand-sub">LANYUE WORKBENCH</div></div>
       </div>
+      <div class="ly-announce-tools"><button type="button" class="ly-announcement-open" data-announcements aria-haspopup="dialog">${icon("book",16)}<span>更新公告</span></button><button type="button" class="ly-new-version" data-new-version data-route="settings" ${softwareUpdate.info?.available?"":"hidden"}>${icon("download",16)}<span>新版本更新</span></button></div>
       <nav class="lx-nav" aria-label="功能模块">
         ${renderNavigation()}
       </nav>
@@ -519,6 +520,7 @@
         ${book.items.length>1?`<button data-plan-op="delete" data-id="${id}" aria-label="删除 ${esc(name)}" title="删除方案" ${off}>${icon('trash',14)}</button>`:''}
       </div>`).join('')}
       </div><button data-plan-op="create" data-id="${book.active}" aria-label="新建方案" title="新建或复制方案" ${off}>${icon('plus',19)}</button>
+      <button type="button" data-plan-op="share" data-id="${book.active}" aria-label="分享或导入方案" title="复制分享码 / 导入方案" ${off}>分享</button>
       <span data-save-state aria-live="polite">${saveState()}</span></section>`;
   }
   function showSave(){
@@ -571,7 +573,65 @@
     showSave();
     return auto.promise;
   }
+
+  function shareDialog(m,host){
+    host.innerHTML='<dialog class="lx-modal dy-dialog plan-dialog plan-share-dialog" aria-label="分享或导入方案"><form>'
+      +'<div class="lx-modal-head"><h2>分享 / 导入方案</h2><button type="button" class="lx-icon-btn" data-modal-close aria-label="关闭">×</button></div>'
+      +'<div class="lx-modal-body"><section class="plan-share-part"><h3>分享当前方案</h3><p>分享码仅包含可携带的任务勾选与设置，不包含账号、存档、原方案名及本机专用数据。</p>'
+      +'<label for="lyShareOut">当前方案分享码</label><textarea id="lyShareOut" data-share-out readonly rows="3" placeholder="正在生成分享码…"></textarea>'
+      +'<button type="button" class="lx-btn outline sm" data-share-copy disabled>复制分享码</button><p data-share-note aria-live="polite"></p></section>'
+      +'<section class="plan-share-part"><h3>导入其他方案</h3><label for="lyShareIn">粘贴分享码</label><textarea id="lyShareIn" data-share-in rows="3" maxlength="48000" placeholder="LANYUE1.…"></textarea>'
+      +'<label for="lyShareName">新方案名称（可不填）</label><input id="lyShareName" data-plan-name maxlength="20" placeholder="导入方案">'
+      +'<p>导入会新建并切换到独立方案，同名自动加序号，不覆盖已保存方案。需本机配置的项目导入后不会自动勾选。</p></section><div class="dy-error" role="alert"></div></div>'
+      +'<div class="lx-modal-foot"><button type="button" class="lx-btn outline sm" data-modal-close>关闭</button><button class="lx-btn primary sm" data-share-import>导入并新建</button></div></form></dialog>';
+    const dialog=$('dialog',host),out=$('[data-share-out]',dialog),copy=$('[data-share-copy]',dialog),note=$('[data-share-note]',dialog),err=$('[role=alert]',dialog);
+    const reviewNames=keys=>(keys||[]).map(k=>findTask(k)?.label||k).join('、');
+    dialog.oncancel=e=>{if(auto.waiting)e.preventDefault();else state.modal=null;};
+    dialog.showModal();
+    let loaded=false;
+    async function prepare(){
+      if(auto.waiting||loaded)return;
+      auto.waiting=true;err.textContent='';
+      try{
+        if(!await flushPlan())throw Error(auto.error||'无法保存，请先刷新方案');
+        const reply=await apiJson('/api/plan-tabs',{method:'PUT',body:{action:'export',id:m.id,revision:runtime.boot.daily_revision}});
+        if(typeof reply.code!=='string'||!reply.code.startsWith('LANYUE1.'))throw Error('未生成有效分享码');
+        if(state.modal!==m)return;
+        out.value=reply.code;loaded=true;copy.disabled=false;
+        note.textContent=reply.review?.length?'以下本机专用设置不分享，导入后请重新核对：'+reviewNames(reply.review):'已生成 '+reply.count+' 个已选任务的分享码。';
+      }catch(e){err.textContent=shortError(e);out.placeholder='分享码生成失败；请关闭后刷新重试';}
+      finally{auto.waiting=false;}
+    }
+    copy.onclick=async()=>{
+      if(!loaded||!out.value)return;
+      let done=false;
+      try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(out.value);done=true;}}catch(_){}
+      if(!done){try{out.focus();out.select();out.setSelectionRange(0,out.value.length);done=document.execCommand('copy');}catch(_){}}
+      showToast(done?'已复制分享码':'已选中分享码，请长按或使用系统复制');
+    };
+    $('form',dialog).onsubmit=async e=>{
+      e.preventDefault();
+      if(auto.waiting||!canEdit())return;
+      const code=$('[data-share-in]',dialog).value.trim(), name=$('[data-plan-name]',dialog).value.trim();
+      if(!code){err.textContent='请粘贴完整分享码';return;}
+      auto.waiting=true;dialog.inert=true;const app=$('.lx-app');app.inert=true;
+      try{
+        if(!await flushPlan())throw Error(auto.error||'无法保存，请先刷新方案');
+        desk.busy=true;
+        const reply=await apiJson('/api/plan-tabs',{method:'PUT',body:{action:'import',code,name,revision:runtime.boot.daily_revision}});
+        if(!reply.plan_tabs||scopeId(reply)!==scopeId(runtime.boot)||!reply.plan_import||reply.plan_tabs.active!==reply.plan_import.id)throw Error('请刷新核对导入结果，勿重复提交');
+        const receipt=reply.plan_import;
+        adoptBootstrap(reply);state.modal=null;desk.busy=false;renderApp();
+        showToast('已新建并切换至「'+receipt.name+'」'+(receipt.review?.length?'，本机专用项目请重新设置':''));
+      }catch(e){
+        if(e.status===409||!e.status||e.status>=500){desk.uncertain=true;auto.error='方案状态待核对，请刷新';showSave();}
+        err.textContent=shortError(e);
+      }finally{dialog.inert=false;app.inert=false;desk.busy=false;auto.waiting=false;}
+    };
+    void prepare();
+  }
   function schemeDialog(m,host){
+    if(m.op==='share'){shareDialog(m,host);return;}
     const del=m.op==='delete',add=m.op==='create', title=del?'删除方案':add?'新建方案':'重命名方案';
     host.innerHTML=`<dialog class="lx-modal dy-dialog plan-dialog" aria-label="${title}"><form>
       <div class="lx-modal-head"><h2>${title}</h2><button type="button" class="lx-icon-btn" data-modal-close aria-label="关闭">×</button></div>
@@ -3411,6 +3471,13 @@
     void syncDaily('/api/secondary','PUT',body);
   }
   let softwareUpdate={busy:false,info:null};
+  async function checkUpdateQuietly(){
+    if(softwareUpdate.busy||!isConnected())return;
+    try{softwareUpdate.info=await apiJson('/api/software-update/check',{method:'POST',body:{}});}
+    catch(_){softwareUpdate.info=null;}
+    document.querySelectorAll('[data-new-version]').forEach(el=>{el.hidden=!softwareUpdate.info?.available;});
+  }
+  setInterval(()=>{if(!document.hidden)void checkUpdateQuietly();},600000);
   async function softwareUpdateClick(install){
     if(softwareUpdate.busy)return;
     if(desk.busy||runtime.boot?.active_run||farmRunning()||queryBusy()||auth.busy||auth.pending)return showToast('请等待当前任务完成再更新。');
@@ -3430,12 +3497,12 @@
         else window.LanyueUpdate.install();
         showToast('更新包已核验，正在打开安装程序。');
       }
-    }catch(e){showToast(shortError(e));}
+    }catch(e){if(!install)softwareUpdate.info=null;showToast(shortError(e));}
     finally{softwareUpdate.busy=false;renderApp(false);}
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.1 · 11009';
+    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.2 · 11012';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');
@@ -5248,6 +5315,6 @@
   // 一键日常作为启动首页时，保留所有一级菜单的收起状态。
   if (state.route === 'daily') navRoute = state.route;
   renderApp(false);
-  void refreshBootstrap(true);
+  void refreshBootstrap(true).then(()=>checkUpdateQuietly());
 })();
 

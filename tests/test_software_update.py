@@ -13,7 +13,7 @@ p=Path(__file__).resolve().parents[1]/"desktop/apply_update.py"
 spec=importlib.util.spec_from_file_location("apply_update",p)
 installer=importlib.util.module_from_spec(spec);spec.loader.exec_module(installer)
 
-def release(build=11010):
+def release(build=u.BUILD+1):
     tag="v1.1-build"+str(build)
     name=u.PLATFORM_FILES["windows"]
     return {"tag_name":tag,"draft":False,"prerelease":False,"body":"notes",
@@ -32,7 +32,7 @@ class UpdaterTest(unittest.TestCase):
 
     def test_checks(self):
         self.assertTrue(u.select_release(release(),"windows")["available"])
-        self.assertFalse(u.select_release(release(11009),"windows")["available"])
+        self.assertFalse(u.select_release(release(u.BUILD),"windows")["available"])
         self.assertFalse(u.select_release(release(),"android")["available"])
         a=release();a["draft"]=True
         self.assertFalse(u.select_release(a,"windows")["available"])
@@ -63,7 +63,7 @@ class UpdaterTest(unittest.TestCase):
             def __enter__(self):return self
             def __exit__(self,*args):pass
         with tempfile.TemporaryDirectory() as tmp,patch.object(u,"check",return_value=u.select_release(release(),"windows")),patch.object(u,"urlopen",return_value=Stream()):
-            with self.assertRaises(ValueError):u.stage(tmp,11010)
+            with self.assertRaises(ValueError):u.stage(tmp,u.BUILD+1)
             self.assertFalse((Path(tmp)/"software-update/ready.json").exists())
     def test_good_download(self):
         class Stream:
@@ -73,7 +73,7 @@ class UpdaterTest(unittest.TestCase):
             def __enter__(self):return self
             def __exit__(self,*args):pass
         with tempfile.TemporaryDirectory() as tmp,patch.object(u,"check",return_value=u.select_release(release(),"windows")),patch.object(u,"urlopen",return_value=Stream()),patch.object(u,"platform",return_value="windows"):
-            self.assertTrue(u.stage(tmp,11010)["ready"])
-            self.assertEqual(u.verify_staged(tmp)["target"],11010)
+            self.assertTrue(u.stage(tmp,u.BUILD+1)["ready"])
+            self.assertEqual(u.verify_staged(tmp)["target"],u.BUILD+1)
             (Path(tmp)/"software-update"/u.PLATFORM_FILES["windows"]).write_bytes(b"bad")
             with self.assertRaises(ValueError):u.verify_staged(tmp)

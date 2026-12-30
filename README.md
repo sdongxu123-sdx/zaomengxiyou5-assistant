@@ -1,12 +1,12 @@
 # 造梦西游5助手 · 懒月工作台
 
-**Lanyue Workbench · Windows v1.1 / Android v1.2** · Windows / Android · 本地独立运行
+**Lanyue Workbench · Windows v1.2 / Android v1.3** · Windows / Android · 本地独立运行
 
 把日常玩法、副本挑战、账号与存档管理、背包整理和养成工具放进一个统一的工作台。已经设好的方案可以反复使用，日常按选择与实际可用次数执行，不必在不同界面之间频繁切换。
 
 这是个人维护的非官方游戏辅助工作台，与游戏运营方无隶属关系。
 
-[Windows v1.1 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.1-build11009) · [Android v1.2 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.2-build11011) · [全部版本](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases) · [问题反馈](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/issues)
+[Windows v1.2 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.2-build11012) · [Android v1.3 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.3-build11013) · [全部版本](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases) · [问题反馈](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/issues)
 
 ## 界面预览
 
@@ -29,11 +29,15 @@
 
 以上为实际工作台界面的离线测试截图，使用虚拟账号与模拟版本状态；没有真实游戏账号、存档或交易数据。截图中的任务开放、勾选状态、版本和大小仅用于演示，不代表当前服务器情况。
 
+### 更新公告
+
+<table><tr><td align="center"><img src="docs/screenshots/android-announcements.png" width="280" alt="Android 更新公告"></td><td align="center"><img src="docs/screenshots/desktop-announcements.png" width="480" alt="Windows 更新公告"></td></tr></table>
+
 ## 功能介绍
 
 | 模块 | 可以做什么 |
 | --- | --- |
-| 一键日常 | 自定义多套方案与勾选任务，保留关卡、策略、次数等设置；支持单项执行和整套执行。 |
+| 一键日常 | 自定义多套方案与勾选任务，保留关卡、策略、次数等设置；支持单项执行和整套执行；方案可用分享码复制或跨设备导入。 |
 | 日常与周常 | 任务接取和奖励、经验/掉宝等加成、竞技场、斗宠大会、常用日常、周期副本与领奖。 |
 | 主线与副本 | 主线刷图、通关路线、首通、精英、绝煞和其他已接入副本；选择关卡、免费额度或自定义执行次数。 |
 | 限时活动 | 根据官方配置识别当期已接入玩法、开放窗口及共享免费次数；自动隐藏过期入口，不猜测未知活动的执行协议。 |
@@ -95,28 +99,21 @@
 
 ## 软件版本更新（Windows / Android）
 
-- 在客户端打开「游戏与配置 → 软件更新」，检查正式发行版。若有新版本，点击「立即更新」，核验 SHA-256 后安装；已有方案、账号、存档及游戏配置仍留在本机。
-- Android 必须以同包名、同签名覆盖安装，不要先卸载。首次需系统授权安装应用并确认更新。Windows 必须退出当前任务，由独立更新进程原位替换软件文件，异常时回滚。
-- 官方游戏配表的独立自动适配与软件升级相互独立。软件更新只读取本项目 GitHub Releases，不从参考工具箱直接运行新代码。
-- 发布 tag 格式 `v1.1-build11009`（保持递增数字）；正式发行版必须上传 `Lanyue-Windows-update.zip` 和 `Lanyue-Android.apk` 两个命名固定的资产，GitHub 提供 SHA-256。先验证两端安装，再公开 release。下一次提升 `lanyue/software_update.py`、Android versionCode 和资产标记的 build 编号；同步 Android bundle-files.txt 并重建签名 APK。
-- Windows 更新包由 `python desktop/pack_update.py Lanyue-Windows-update.zip` 生成；需先构建 Windows 外壳。便携全量包可作为初次安装使用，软件更新包不包含 Python 运行时。11007 及更早版本建议首次手动升级至 11009，之后可内置检查更新。
-### 11008 更新内容
+- 客户端侧栏常驻「更新公告」，按平台查看历史版本；有新版才显示「新版本更新」。也可从「游戏与配置 → 软件更新」手动检查，核验 SHA-256 后安装。
+- Android 必须以同包名、同签名覆盖安装，首次需系统授权并确认；Windows 停止任务后由独立更新进程替换软件文件，异常回滚。已有方案、账号与存档仍留在本机。
+- 两端版本独立维护：Windows 使用 windows-release-feed.json，Android 使用 android-release-feed.json；旧版共用更新通道用于首次迁移。公告源位于 lanyue/static/release-announcements.json，支持在线同步与离线查阅。
 
-- 引入独立软件更新检查，校验发行包、Windows 退出后原位替换与回滚，Android 同签名覆盖安装。
-- 参考工具箱更新思路：https://github.com/Li-YongChao-sdu/zm5-toolbox （2026-12-22、12-27、12-29）。新增官方主线连续关卡识别、蛮荒解锁状态区分、连接快速失败和心跳限频、明确未扣资源时才跳过出售拒绝。
-- 已有活动动态配置与过期隐藏保留，节日登录门槛、时间窗口、奖励表继续校验；配置缺失时不发游戏写请求。未知玩法仍需验证，不猜测协议。
-### 11009 更新补充
-新增免登录 GitHub Raw 发行清单，公共 API 受限时仍可检查版本；已校验的下载包可复用。发布完成后同步仓库根目录 release-feed.json（包含正式 tag、文件大小、SHA-256 和公开下载地址）。
+### 最近两次更新
 
-### 独立版本（Windows v1.1 / Android v1.2）
-- 从本次起，Windows 和 Android 分别维护自己的版本号，每次只将修改的平台版本递增 0.1；构建编号全局递增，用来避免发行标签冲突。
-- Windows 正式包保持 build 11009；Android v1.2（build 11010）优化一键日常次数选择和卡片密度，未改变 Windows 程序或保存方案。
-- 正式平台清单分别为 windows-release-feed.json 和 android-release-feed.json；只给发生改动的平台上传对应的发行资产。现有 11009 客户端仍使用 legacy release-feed.json 进入首次独立更新；它不应安装其他平台的包。
-- [Windows v1.1 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.1-build11009)；[Android v1.2 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.2-build11011)。
+**2026-12-30 · 更新公告与方案分享（Windows v1.2 / Android v1.3）**
 
-### Android v1.2 修复版（11011）
-- 修复手机版主题选择菜单越界及遮挡，八种主题均可完整选择；侧栏增加软件更新快捷入口。
-- 首次系统安装授权返回后继续打开安装程序。保持 Android v1.2、Windows v1.1；只提高 Android 内部构建号。
-- 320px 与 420px 分别扫描 89 个页面及弹窗状态，52 项离线交互回归通过；未使用真实账号。
+- 新增跨平台更新公告与历史版本记录；仅有待安装的新版本时显示快捷入口。
+- 增加方案分享码复制和导入，导入新建独立方案，不覆盖现有配置。
+- Android 精简副本与活动介绍，保留主要设置和必要提示。
 
-![手机版主题选择与软件更新快捷入口](docs/screenshots/android-theme.png)
+**2026-12-30 · Android v1.2 修复版（11011）**
+
+- 修复侧栏主题菜单截断与遮挡，八种主题可完整选取。
+- 优化应用内升级流程，首次系统安装授权后继续打开安装程序。
+
+[完整历史发行记录](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases)

@@ -19,7 +19,7 @@
     if(shell.classList.contains("mobile-shell"))return;
     shell.classList.add("mobile-shell");
     const menu=document.createElement("button");menu.type="button";menu.className="mobile-nav-toggle";menu.setAttribute("aria-label","打开功能菜单");menu.setAttribute("aria-expanded",String(document.body.classList.contains("ly-mobile-open")));menu.innerHTML=glyphs.menu;menu.addEventListener("click",e=>{e.stopPropagation();toggle();});bar.prepend(menu);
-    const title=document.createElement("div");title.className="mobile-title";const name=document.createElement("strong");name.textContent="懒月工作台";const crumb=bar.querySelector('.lx-crumb strong');const p=document.createElement("small");const slot=side.querySelector('.lx-save-copy strong')?.textContent?.match(/存档\s*\d+/)?.[0];p.textContent=crumb?.textContent||(slot?slot+' · v1.2':'v1.2 · 日常方案');title.append(name,p);menu.after(title);
+    const title=document.createElement("div");title.className="mobile-title";const name=document.createElement("strong");name.textContent="懒月工作台";const crumb=bar.querySelector('.lx-crumb strong');const p=document.createElement("small");const slot=side.querySelector('.lx-save-copy strong')?.textContent?.match(/存档\s*\d+/)?.[0];p.textContent=crumb?.textContent||(slot?slot+' · v1.3':'v1.3 · 日常方案');title.append(name,p);menu.after(title);
     const plan=bar.querySelector(".plan-strip");if(plan)bar.after(plan);
     if(plan){
       const trigger=document.createElement("button");trigger.type="button";trigger.className="mobile-title plan-trigger";
@@ -44,7 +44,7 @@
     const tray=document.createElement("section");tray.className="mobile-drawer-tools";tray.setAttribute("aria-label","常用工具");
     const all=bar.querySelector(".lx-top-tool[data-route=legacy],.lx-top-tool[data-route=daily]"),theme=bar.querySelector(".ly-theme"),run=bar.querySelector("[data-run-all]");
     if(all)tray.append(all);if(theme)tray.append(theme);
-    const update=document.createElement("button");update.type="button";update.className="mobile-update-shortcut";update.dataset.route="settings";update.setAttribute("aria-label","检查软件更新");update.innerHTML=svg('<path d="M12 3v12m-5-5 5 5 5-5m-12 8v3h14v-3"/>')+'<span>软件更新</span>';update.addEventListener("click",close);tray.append(update);if(run)tray.append(run);
+    const notice=side.querySelector(".ly-announce-tools");if(notice){notice.querySelector("[data-new-version]")?.addEventListener("click",close);tray.append(notice);}if(run)tray.append(run);
     const nav=side.querySelector(".lx-nav");nav?.before(tray);
     const bottom=document.createElement("nav");bottom.className="mobile-bottom";bottom.setAttribute("aria-label","快捷导航");
     const route=(location.hash.split('/')[1]||'daily').split('?')[0];

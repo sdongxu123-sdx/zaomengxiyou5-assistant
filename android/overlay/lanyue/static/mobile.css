@@ -699,3 +699,75 @@ body dialog.lx-modal[open].dy-task-dialog .dy-field:has(>input[type=number]:last
   .lx-app.mobile-shell .mobile-drawer-tools #lyThemes{background:light-dark(#fff,var(--ly-19273d,#19273d))!important;isolation:isolate!important;opacity:1!important}
   .lx-app.mobile-shell .mobile-drawer-tools #lyThemes button[data-theme-choice]{position:relative!important;z-index:1!important}
 }
+/* Android compact view: remove duplicated introductions, keep live states,
+   warnings, limits, current strategy and all settings/actions accessible. */
+@media(max-width:1000px){
+  .lx-app.mobile-shell .lx-main .v-list>.plan-list-note{display:none!important}
+  .lx-app.mobile-shell .lx-main .v-list>.lx-daily-head:not(:has(input)){display:none!important}
+  /* On activity / task pages the tools stay accessible in a dense two-column action rail. */
+  .lx-app.mobile-shell .lx-main .v-body:has(>.v-list.lx-daily-body)>.v-tools{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:5px!important;margin-bottom:4px!important
+  }
+  .lx-app.mobile-shell .lx-main .v-body:has(>.v-list.lx-daily-body)>.v-tools>.lx-btn{
+    width:100%;min-width:0;min-height:38px!important;justify-content:center;
+    padding:5px 6px!important;font-size:12px!important;line-height:1.35;white-space:normal!important
+  }
+  .lx-app.mobile-shell .lx-main .v-body:has(>.v-list.lx-daily-body)>.v-tools>.lx-btn:last-child:nth-child(odd){grid-column:1/-1}
+  /* The second river panel already exposes each setting in its task card. */
+  .lx-app.mobile-shell .lx-main .river-zone:has(>.v-list)>p{display:none!important}
+  .lx-app.mobile-shell .lx-main .river-zone:has(>.v-list)>h3{margin-bottom:4px!important}
+  /* Query pages show their own status bar and page title, so the extra
+     generic introductory banner is not necessary; keep the actual constraints. */
+  .lx-app.mobile-shell .lx-main :is(.v-body,.game-panel):has(.lx-status) .pg-port>.pg-harbor{display:none!important}
+  .lx-app.mobile-shell .lx-main .pg-port:has(>.pg-harbor){padding:0!important;border:0!important;background:transparent!important}
+  .lx-app.mobile-shell .lx-main .pg-port:has(>.pg-harbor)>.pg-cards{
+    display:flex!important;flex-direction:column!important;gap:3px!important;margin:3px 0!important
+  }
+  .lx-app.mobile-shell .lx-main .pg-port:has(>.pg-harbor)>.pg-cards>article{
+    min-height:0!important;padding:4px 7px!important;display:grid!important;
+    grid-template-columns:5.5em minmax(0,1fr)!important;gap:6px!important;
+    align-items:start;border:0!important;box-shadow:none!important;background:transparent!important
+  }
+  .lx-app.mobile-shell .lx-main .pg-port:has(>.pg-harbor)>.pg-cards>article>strong{font-size:12px!important;line-height:1.45!important}
+  .lx-app.mobile-shell .lx-main .pg-port:has(>.pg-harbor)>.pg-cards>article>p{margin:0!important;line-height:1.45!important}
+  /* Only the currently selected operation's overview matters. Its warnings,
+     costs, scope and the active operation's own notes remain visible. */
+  .lx-app.mobile-shell .lx-main .pg-welcome>p:not(.active){display:none!important}
+  .lx-app.mobile-shell .lx-main .pg-welcome{padding:7px 9px!important}
+  .lx-app.mobile-shell .lx-main .pg-welcome>h3{margin:0 0 4px!important}
+  .lx-app.mobile-shell .lx-main .pg-welcome>p.active{padding:5px 0!important;margin:0 0 5px!important;line-height:1.45!important}
+  /* Condense strategy notes without hiding any text that specifies
+     challenge limits, costs, expected loot or risk. */
+  .lx-app.mobile-shell .lx-main .v-grid.v-elite-layout+.v-sub{font-size:11px!important;line-height:1.4!important;margin:4px 0!important;padding:0!important}
+  .lx-app.mobile-shell .lx-main .event-extra>summary{font-size:12px!important;line-height:1.4!important;padding-block:8px!important}
+  .lx-app.mobile-shell .lx-main .event-extra>p{font-size:12px!important;line-height:1.45!important;margin:4px 0!important}
+  .lx-app.mobile-shell .lx-main .event-extra:has([data-one])>p{display:none!important}
+}
+
+
+@media(max-width:1000px){
+  .mobile-shell .lx-workspace>.plan-strip{grid-template-columns:minmax(0,1fr) 44px 43px 18px!important}
+  .mobile-shell .plan-strip>[data-plan-op=share]{grid-column:3;grid-row:1;width:43px;height:44px;padding:0;justify-content:center;background:var(--blue-soft);color:var(--blue)}
+  .mobile-shell .plan-strip>[data-save-state]{grid-column:4;grid-row:1}
+  .mobile-shell .plan-strip>[data-save-state]:has(button){grid-column:1/-1;grid-row:2}
+  body dialog.plan-share-dialog[open] .plan-share-part textarea{font-size:14px;min-height:64px;resize:none}
+  body dialog.plan-share-dialog[open] [data-share-copy]{width:100%;min-height:44px}
+}
+
+/* studio.js relocates quick query buttons from the body into the page header
+   on compact tools pages; apply the same two-column rail in that location. */
+@media(max-width:1000px){
+  .lx-app.mobile-shell .lx-main .v11:has(.v-list.lx-daily-body) .ref-card-head>.v-tail:has(>.v-tools){
+    display:flex!important;flex-wrap:wrap!important;flex:1 1 100%!important;min-width:0!important;gap:5px!important
+  }
+  .lx-app.mobile-shell .lx-main .v11:has(.v-list.lx-daily-body) .ref-card-head>.v-tail>.v-tools{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    flex:1 1 100%!important;width:100%!important;min-width:0!important;gap:5px!important;margin:0!important
+  }
+  .lx-app.mobile-shell .lx-main .v11:has(.v-list.lx-daily-body) .ref-card-head>.v-tail>.v-tools>.lx-btn{
+    width:100%;min-width:0;min-height:38px!important;justify-content:center;
+    padding:5px 6px!important;font-size:12px!important;line-height:1.35;white-space:normal!important
+  }
+  .lx-app.mobile-shell .lx-main .v11:has(.v-list.lx-daily-body) .ref-card-head>.v-tail>.v-tools>.lx-btn:last-child:nth-child(odd){grid-column:1/-1}
+}

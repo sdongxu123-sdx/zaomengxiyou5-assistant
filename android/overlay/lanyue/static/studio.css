@@ -1901,3 +1901,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .ly-daily .lx-daily-board .dy-choice .dy-more-preview.dy-more-quiet{flex:1 1 auto;max-width:100%}
 .ly-daily .lx-daily-board .dy-choice .dy-more-preview span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ly-daily .lx-daily-board .dy-choice .lx-select{min-width:0;flex:1 1 auto}
+
+/* Portable plan sharing uses the existing plan and dialog surfaces. */
+.plan-strip>[data-plan-op=share]{font-size:12px;white-space:nowrap;min-height:34px;justify-content:center}
+.plan-share-dialog{width:min(470px,94vw)}
+.plan-share-dialog .plan-share-part + .plan-share-part{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.plan-share-dialog h3{margin:0 0 8px;font-size:15px}
+.plan-share-dialog p{margin:7px 0;color:var(--muted);font-size:12px;line-height:1.5}
+.plan-share-dialog label{display:block;font-size:13px;font-weight:600}
+.plan-share-dialog textarea{display:block;width:100%;min-height:70px;resize:vertical;padding:10px;margin:6px 0 10px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font:inherit;font-size:12px;word-break:break-all;overflow-wrap:anywhere}
+.plan-share-dialog [data-share-copy]{min-height:36px}

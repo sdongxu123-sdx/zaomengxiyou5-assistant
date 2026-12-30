@@ -2158,6 +2158,8 @@ class Workbench:
         return state
 
     def edit_plan_tabs(self,body):
+        if isinstance(body,dict) and body.get("action") in ("export","import"):
+            return self._share_plan_tabs(body)
         if not isinstance(body,dict) or set(body)!={"action","id","name","revision"}:
             raise ValidationError("请刷新后重新操作方案。")
         with self._lock:
@@ -2168,6 +2170,39 @@ class Workbench:
             except ValueError as exc:
                 raise ValidationError(str(exc)) from exc
         return self.bootstrap()
+
+    def _share_plan_tabs(self,body):
+        from .plan_share import export_plan, import_plan
+        action=body["action"]
+        fields={"action","id","revision"} if action=="export" else {"action","code","name","revision"}
+        if set(body)!=fields:
+            raise ValidationError("分享码请求字段无效。")
+        with self._lock:
+            self._account_idle_locked("导入或分享方案")
+            self._check_daily_locked(body["revision"])
+            allowed=set(self._engine_status().get("real_tasks") or [])-RETIRED
+            try:
+                if action=="export":
+                    if not isinstance(body["id"],str):
+                        raise ValueError("方案编号无效。")
+                    snapshot=self.storage.export_tabs(body["id"])
+                    return export_plan(snapshot["plan"],snapshot["task_options"],allowed)
+                payload=import_plan(body["code"],allowed)
+                options=payload["task_options"]
+                for key, values in options.items():
+                    # Validate all imported selections even when not currently
+                    # checked. This does not launch or schedule a game task.
+                    self.engine.validate([key],{key:execution_options(key,values)})
+                if payload["plan"]:
+                    self.engine.validate(payload["plan"],{
+                        key:execution_options(key,options[key])
+                        for key in payload["plan"]})
+                receipt=self.storage.import_tabs(body["name"],payload)
+            except (ValueError,TypeError,KeyError) as exc:
+                raise ValidationError(str(exc)) from exc
+        result=self.bootstrap()
+        result["plan_import"]={**receipt,"review":payload["review"]}
+        return result
 
     def set_plan(self, plan, *, daily=None):
         if not isinstance(plan, list) or not all(isinstance(key, str) for key in plan):

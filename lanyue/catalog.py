@@ -11,7 +11,7 @@ from functools import lru_cache
 import json
 from pathlib import Path
 
-VERSION = "1.1"
+VERSION = "1.2"
 _STAGE_DATA = json.loads(
     (Path(__file__).with_name("data") / "stages.json").read_text(encoding="utf-8")
 )

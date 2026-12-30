@@ -17,6 +17,9 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 MAX_BODY_BYTES = 64 * 1024
 
 STATIC_FILES = {
+    "/announcements.js": ("announcements.js","text/javascript; charset=utf-8"),
+    "/announcements.css": ("announcements.css","text/css; charset=utf-8"),
+    "/release-announcements.json": ("release-announcements.json","application/json; charset=utf-8"),
     "/mobile.css": ("mobile.css","text/css; charset=utf-8"),
     "/mobile.js": ("mobile.js","application/javascript; charset=utf-8"),
     "/": ("index.html", "text/html; charset=utf-8"),
@@ -232,6 +235,10 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             return
         if path == "/api/accounts/saves":
             self._send_json(200, self.server.workbench.read_role_saves())
+            return
+        if path == "/api/software-announcements":
+            from .release_announcements import read
+            self._send_json(200, read())
             return
         if path in STATIC_FILES:
             name, content_type = STATIC_FILES[path]
