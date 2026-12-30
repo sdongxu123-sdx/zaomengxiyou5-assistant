@@ -3662,7 +3662,7 @@
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.3 · 11030';
+    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.3 · 11034';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');
@@ -5329,9 +5329,10 @@
     const navGroup=target.closest('[data-nav-group]');
     if(navGroup){
       const id=navGroup.dataset.navGroup,group=branches.get(id);
-      // The label opens the group's first child. The chevron is the explicit
-      // fold control, so either behavior remains available.
-      if(!target.closest('.nav-caret')&&group?.children.length){goNavLeaf(group.children[0].id,id);return;}
+      // An open group can be collapsed from anywhere on its row, without
+      // navigating away from the currently displayed child. A closed group
+      // label still opens its first child; the caret can expand just the list.
+      if(!navOpen[id]&&!target.closest('.nav-caret')&&group?.children.length){goNavLeaf(group.children[0].id,id);return;}
       navOpen[id]=!navOpen[id];renderApp(true);
       const opened=$('.lx-nav [data-nav-group="'+id+'"]');
       if(opened){const parent=opened.parentElement,nav=opened.closest('.lx-nav');

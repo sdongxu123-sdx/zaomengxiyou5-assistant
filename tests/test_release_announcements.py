@@ -46,8 +46,8 @@ class BulletinTests(unittest.TestCase):
         self.assertTrue({"1.1","1.2"}.issubset({x["version"] for x in result["items"] if x["platform"]=="windows"}))
         self.assertTrue({"1.1","1.2","1.3"}.issubset({x["version"] for x in result["items"] if x["platform"]=="android"}))
         self.assertGreaterEqual(next(x["build"] for x in result["items"] if x["platform"]=="windows" and x["version"]=="1.2"),11020)
-        self.assertEqual(next((x["version"], x["build"]) for x in result["items"] if x["platform"]=="windows"),("1.3",11030))
-        self.assertEqual(next((x["version"], x["build"]) for x in result["items"] if x["platform"]=="android"),("1.4",11033))
+        self.assertEqual(next((x["version"], x["build"]) for x in result["items"] if x["platform"]=="windows"),("1.3",11034))
+        self.assertEqual(next((x["version"], x["build"]) for x in result["items"] if x["platform"]=="android"),("1.4",11035))
 
     def test_duplicate_build_not_duplicate_public_version(self):
         old={**item(100),"items":["old","shared"]}

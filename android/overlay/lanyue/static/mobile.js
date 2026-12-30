@@ -86,7 +86,8 @@
   };
   document.addEventListener("click",e=>{
     if(!small())return;
-    if(e.target.closest(".lx-sidebar [data-nav-leaf],.lx-sidebar [data-route],.lx-sidebar [data-run-all]")||(e.target.closest(".lx-sidebar [data-nav-group]")&&!e.target.closest(".nav-caret")))close();
+    // Keep the drawer open for either parent-row or caret toggles; close only when a destination is selected.
+    if(e.target.closest(".lx-sidebar [data-nav-leaf],.lx-sidebar [data-route],.lx-sidebar [data-run-all]"))close();
   },true);
   document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
   const queue=()=>{if(!scheduled){scheduled=true;requestAnimationFrame(add);}};
