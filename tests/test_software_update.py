@@ -13,7 +13,7 @@ p=Path(__file__).resolve().parents[1]/"desktop/apply_update.py"
 spec=importlib.util.spec_from_file_location("apply_update",p)
 installer=importlib.util.module_from_spec(spec);spec.loader.exec_module(installer)
 
-def release(build=11009):
+def release(build=11010):
     tag="v1.1-build"+str(build)
     name=u.PLATFORM_FILES["windows"]
     return {"tag_name":tag,"draft":False,"prerelease":False,"body":"notes",
@@ -21,9 +21,18 @@ def release(build=11009):
             "browser_download_url":"https://github.com/"+u.REPO+"/releases/download/"+tag+"/"+name}]}
 
 class UpdaterTest(unittest.TestCase):
+    def test_public_feed_and_fallback(self):
+        published=release()
+        with patch.object(u,"_read_release",return_value=published) as read:
+            self.assertEqual(u._release(),published)
+            self.assertEqual(read.call_args.args,(u.FEED,"raw.githubusercontent.com"))
+        with patch.object(u,"_read_release",side_effect=[OSError("offline"),published]) as read:
+            self.assertEqual(u._release(),published)
+            self.assertEqual(read.call_count,2)
+
     def test_checks(self):
         self.assertTrue(u.select_release(release(),"windows")["available"])
-        self.assertFalse(u.select_release(release(11008),"windows")["available"])
+        self.assertFalse(u.select_release(release(11009),"windows")["available"])
         self.assertFalse(u.select_release(release(),"android")["available"])
         a=release();a["draft"]=True
         self.assertFalse(u.select_release(a,"windows")["available"])
@@ -54,7 +63,7 @@ class UpdaterTest(unittest.TestCase):
             def __enter__(self):return self
             def __exit__(self,*args):pass
         with tempfile.TemporaryDirectory() as tmp,patch.object(u,"check",return_value=u.select_release(release(),"windows")),patch.object(u,"urlopen",return_value=Stream()):
-            with self.assertRaises(ValueError):u.stage(tmp,11009)
+            with self.assertRaises(ValueError):u.stage(tmp,11010)
             self.assertFalse((Path(tmp)/"software-update/ready.json").exists())
     def test_good_download(self):
         class Stream:
@@ -64,7 +73,7 @@ class UpdaterTest(unittest.TestCase):
             def __enter__(self):return self
             def __exit__(self,*args):pass
         with tempfile.TemporaryDirectory() as tmp,patch.object(u,"check",return_value=u.select_release(release(),"windows")),patch.object(u,"urlopen",return_value=Stream()),patch.object(u,"platform",return_value="windows"):
-            self.assertTrue(u.stage(tmp,11009)["ready"])
-            self.assertEqual(u.verify_staged(tmp)["target"],11009)
+            self.assertTrue(u.stage(tmp,11010)["ready"])
+            self.assertEqual(u.verify_staged(tmp)["target"],11010)
             (Path(tmp)/"software-update"/u.PLATFORM_FILES["windows"]).write_bytes(b"bad")
             with self.assertRaises(ValueError):u.verify_staged(tmp)

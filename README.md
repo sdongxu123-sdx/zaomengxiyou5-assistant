@@ -98,10 +98,12 @@
 - 在客户端打开「游戏与配置 → 软件更新」，检查正式发行版。若有新版本，点击「立即更新」，核验 SHA-256 后安装；已有方案、账号、存档及游戏配置仍留在本机。
 - Android 必须以同包名、同签名覆盖安装，不要先卸载。首次需系统授权安装应用并确认更新。Windows 必须退出当前任务，由独立更新进程原位替换软件文件，异常时回滚。
 - 官方游戏配表的独立自动适配与软件升级相互独立。软件更新只读取本项目 GitHub Releases，不从参考工具箱直接运行新代码。
-- 发布 tag 格式 `v1.1-build11008`（保持递增数字）；正式发行版必须上传 `Lanyue-Windows-update.zip` 和 `Lanyue-Android.apk` 两个命名固定的资产，GitHub 提供 SHA-256。先验证两端安装，再公开 release。下一次提升 `lanyue/software_update.py`、Android versionCode 和资产标记的 build 编号；同步 Android bundle-files.txt 并重建签名 APK。
-- Windows 更新包由 `python desktop/pack_update.py Lanyue-Windows-update.zip` 生成；需先构建 Windows 外壳。便携全量包可作为初次安装使用，软件更新包不包含 Python 运行时。11007 及更早版本需要首次手动升级至 11008，之后可内置检查更新。
+- 发布 tag 格式 `v1.1-build11009`（保持递增数字）；正式发行版必须上传 `Lanyue-Windows-update.zip` 和 `Lanyue-Android.apk` 两个命名固定的资产，GitHub 提供 SHA-256。先验证两端安装，再公开 release。下一次提升 `lanyue/software_update.py`、Android versionCode 和资产标记的 build 编号；同步 Android bundle-files.txt 并重建签名 APK。
+- Windows 更新包由 `python desktop/pack_update.py Lanyue-Windows-update.zip` 生成；需先构建 Windows 外壳。便携全量包可作为初次安装使用，软件更新包不包含 Python 运行时。11007 及更早版本建议首次手动升级至 11009，之后可内置检查更新。
 ### 11008 更新内容
 
 - 引入独立软件更新检查，校验发行包、Windows 退出后原位替换与回滚，Android 同签名覆盖安装。
 - 参考工具箱更新思路：https://github.com/Li-YongChao-sdu/zm5-toolbox （2026-12-22、12-27、12-29）。新增官方主线连续关卡识别、蛮荒解锁状态区分、连接快速失败和心跳限频、明确未扣资源时才跳过出售拒绝。
 - 已有活动动态配置与过期隐藏保留，节日登录门槛、时间窗口、奖励表继续校验；配置缺失时不发游戏写请求。未知玩法仍需验证，不猜测协议。
+### 11009 更新补充
+新增免登录 GitHub Raw 发行清单，公共 API 受限时仍可检查版本；已校验的下载包可复用。发布完成后同步仓库根目录 release-feed.json（包含正式 tag、文件大小、SHA-256 和公开下载地址）。
