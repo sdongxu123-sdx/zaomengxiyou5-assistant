@@ -12,7 +12,7 @@ from urllib.error import HTTPError
 
 REPO = "sdongxu123-sdx/zaomengxiyou5-assistant"
 API = "https://api.github.com/repos/" + REPO + "/releases/latest"
-FEED = "https://raw.githubusercontent.com/" + REPO + "/main/release-feed.json"
+FEED = "https://raw.githubusercontent.com/" + REPO + "/main/windows-release-feed.json"
 BUILD = 11009
 PLATFORM_FILES = {"windows": "Lanyue-Windows-update.zip", "android": "Lanyue-Android.apk"}
 MAX_ASSET = 512 * 1024 * 1024

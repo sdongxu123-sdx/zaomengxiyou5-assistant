@@ -1,0 +1,14 @@
+{
+  "tag_name": "v1.1-build11009",
+  "draft": false,
+  "prerelease": false,
+  "body": "## v1.1 build 11009\n- 公开版本清单备用通道：无需登录、不受公共 API 每 IP 配额限制，已实测公开文件下载与 SHA-256 校验。\n- 更新包下载后校验并复用，Android 首次系统安装授权后可继续覆盖升级。\n- 包含 11008 的动态主线与活动、蛮荒解锁状态、连接心跳、出售异常核对等改进。\n\nWindows：首次安装使用 Lanyue-Windows-portable.zip；已有旧版关闭工作台后用 Lanyue-Windows-update.zip 覆盖程序文件，保留 data。Android：使用 Lanyue-Android.apk 覆盖安装，不要卸载。安装此版本后，在「游戏与配置 → 软件更新」即可检查并安装后续版本。Android 需系统确认安装。\n\n所有安装包和测试截图均无真实账号、存档、密码或签名密钥。",
+  "assets": [
+    {
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.1-build11009/Lanyue-Android.apk",
+      "digest": "sha256:415fc0d47ad7371d98070c5c2a6bf463af18ae39028fad7d980b964fb1f642fa",
+      "name": "Lanyue-Android.apk",
+      "size": 36410631
+    }
+  ]
+}

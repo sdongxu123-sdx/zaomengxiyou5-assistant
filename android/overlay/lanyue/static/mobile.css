@@ -581,3 +581,82 @@ body dialog.lx-modal[open].dy-task-dialog .dy-field:has(>input[type=number]:last
   body dialog.lx-modal[open] .ly-number .ly-arrows button::before{content:"+";width:auto;height:auto;border:0;transform:none!important;font-size:23px;font-weight:400;line-height:1}
   body dialog.lx-modal[open] .ly-number .ly-arrows button[data-count-step="-1"]::before{content:"−"}
 }
+
+/* v1.2 Android: daily task cards keep the primary task/action first.
+   Single-option rows share one compact control line; rows with detailed
+   settings retain full-width options and a quiet count/status footer. */
+@media(max-width:1000px){
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-body>.lx-daily-row[data-key]:has(>.ly-number.dy-number-only){
+    grid-template-columns:20px minmax(0,1fr) 76px 62px!important;
+    grid-template-areas:"check name name run" "choice choice choice choice" "status status count count"!important;
+    gap:3px 6px!important;padding:5px 10px 7px!important;margin-bottom:6px!important;
+  }
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-body>.lx-daily-row[data-key]:has(>.ly-number.dy-number-only):not(:has(>.dy-choice>.dy-more)){
+    grid-template-columns:20px minmax(0,1fr) 50px 62px!important;
+    grid-template-areas:"check name status run" "choice choice count count"!important;
+  }
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]:has(>.ly-number.dy-number-only)>.lx-daily-state{
+    grid-area:status!important;justify-self:start!important;text-align:left!important;max-width:100%!important;white-space:nowrap!important;
+    font-size:11px!important;line-height:1.35!important;
+  }
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]:has(>.ly-number.dy-number-only):not(:has(>.dy-choice>.dy-more))>.lx-daily-state{
+    justify-self:end!important;text-align:right!important;
+  }
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]>.ly-number.dy-number-only{
+    grid-area:count!important;justify-self:end!important;align-self:center!important;
+    width:118px!important;max-width:100%!important;min-width:0!important;margin:0!important;
+    padding:0!important;gap:0!important;
+  }
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]>.ly-number.dy-number-only>div{width:100%!important;gap:0!important;min-width:0!important}
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]>.ly-number.dy-number-only .ly-step-field{
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    grid-template-columns:36px minmax(24px,1fr) 36px!important;
+    height:36px!important;min-height:36px!important;border-radius:9px!important;
+    background:var(--card)!important;box-shadow:none!important;
+  }
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]>.ly-number.dy-number-only .ly-step-field input[data-manual]{
+    height:34px!important;min-height:34px!important;font-size:14px!important;
+    font-variant-numeric:tabular-nums;background:transparent!important;
+  }
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]>.ly-number.dy-number-only .ly-arrows button{
+    width:36px!important;min-width:36px!important;height:34px!important;min-height:34px!important;
+    background:var(--inset)!important;color:var(--blue)!important;
+  }
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]>.ly-number.dy-number-only .ly-arrows button:disabled{opacity:.45}
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]>.ly-number.dy-number-only .ly-arrows button::before{font-size:18px!important;font-weight:500!important}
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]>.dy-quota{
+    width:118px!important;
+  }
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]>.dy-quota select{
+    width:100%!important;height:36px!important;min-height:36px!important;font-size:13px!important;border-radius:9px!important;
+    font-variant-numeric:tabular-nums;
+  }
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]>.ly-number.dy-number-only small{margin:0!important;font-size:10px!important;line-height:1.3!important;text-align:center}
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]>.ly-number.dy-number-only small:empty{display:none!important}
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]:has(>.ly-number.dy-number-only)>.dy-choice{min-width:0!important;overflow:visible!important;margin:0!important}
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]:has(>.ly-number.dy-number-only)>.dy-choice .lx-select{min-width:0!important;text-overflow:ellipsis!important}
+  @media(max-width:355px){
+    .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-body>.lx-daily-row[data-key]:has(>.ly-number.dy-number-only):not(:has(>.dy-choice>.dy-more)){
+      grid-template-columns:20px minmax(0,1fr) 68px 58px!important;
+      grid-template-areas:"check name name run" "choice choice choice choice" "status status count count"!important;
+    }
+    .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]:has(>.ly-number.dy-number-only)>.lx-daily-state{justify-self:start!important;text-align:left!important}
+  }
+}
+
+/* A strategy plus detailed settings shares the settings/quantity line.
+   Keep the strategy full-width so long Chinese labels remain readable. */
+@media(min-width:356px) and (max-width:1000px){
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-body>.lx-daily-row[data-key]:has(>.ly-number.dy-number-only):has(>.dy-choice>.dy-more){
+    grid-template-columns:20px minmax(0,1fr) 50px 62px!important;
+    grid-template-areas:"check name status run" "choice choice count count"!important;
+  }
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-body>.lx-daily-row[data-key]:has(>.ly-number.dy-number-only):has(>.dy-choice>.dy-more):has(>.dy-choice>.lx-select){
+    grid-template-areas:"check name status run" "option option option option" "settings settings count count"!important;
+  }
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]:has(>.ly-number.dy-number-only):has(>.dy-choice>.dy-more):has(>.dy-choice>.lx-select)>.dy-choice{display:contents!important}
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]:has(>.ly-number.dy-number-only):has(>.dy-choice>.dy-more)>.lx-daily-state{justify-self:end!important;text-align:right!important}
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]:has(>.ly-number.dy-number-only):has(>.dy-choice>.dy-more)>.dy-choice>.lx-select{grid-area:option!important;width:100%!important;min-height:33px!important;margin:0!important}
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]:has(>.ly-number.dy-number-only):has(>.dy-choice>.dy-more)>.dy-choice>.dy-more{grid-area:settings!important;width:100%!important;min-width:0!important;min-height:36px!important;margin:0!important;align-self:center!important}
+  .lx-app.mobile-shell .lx-main .lx-daily-board .lx-daily-row[data-key]:has(>.ly-number.dy-number-only):has(>.dy-choice>.dy-more)>.dy-choice>.dy-more>span{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2!important;overflow:hidden!important;min-width:0!important}
+}

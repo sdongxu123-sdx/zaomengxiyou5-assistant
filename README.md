@@ -1,12 +1,12 @@
 # 造梦西游5助手 · 懒月工作台
 
-**Lanyue Workbench v1.1** · Windows / Android · 本地独立运行
+**Lanyue Workbench · Windows v1.1 / Android v1.2** · Windows / Android · 本地独立运行
 
 把日常玩法、副本挑战、账号与存档管理、背包整理和养成工具放进一个统一的工作台。已经设好的方案可以反复使用，日常按选择与实际可用次数执行，不必在不同界面之间频繁切换。
 
 这是个人维护的非官方游戏辅助工作台，与游戏运营方无隶属关系。
 
-[下载正式发行版](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/latest) · [全部版本](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases) · [问题反馈](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/issues)
+[Windows v1.1 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.1-build11009) · [Android v1.2 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.2-build11010) · [全部版本](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases) · [问题反馈](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/issues)
 
 ## 界面预览
 
@@ -107,3 +107,9 @@
 - 已有活动动态配置与过期隐藏保留，节日登录门槛、时间窗口、奖励表继续校验；配置缺失时不发游戏写请求。未知玩法仍需验证，不猜测协议。
 ### 11009 更新补充
 新增免登录 GitHub Raw 发行清单，公共 API 受限时仍可检查版本；已校验的下载包可复用。发布完成后同步仓库根目录 release-feed.json（包含正式 tag、文件大小、SHA-256 和公开下载地址）。
+
+### 独立版本（Windows v1.1 / Android v1.2）
+- 从本次起，Windows 和 Android 分别维护自己的版本号，每次只将修改的平台版本递增 0.1；构建编号全局递增，用来避免发行标签冲突。
+- Windows 正式包保持 build 11009；Android v1.2（build 11010）优化一键日常次数选择和卡片密度，未改变 Windows 程序或保存方案。
+- 正式平台清单分别为 windows-release-feed.json 和 android-release-feed.json；只给发生改动的平台上传对应的发行资产。现有 11009 客户端仍使用 legacy release-feed.json 进入首次独立更新；它不应安装其他平台的包。
+- [Windows v1.1 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.1-build11009)；[Android v1.2 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.2-build11010)。
