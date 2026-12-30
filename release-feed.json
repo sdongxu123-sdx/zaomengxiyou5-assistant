@@ -1,21 +1,21 @@
 {
-  "tag_name": "v1.3-build11021",
+  "tag_name": "v1.3-build11023",
   "draft": false,
   "prerelease": false,
-  "body": "## Android v1.3 修复版（build 11021）\r\n- 重整手机版日常任务卡和方案栏，保存提示改为明确文字，选项、次数、状态及执行布局统一。\n- 点击主界面右上角账号图标即可快捷切换已有存档，支持刷新和切换账号，原方案保留。\r\n- 更新公告按公开版本与平台合并，同平台同版本只保留一条，隐藏内部构建号。\n- 轮回试炼真实服务器返回字符串票数，已兼容并增加独立读取按钮和明确错误提示。当前账号一次只读查询成功确认10个候选与投票资格；投票提交和确认回读使用相同格式离线验证，未代替用户投票。\n- 轮回目标不再默认13层，首次需要明确选择，原方案的已选目标保留；仅领奖无需目标。\n- 母分类默认首个子页面并保留分类标签，直接打开子项只显示子项标题，独立业务操作标签保留。\r\n公开版本号保持不变，仅提升内部构建号。软件内更新保留原有账户与方案。\r\n",
-  "published_at": "2026-12-30T12:12:11Z",
+  "body": "## Android v1.3 修复版（build 11023）\r\n- 优化挂机对战子页的参数区、状态与执行确认、文案及移动端响应式布局，保留既有业务导航。\n- 世界BOSS、联盟BOSS新增最长等待；斗神大会、灵宠乱斗开放原有停止次数和相关保护参数。默认值、执行流程和原有保护上限保持一致，可选设置只允许更早停止，不延长原保护期限。\n- 挂机对战设置按当前存档保存和恢复默认；保存设置不发送战斗请求，执行前仍需明确确认。擂台竞猜保留原有读取、选择和单次确认，不增加任何自动猜奖/提交。\n- 保留原有一键日常方案和其他已设参数。双端公开版本号不变，仅内部构建号增加。\r\n\n- 一键日常新增勾选锁，锁定后不可误勾选或取消，仍可调整参数和执行；锁定状态跨重启保留。\n- 世界/联盟 BOSS 进房后展示服务器推送的实时血量、本人累计伤害及排行；世界分高低档，排行榜仅展示服务端实际返回的前列名次与伤害占比，不推算其他玩家绝对伤害。\n- 修正明确无伤害技能段和异常数值处理，保留原有战斗逻辑。双端模拟回归通过，未使用真实账号进行战斗验证。\n\r\n- 修复联盟仓库的库存及背包汇总读取、职务限购额度、购买/捐献参数和费用校验；交易前保留确认，结果回读核实，异常不自动重发。双端模拟验证通过，未执行真实交易。\r\n",
+  "published_at": "2026-12-30T12:44:44Z",
   "assets": [
     {
-      "size": 36447495,
-      "digest": "sha256:5d6ccf05a7b0d33af7c1a53a77616f1e6a05959494ef19fdb2c1f6195450323a",
       "name": "Lanyue-Android.apk",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11021/Lanyue-Android.apk"
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11023/Lanyue-Android.apk",
+      "digest": "sha256:cebc29b0fc80175b6aa3578cb3f07c1404dd6ef6e56c4fe6d2eefd3477a00578",
+      "size": 36459783
     },
     {
-      "size": 15297740,
-      "digest": "sha256:2f60f0166f6c14aa0782ddb5c642b964979e8676e9ac77c73af67b5c80f1df74",
       "name": "Lanyue-Windows-update.zip",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11021/Lanyue-Windows-update.zip"
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11023/Lanyue-Windows-update.zip",
+      "digest": "sha256:3d84f1ec8ae33bf93e35f56ef72e45a2da759ea8836ac0ecbf60bec69191a0ce",
+      "size": 15312539
     }
   ]
 }
