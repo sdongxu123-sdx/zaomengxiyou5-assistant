@@ -1,21 +1,21 @@
 {
-  "tag_name": "v1.4-build11026",
+  "tag_name": "v1.3-build11028",
   "draft": false,
   "prerelease": false,
-  "body": "## Windows v1.4\r\n- 将世界与联盟 BOSS 的挑战目标、等待和执行选项合并为紧凑设置区，减少空白，保留现有功能与设置。\r\n- 双端不同屏幕宽度离线检查通过，不改变挑战逻辑与已有方案。\r\n",
-  "published_at": "2026-12-30T13:35:37Z",
+  "body": "## Windows v1.3 修订版\r\n- 保留世界与联盟 BOSS 紧凑设置布局、实时战况、输出调节和分页体验。\r\n- 公开版本号按约定为 v1.3，内部构建号递增，已安装版本可正常覆盖更新。\r\n",
+  "published_at": "2026-12-30T13:43:45Z",
   "assets": [
     {
-      "digest": "sha256:6f179825a9b70adf253acf234d58c4141aa4a6247659f443e74d6ad716de8b12",
+      "size": 34733962,
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11028/Lanyue-Windows-portable.zip",
       "name": "Lanyue-Windows-portable.zip",
-      "size": 34733919,
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.4-build11026/Lanyue-Windows-portable.zip"
+      "digest": "sha256:61c4b84fe8d4ec50577eac035f3fdd6d91c93369eb1b20ce7decebaf40fb5e82"
     },
     {
-      "digest": "sha256:89ecba762e61daca11f9093d933ac73807560b8bb5f70521c61ed809c5233441",
+      "size": 15321460,
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11028/Lanyue-Windows-update.zip",
       "name": "Lanyue-Windows-update.zip",
-      "size": 15321417,
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.4-build11026/Lanyue-Windows-update.zip"
+      "digest": "sha256:ca28ea35afe32537cf516bcb66d99c6f3de57c9e3c88986fca750a6933b78090"
     }
   ]
 }

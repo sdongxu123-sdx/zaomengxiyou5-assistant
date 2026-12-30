@@ -1,15 +1,15 @@
 {
-  "tag_name": "v1.5-build11027",
+  "tag_name": "v1.4-build11029",
   "draft": false,
   "prerelease": false,
-  "body": "## Android v1.5\r\n- 将世界与联盟 BOSS 的挑战目标、等待和执行选项合并为紧凑设置区，减少空白，保留现有功能与设置。\r\n- 双端不同屏幕宽度离线检查通过，不改变挑战逻辑与已有方案。\r\n",
-  "published_at": "2026-12-30T13:35:40Z",
+  "body": "## Android v1.4 修订版\r\n- 保留世界与联盟 BOSS 紧凑设置布局、实时战况、输出调节和分页体验。\r\n- 公开版本号按约定为 v1.4，内部构建号递增，已安装版本可正常覆盖更新。\r\n- 重新调整挂机对战底部保存/执行栏比例，主按钮突出，状态与次要操作更紧凑。\r\n",
+  "published_at": "2026-12-30T13:43:48Z",
   "assets": [
     {
-      "digest": "sha256:6154068805723ecc12e85a96d500d63602c911227d96a9598f82933323c3fd41",
-      "name": "Lanyue-Android.apk",
       "size": 36472071,
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.5-build11027/Lanyue-Android.apk"
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.4-build11029/Lanyue-Android.apk",
+      "name": "Lanyue-Android.apk",
+      "digest": "sha256:67d69c31a4e193af71e9d504a6b217f7a869c90444854598fd307977d4a08830"
     }
   ]
 }
