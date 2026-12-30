@@ -1,15 +1,15 @@
 {
-  "tag_name": "v1.4-build11025",
+  "tag_name": "v1.5-build11027",
   "draft": false,
   "prerelease": false,
-  "body": "## Android v1.4\r\n- 世界 BOSS 与联盟 BOSS 页面新增独立、常驻的「房间实时战况 / 输出排行」区域，未进房时也有清楚入口和待接收提示。\r\n- 对照游戏界面展示 BOSS 当前/最大生命、真实参战人数、本人伤害占比、服务器返回的排名；世界 BOSS 按高战/普通排行展示，包含有效0%数据，未下发的字段不推算。\r\n- 区分只读刷新房间列表和实际挑战入房：列表可以读取房间人数与血量快照，真实排行由当前入房会话推送，挑战次数为0不会绕过限制。\r\n- 修复斗神大会及灵宠乱斗内容卡片边距；删去世界BOSS错误的面板战力、世界币展示，检查联盟BOSS布局。\r\n- 不改变原执行逻辑，不修改已保存日常方案。官方客户端字段核对与离线模拟回归通过，未进行真实战斗；实际进房推送需有挑战次数时验收。\r\n\r\n- 实时排行下方独立输出调节区；在本次预先确认的参数范围内，对当前策略实际适用的参数提供即时生效回执，不新增挑战、不恢复已结束或已挂机攻击。\r\n- 按屏幕容纳情况将过长的挂机对战模块分为可切换的两页，不强制更改原本合适的布局。\r\n",
-  "published_at": "2026-12-30T13:20:51Z",
+  "body": "## Android v1.5\r\n- 将世界与联盟 BOSS 的挑战目标、等待和执行选项合并为紧凑设置区，减少空白，保留现有功能与设置。\r\n- 双端不同屏幕宽度离线检查通过，不改变挑战逻辑与已有方案。\r\n",
+  "published_at": "2026-12-30T13:35:40Z",
   "assets": [
     {
-      "size": 36472071,
-      "digest": "sha256:892229bbfd718da9dc56689aa6ef3a0279843b64386ca4d3d9fc09d3304380f3",
+      "digest": "sha256:6154068805723ecc12e85a96d500d63602c911227d96a9598f82933323c3fd41",
       "name": "Lanyue-Android.apk",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.4-build11025/Lanyue-Android.apk"
+      "size": 36472071,
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.5-build11027/Lanyue-Android.apk"
     }
   ]
 }
