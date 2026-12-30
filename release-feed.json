@@ -1,14 +1,21 @@
 {
-  "tag_name": "v1.2-build11011",
+  "tag_name": "v1.3-build11013",
   "draft": false,
   "prerelease": false,
-  "body": "## Android v1.2 修复版（11011）\n- 修复手机版主题菜单在侧栏左侧截断、层级遮挡，八种主题完整显示，深浅主题切换正常。\n- 加入侧栏软件更新快捷入口，并改进首次安装授权后继续打开安装程序的流程。\n- 320/420 两种宽度分别扫描 89 个页面和弹窗状态，52 项交互测试通过。未使用真实账号。\n- 保留 Android v1.2 的公开版本号，仅构建号增加；Windows v1.1 不变，原有方案与存档不改。\n\n在已安装的懒月工作台中打开「游戏与配置 → 软件更新」，点击检查更新和立即更新；首次按 Android 系统提示授权并确认安装即可，不需要手动下载 APK 再卸载重装。",
+  "body": "## Android v1.3（build 11013）\n- 更新公告及历史版本可在手机侧栏直接打开；有新版本才显示快捷更新。\n- 支持复制方案分享码及跨设备导入新方案，不覆盖已有配置。\n- 精简副本与活动的重复介绍，优化常用工具排布；保留主要设置、次数及费用风险提示。\n- Android 独立版本 v1.3，Windows 发布为 v1.2。原有账号、存档和方案保留。\n\n在已安装的工作台「游戏与配置 → 软件更新」直接升级，按 Android 系统提示确认即可。勿先卸载。附带 Windows update.zip 仅用于 v1.1 旧共用更新清单的迁移兼容，Windows 正式版本仍为 v1.2。\r\n",
+  "published_at": "2026-12-30T10:43:14Z",
   "assets": [
     {
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.2-build11011/Lanyue-Android.apk",
-      "digest": "sha256:503f7740336d52f2016d4a599ac819967319883a84669b8b0eaf3181fbb9da60",
       "name": "Lanyue-Android.apk",
-      "size": 36410631
+      "size": 36422919,
+      "digest": "sha256:7b5ca0983c88813e730bfaefad4cd030efaa32f9e004e1d8d5e82be55876fee8",
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11013/Lanyue-Android.apk"
+    },
+    {
+      "name": "Lanyue-Windows-update.zip",
+      "size": 15267906,
+      "digest": "sha256:5e6cd44043cf174cef51c797c863ca491edd52b0c40885045fd991686b76adda",
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11013/Lanyue-Windows-update.zip"
     }
   ]
 }

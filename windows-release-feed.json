@@ -1,20 +1,21 @@
 {
-  "tag_name": "v1.1-build11009",
+  "tag_name": "v1.2-build11012",
   "draft": false,
   "prerelease": false,
-  "body": "## v1.1 build 11009\n- 公开版本清单备用通道：无需登录、不受公共 API 每 IP 配额限制，已实测公开文件下载与 SHA-256 校验。\n- 更新包下载后校验并复用，Android 首次系统安装授权后可继续覆盖升级。\n- 包含 11008 的动态主线与活动、蛮荒解锁状态、连接心跳、出售异常核对等改进。\n\nWindows：首次安装使用 Lanyue-Windows-portable.zip；已有旧版关闭工作台后用 Lanyue-Windows-update.zip 覆盖程序文件，保留 data。Android：使用 Lanyue-Android.apk 覆盖安装，不要卸载。安装此版本后，在「游戏与配置 → 软件更新」即可检查并安装后续版本。Android 需系统确认安装。\n\n所有安装包和测试截图均无真实账号、存档、密码或签名密钥。",
+  "body": "## Windows v1.2（build 11012）\n- 侧栏新增更新公告，支持查看历史版本与发布日期；只有检测到新版才显示新版本更新。\n- 方案栏新增分享码复制及导入，导入新建独立方案、不覆盖现有配置。分享码不包含本机身份与秘密信息。\n- Windows 和 Android 独立维护版本；原有数据及方案不变。\n\n已有安装可在「游戏与配置 → 软件更新」升级；首次安装使用便携包完整解压。\r\n",
+  "published_at": "2026-12-30T10:43:13Z",
   "assets": [
     {
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.1-build11009/Lanyue-Windows-portable.zip",
-      "digest": "sha256:a15b0503eec41a380519bea2dfe732c5b5564c8f81514aeff865908d23a0e19f",
       "name": "Lanyue-Windows-portable.zip",
-      "size": 34816557
+      "size": 34680408,
+      "digest": "sha256:8e2cadc6f01b464fa97aadb3805716be18cdd1ff81c19435d36eb0ffab06f1de",
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.2-build11012/Lanyue-Windows-portable.zip"
     },
     {
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.1-build11009/Lanyue-Windows-update.zip",
-      "digest": "sha256:82eb997251b49799435036c0db26ddb39c651ca724d37e70dea307cc6a89ff66",
       "name": "Lanyue-Windows-update.zip",
-      "size": 15257272
+      "size": 15267906,
+      "digest": "sha256:5e6cd44043cf174cef51c797c863ca491edd52b0c40885045fd991686b76adda",
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.2-build11012/Lanyue-Windows-update.zip"
     }
   ]
 }
