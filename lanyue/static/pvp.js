@@ -133,7 +133,7 @@
   function schedulePoll() {
     if (pvp.timer || !busy()) return;
     pvp.timer = setTimeout(async () => {
-      pvp.timer = null;const seq=pvp.stateSeq,scope=pvp.scope;
+      pvp.timer = null;const seq=pvp.stateSeq,scope=pvp.scope,wasBusy=busy();
       try {
         const result=await api({cmd:'poll',id:pvp.record&&pvp.record.id});
         if(seq!==pvp.stateSeq||scope!==pvp.scope||result.scope!==scope)return;adopt(result);
@@ -142,7 +142,7 @@
         if(seq!==pvp.stateSeq)return;
         pvp.error = '刷新战斗进度失败：' + error.message;
       }
-      renderBoard();
+      if(wasBusy&&busy()&&board?.isConnected&&$('.pvp-form',board)?.disabled&&!pvp.loading)renderLiveBoard();else renderBoard();
       if (busy()) schedulePoll();
     }, 1000);
   }
@@ -198,7 +198,7 @@
       field('每秒期望伤害',`<input class="pvp-input" type="number" inputmode="decimal" min="0" step="any" data-pvp-field="expected_dps" value="${esc(c.expected_dps)}">`,'模型模式下也是兜底值。'),
       field('目标伤害占比（%）',`<input class="pvp-input" type="number" inputmode="decimal" min="0" max="100" step="any" data-pvp-field="target_percent" value="${esc(c.target_percent)}">`,'大于 0，不超过 100。')
     ]),'实际档位、伤害及奖励以游戏服务器记录为准。')+
-    section('执行方式',`<div class="pvp-switches">${check('auto_boss','自动选档','根据当前角色面板战力选择。',c.auto_boss)}${check('attack_target','按目标占比切换','关闭后不以目标伤害为切换点。',c.attack_target)}${check('idle_mode','挂机模式','有目标时达标后挂机；未设目标则直接挂机。',c.idle_mode)}</div>`+grid([waitField(c)]), '可提前停止；不会延长官方等待。');
+    section('执行方式',`<div class="pvp-switches">${check('auto_boss','自动选档','按当前存档信息自动推荐档位。',c.auto_boss)}${check('attack_target','按目标占比切换','关闭后不以目标伤害为切换点。',c.attack_target)}${check('idle_mode','挂机模式','有目标时达标后挂机；未设目标则直接挂机。',c.idle_mode)}</div>`+grid([waitField(c)]), '可提前停止；不会延长官方等待。');
   }
   function unionForm(c) {
     return section('挑战设置',grid([
@@ -261,50 +261,86 @@
   }
   function telemetryRankRows(rows,group){
     const selected=rows.filter(row=>row&&row.group===group);
-    if(!selected.length)return '';
-    return `<div class="pvp-ranking-group">${group?`<strong class="pvp-ranking-heading">${group==='high'?'高档':'低档'}排行</strong>`:''}<table class="pvp-rank-table"><thead><tr><th scope="col">名次</th><th scope="col">角色</th><th scope="col">伤害占比</th></tr></thead><tbody>${selected.map(row=>`<tr class="${row.is_self===true?'pvp-rank-self':''}"><td>${validNumber(row.rank)?formatNumber(row.rank):'—'}</td><td>${esc(row.name||'未返回名称')}${row.is_self===true?'<span class="pvp-self-chip">当前角色</span>':''}</td><td>${validNumber(row.percent)&&row.percent<=100?row.percent.toLocaleString('zh-CN',{maximumFractionDigits:6})+'%':'—'}</td></tr>`).join('')}</tbody></table></div>`;
+    return `<div class="pvp-ranking-group">${group?`<strong class="pvp-ranking-heading">${group==='high'?'高战':'普通'}排行</strong>`:''}<div class="pvp-rank-scroll" data-pvp-rank-scroll="${group||'union'}">${selected.length?`<table class="pvp-rank-table"><thead><tr><th scope="col">名次</th><th scope="col">名字</th><th scope="col">伤害占比</th></tr></thead><tbody>${selected.map(row=>`<tr class="${row.is_self===true?'pvp-rank-self':''}"><td>${validNumber(row.rank)?formatNumber(row.rank):'—'}</td><td>${esc(row.name||'未返回名称')}${row.is_self===true?'<span class="pvp-self-chip">当前角色</span>':''}</td><td>${validNumber(row.percent)&&row.percent<=100?row.percent.toLocaleString('zh-CN',{maximumFractionDigits:6})+'%':'—'}</td></tr>`).join('')}</tbody></table>`:'<div class="pvp-rank-empty">暂无服务器排行数据</div>'}</div></div>`;
   }
   function renderTelemetry(kind){
     if(!['world','union'].includes(kind))return '';
     const r=pvp.record?.kind===kind?pvp.record:null,t=r?.telemetry,active=!!r?.busy;
     const hp=t?.hp,maximum=t?.hp_max,known=validNumber(hp)&&validNumber(maximum)&&maximum>0&&hp<=maximum;
     const rows=Array.isArray(t?.rankings)?t.rankings:[];
-    const seen=validNumber(hp)||validNumber(maximum)||validNumber(t?.self_hit)||rows.length>0;
-    if(!active&&!seen)return `<section class="pvp-telemetry pvp-telemetry-idle" aria-label="BOSS房间实时状态"><header class="pvp-telemetry-title"><div><h3>房间状态</h3><small>未开始挑战 · 进房后显示服务器返回的血量、排行与当前角色输出。</small></div></header></section>`;
-    const selfKnown=rows.some(row=>row?.is_self===true);
+    const seen=validNumber(hp)||validNumber(maximum)||validNumber(t?.self_hit)||validNumber(t?.self_percent)||Number.isSafeInteger(t?.player_count)||rows.length>0;
+    const selfRows=rows.filter(row=>row?.is_self===true);
+    const selfKnown=selfRows.length>0;
+    const percents=selfRows.map(row=>row.percent).filter(n=>validNumber(n)&&n<=100);
+    const selfPercent=validNumber(t?.self_percent)&&t.self_percent<=100?t.self_percent:percents.length&&percents.every(n=>n===percents[0])?percents[0]:null;
+    const percentText=validNumber(selfPercent)?selfPercent.toLocaleString('zh-CN',{maximumFractionDigits:6})+'%':'—';
+    const count=Number.isSafeInteger(t?.player_count)&&t.player_count>=0?t.player_count:null;
     const groups=kind==='world'?['high','low'].map(group=>telemetryRankRows(rows,group)).join(''):telemetryRankRows(rows,null);
-    const heading=active?(seen?'接收房间状态':'等待服务器房间数据'):(seen?'上次房间记录 · 已停止更新':'未开始挑战');
+    const remaining=kind==='world'?document.querySelector('[data-boss-remaining]')?.dataset.bossRemaining:null;
+    const idleHint=remaining==='0'?'剩余挑战为 0，无法进入挑战房间；刷新列表不会获得房间实时排行。':'尚未进入挑战房间；仅刷新列表或读取档位不会获得实时排行，开始挑战并实际进房后更新。';
+    const heading=active?(seen?'接收房间实时战况':'正在执行 · 等待实际进房及服务器数据'):(seen?'上次房间记录 · 已停止更新':idleHint);
     const stopAction=active?`<button type="button" class="lx-btn outline sm pvp-stop" data-pvp-stop ${pvp.stopping?'disabled':''}>${stop}${pvp.stopping?'正在停止…':'停止本次'}</button>`:'';
-    return `<section class="pvp-telemetry" aria-label="BOSS房间实时状态"><header class="pvp-telemetry-title"><div><h3>房间状态</h3><small class="${active?'pvp-live-tag':''}">${esc(heading)}</small></div>${stopAction}</header>
+    return `<section class="pvp-telemetry" aria-label="BOSS房间实时状态"><header class="pvp-telemetry-title"><div><h3 id="pvpTelemetryHeading">房间实时战况 / 输出排行 <span class="pvp-player-count" title="${esc(t?.count_at?dataTime(t.count_at,active):'尚未收到参战人数')}">${count==null?'参战人数 —':'当前 '+count+' 人参战'}</span></h3><small class="${active?'pvp-live-tag':''}">${esc(heading)}</small></div>${stopAction}</header>
       <div class="pvp-telemetry-metrics"><div class="pvp-health"><span>BOSS 血量</span><strong>${formatNumber(hp)} / ${formatNumber(maximum)}</strong>${known?`<progress max="${maximum}" value="${hp}" aria-label="当前BOSS血量"></progress>`:'<div class="pvp-health-empty" aria-hidden="true"></div>'}<small>${esc(t?.health_at?dataTime(t.health_at,active):'尚未收到血量数据')}</small></div>
-      <div class="pvp-own-hit"><span>当前角色累计输出</span><strong>${formatNumber(t?.self_hit)}</strong><small>${esc(t?.self_at?dataTime(t.self_at,active):'尚未收到本人输出')}</small></div></div>
+      <div class="pvp-own-hit"><span>本人伤害占比</span><strong>${percentText}</strong><span class="pvp-self-output" title="${esc(t?.self_at?dataTime(t.self_at,active):'尚未收到本人输出')}">累计输出 ${formatNumber(t?.self_hit)}</span><small>${esc(t?.self_percent_at?dataTime(t.self_percent_at,active):selfKnown&&t?.rankings_at?dataTime(t.rankings_at,active):'尚未收到本人占比')}</small></div></div>
       <div class="pvp-rank-title"><strong>服务器返回排行</strong><small>${esc(t?.rankings_at?dataTime(t.rankings_at,active):'尚未收到排行')}</small></div>
       <p class="pvp-rank-note">仅显示服务器实际返回的伤害占比，非完整房员名单；未返回每人的绝对输出。${rows.length&&!selfKnown?' 本人名次尚未核实。':''}</p>
-      ${groups?`<div class="pvp-rank-scroll" data-pvp-rank-scroll>${groups}</div>`:'<div class="pvp-rank-empty">暂无可显示的房间排行</div>'}
+      <div class="pvp-rank-groups ${kind==='world'?'pvp-rank-groups-world':''}">${groups}</div>
     </section>`;
   }
 
+  // Preserve scrollable nodes and focus while server timestamps and values change.
+  // Replacing the entire board on every poll caused stale compositor layers during scroll.
+  function syncLiveNode(old,next){
+    if(!old||!next||old.nodeType!==next.nodeType||old.nodeName!==next.nodeName){if(old&&next)old.replaceWith(next.cloneNode(true));return;}
+    if(old.nodeType===Node.TEXT_NODE){if(old.data!==next.data)old.data=next.data;return;}
+    if(old.nodeType!==Node.ELEMENT_NODE)return;
+    for(const attr of [...old.attributes])if(!next.hasAttribute(attr.name))old.removeAttribute(attr.name);
+    for(const attr of [...next.attributes])if(old.getAttribute(attr.name)!==attr.value)old.setAttribute(attr.name,attr.value);
+    const newer=[...next.childNodes],older=[...old.childNodes];
+    for(let i=0;i<newer.length;i++){
+      if(i<older.length)syncLiveNode(older[i],newer[i]);
+      else old.append(newer[i].cloneNode(true));
+    }
+    for(let i=newer.length;i<older.length;i++)older[i].remove();
+  }
+  function renderLiveBoard(){
+    if(!board?.isConnected)return;
+    const body=$('.pvp-body',board),form=$('.pvp-form',board);
+    if(!body||!form){renderBoard();return;}
+    function update(selector,html,place){
+      const old=$(selector,body);
+      const template=document.createElement('template');template.innerHTML=html.trim();
+      const next=template.content.firstElementChild;
+      if(old&&next)syncLiveNode(old,next);
+      else if(old)old.remove();
+      else if(next)place(next);
+    }
+    update('.pvp-error',pvp.error?`<div class="pvp-error" role="alert">${esc(pvp.error)}</div>`:'',next=>body.prepend(next));
+    update('.pvp-record',renderRecord(),next=>form.before(next));
+    update('.pvp-telemetry',renderTelemetry(pvp.active),next=>form.after(next));
+  }
   function renderBoard() {
     if (!board || !board.isConnected) return;
     const kind = pvp.active;
     if (!MODES[kind]) return;
-    const lock = busy(),activeElement=document.activeElement,rankScroll=$('[data-pvp-rank-scroll]',board)?.scrollTop||0;
+    const lock = busy(),activeElement=document.activeElement,rankScroll=Object.fromEntries([...board.querySelectorAll('[data-pvp-rank-scroll]')].map(el=>[el.dataset.pvpRankScroll,el.scrollTop]));
     const main=board.closest('.lx-main'),mainScroll=main?.scrollTop||0;
     const focused=board.contains(activeElement)?(activeElement.dataset.pvpField?`[data-pvp-field="${activeElement.dataset.pvpField}"]`:['pvpStop','pvpSave','pvpReset','pvpStart'].find(k=>Object.hasOwn(activeElement.dataset,k))):null;
     board.innerHTML = `
       <header class="ref-card-head">
         <span class="ref-card-icon">${svg(MODES[kind].icon,16)}</span>
-        <h1>${kind==='world'?'BOSS挑战':esc(MODES[kind].label)}</h1>
+        <h1>${kind==='world'?'BOSS挑战':esc(MODES[kind].label)}</h1>${['world','union'].includes(kind)?'<button type="button" class="lx-btn outline sm pvp-telemetry-jump" data-pvp-jump>查看输出排行 ↓</button>':''}
       </header>
       <div class="pvp-body">
         ${pvp.error ? `<div class="pvp-error" role="alert">${esc(pvp.error)}</div>` : ''}
         ${pvp.loading ? '<div class="pvp-loading"><i></i>正在读取战斗配置…</div>' : ''}
         ${renderRecord()}
-        ${renderTelemetry(kind)}
         <fieldset class="pvp-form" ${lock || pvp.loading ? 'disabled' : ''}>
           <legend class="pvp-sr">${esc(MODES[kind].label)}参数</legend>
           ${renderForm(kind)}
         </fieldset>
+        ${renderTelemetry(kind)}
       </div>
       <footer class="pvp-foot">
         <div class="pvp-foot-copy"><strong data-pvp-save-status role="status">${esc(saveLabel())}</strong><span>${lock?'执行期间不能修改设置或启动另一项。':'保存只记录设置，不发送战斗请求；执行前仍需核对确认。'}</span></div>
@@ -314,7 +350,7 @@
           <button type="button" class="lx-btn primary sm pvp-go" data-pvp-start ${lock || pvp.loading || pvp.saveBusy ? 'disabled' : ''}>${play}核对并执行</button>
         </div>
       </footer>`;
-    const rankList=$('[data-pvp-rank-scroll]',board);if(rankList)rankList.scrollTop=rankScroll;if(main)main.scrollTop=mainScroll;
+    for(const list of board.querySelectorAll('[data-pvp-rank-scroll]'))list.scrollTop=rankScroll[list.dataset.pvpRankScroll]||0;if(main)main.scrollTop=mainScroll;
     if(focused){const sel=focused.startsWith('[')?focused:'[data-'+focused.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())+']';const target=$(sel,board);if(target&&!target.disabled)target.focus({preventScroll:true});}
   }
 
@@ -323,7 +359,7 @@
       const list = bossChoices();
       const selected = list.find(x => String(x.id) === String(c.boss_id));
       const rows = [
-        ['目标 Boss', c.auto_boss ? '自动按面板战力选档（备选：' + (selected ? selected.name : c.boss_id) + '）' : (selected ? selected.name + '（' + c.boss_id + '）' : '编号 ' + c.boss_id)],
+        ['目标 Boss', c.auto_boss ? '自动推荐档位（备选：' + (selected ? selected.name : c.boss_id) + '）' : (selected ? selected.name + '（' + c.boss_id + '）' : '编号 ' + c.boss_id)],
         ['伤害策略', c.damage_mode === 'custom' ? '自定义期望伤害' : '面板估算模型（兜底期望伤害）'],
         ['每秒期望伤害', c.expected_dps],
         ['目标占最大血量', c.target_percent + ' %'],
@@ -471,6 +507,7 @@
   function onBoardClick(event) {
     const target = event.target.closest('button');
     if (!target || !board || !board.contains(target) || target.disabled) return;
+    if (target.dataset.pvpJump !== undefined) { $('.pvp-telemetry',board)?.scrollIntoView({block:'start',behavior:'auto'}); return; }
     if (target.dataset.pvpReset !== undefined) {
       if (busy()||pvp.saveBusy) return;
       pvp.configs[pvp.active] = defaults(pvp.active);

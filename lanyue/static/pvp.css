@@ -209,3 +209,41 @@ select.pvp-input{padding-right:28px;cursor:pointer}
 }
 
 .pvp-telemetry-idle .pvp-telemetry-title{margin:0}
+
+/* BOSS real-time combat state beside room list; support cards preserve clear outer gutters. */
+.pvp-board .pvp-form + .pvp-telemetry{margin:14px 0 0}
+.pvp-support-board > .pg-port{padding:10px 22px 18px;box-sizing:border-box;min-width:0}
+.pvp-support-board .pg-cards{min-width:0}
+.pvp-support-board .pg-cards article{box-sizing:border-box;min-width:0}
+.pvp-boss-stats{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pvp-boss-stats>span{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+.pvp-boss-stats>span+span{border-left:1px solid light-dark(#cfdef0,#384c67);padding-left:14px}
+.pvp-boss-stats b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-width:0;text-align:right}
+@media(max-width:1000px){
+ .pvp-board .pvp-form + .pvp-telemetry{margin-top:9px}
+ .pvp-support-board > .pg-port{padding:8px 12px 12px}
+ .pvp-boss-stats{gap:6px;padding:9px 10px}
+ .pvp-boss-stats>span{align-items:flex-start;flex-direction:column;gap:3px}
+ .pvp-boss-stats>span+span{padding-left:10px}
+ .pvp-boss-stats b{margin-left:0;font-size:17px}
+}
+
+.pvp-player-count{display:inline-block;font-weight:500;white-space:nowrap;margin-left:6px;font-size:11px;line-height:1.5;color:light-dark(#607b9a,#9eb3ce)}
+.pvp-telemetry-title>div{min-width:0}
+.pvp-telemetry-title button{flex:none}
+.pvp-self-output{font-size:11px!important;font-variant-numeric:tabular-nums}
+
+.pvp-telemetry-jump{margin-left:auto;min-width:0;white-space:nowrap}
+.pvp-telemetry{scroll-margin-top:14px;scroll-margin-bottom:100px}
+@media(max-width:1000px){.pvp-telemetry-jump{font-size:11px!important;padding:4px 8px!important;min-height:32px!important}}
+
+/* Polling re-renders must not cancel an in-progress smooth scroll or steal the stop control. */
+.lx-main:has(#pvpSuite){scroll-behavior:auto!important}
+
+/* Both world BOSS leaderboards remain visible even when one has no rows. */
+.pvp-rank-groups{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+.pvp-rank-groups-world{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pvp-ranking-group{min-width:0;overflow:hidden;border:1px solid light-dark(#dce7f5,#30445e);border-radius:9px;background:light-dark(#fff,var(--ly-182438,#182438))}
+.pvp-ranking-group>.pvp-rank-scroll{border:0;border-radius:0}
+.pvp-ranking-group .pvp-rank-empty{padding:14px 8px;border:0;border-radius:0;min-height:38px}
+@media(max-width:1000px){.pvp-rank-groups-world{grid-template-columns:minmax(0,1fr)}.pvp-rank-groups-world .pvp-rank-scroll{max-height:145px}}

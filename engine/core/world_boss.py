@@ -57,18 +57,20 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
     try:
         current_uid=None
         hp_push_seen=False
+        roster=None
         def on_hit(data):
-            telemetry.self_hit(data)
+            telemetry.self_hit(data,"onWorldBossSelfHit")
             if isinstance(data, dict) and data.get('hit') is not None:
                 state['hit'] = float(data['hit'])
                 print('[世界Boss] 已计伤害 %.2f' % state['hit'], flush=True)
 
         def on_hp(data):
             nonlocal hp_push_seen
-            if isinstance(data,dict):
-                source=data.get("Boss") or data.get("boss") or data
+            body=telemetry.push_body(data,"onWorldBossHpChange")
+            if isinstance(body,dict):
+                source=body.get("Boss") or body.get("boss") or body
                 if isinstance(source,dict) and telemetry.finite(source.get("hp")) is not None:hp_push_seen=True
-            telemetry.health(data)
+            telemetry.health(data,"onWorldBossHpChange")
             if isinstance(data, dict) and data.get('hp') is not None:
                 state['hp'] = float(data['hp'])
 
@@ -92,9 +94,12 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
         flow.on('onWorldBossCopyKillRank',lambda data:telemetry.rankings('world',data,current_uid))
         flow.on('onFinishWorldBossCopy', on_finish)
         flow.on('onExitWorldBossCopy', on_exit)
+        flow.on('onJoinWorldBossCopy',lambda data:roster.joined(data) if roster else None)
+        flow.on('onExitWorldBossCopy',lambda data:roster.exited(data) if roster else None)
         flow.game.set_kicked_callback(on_kick)
         before = _entry(flow)
         current_uid=before.get("uid")
+        roster=telemetry.Roster("world",current_uid)
         count_before = int((before.get('worldBoss') or {}).get('count') or 0)
         if count_before <= 0:
             raise RuntimeError('没有世界 Boss 挑战次数')
@@ -126,6 +131,7 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
                               {'bossId': boss_id, 'roomId': room_id, 'type': 0})
         if joined.get('code') != 200 or joined.get('error') or joined.get('roomId') != room_id:
             raise RuntimeError('加入房间失败: %s' % joined)
+        roster.confirm()
         telemetry.health({'hpMax':hp_max})
         if not hp_push_seen:telemetry.health(joined)
         print('[世界Boss] 已加入，挑战次数原为 %s' % count_before, flush=True)

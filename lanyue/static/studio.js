@@ -516,7 +516,7 @@
       else { saveTitle = '尚未载入账号'; saveSub = '点击登录或导入会话'; }
     }
     const footLabel = isConnected() ? '本机服务已连接' : runtime.phase === 'error' ? '本机服务未连接' : '正在连接本机服务';
-    const footVersion = isConnected() && runtime.boot.version ? `v${runtime.boot.version}` : 'v1.2';
+    const footVersion = isConnected() && runtime.boot.version ? `v${runtime.boot.version}` : 'v1.3';
     return `<aside class="lx-sidebar" aria-label="主导航">
       <div class="lx-brand">
         <div class="lx-logo">${icon('moon', 23)}</div>
@@ -3417,7 +3417,7 @@
       stove_recipes:[['当前炉境','按已开放炉境查看丹方。'],['通关条件','查看配方对应的关卡要求。'],['材料核对','按背包库存筛选可炼配方。']],
       cup_status:[['选择赛区','从 16 个分擂台或总擂台中选择。'],['对阵名单','读取公开阵容与本轮记录。'],['竞猜场次','只有当前可选场次才能提交，切区后重新读取。']],
       river_status:[['船档与护送','查看船档、护送记录与剩余次数。'],['等级要求','报名雇佣需角色达到 40 级。'],['报名时段','周末 12:00–15:00，已报名不可重复提交。']],
-      boss_status:[['面板战力','查看合成战力及推荐档位。'],['首领状态','读取联盟 BOSS 生命表。'],['查询范围','此页仅查档位，不进入战斗。']],
+      boss_status:[['角色战力','查看角色战力与可选档位。'],['联盟首领','查看本地联盟 BOSS 阶数与最大生命。'],['查询范围','仅查资料，不进入挑战房间。']],
       pvp_status:[['今日次数','查看共享次数与当前玩法进度。'],['对战记录','读取存档中已返回的战况。'],['只读查询','查询不会发起对战。']]
     };
     return `<div class="pg-port"><div class="pg-harbor"><div>${icon('search',20)}<strong>${esc(tool?.label||'存档查询')}</strong></div><p>${esc(tool?.description||'请先读取当前存档。')}</p></div>${pgCards(sets[id]||[[tool?.local_only?'本地配置':'当前存档',tool?.local_only?'只读取本地配表。':'仅查询当前选择的存档，不执行任务。']])}</div>`;
@@ -3662,7 +3662,7 @@
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.2 · 11022';
+    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.3 · 11024';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');
@@ -4320,7 +4320,7 @@
     const lock=!canEdit()||!b?.engine?.ready;
     if(boss)panelView.boss=state.route==='leagueBoss'?'联盟':'世界';
     const title=boss?panelView.boss+'BOSS':cup?'擂台竞猜':'通天河';
-    const hint=boss?'读取合成战力，查看推荐档位和联盟 BOSS 生命表。不会进入战斗。':
+    const hint=boss?'读取角色战力及本地首领资料；不会进入挑战房间。':
       cup?'先选择赛区，再读取本轮阵容与记录。只有当前可选场次才能确认一次竞猜。':
       '读取存档后可选择报名、免费刷新、发船、双账号护航或领奖。';
     const regions=[...Array.from({length:16},(_,i)=>[i+1,'分擂台 · '+(i+1)+' 区']),[0,'总擂台']];
@@ -4348,7 +4348,11 @@
         content+=`<div class="rt-bar${cup?' pvp-cup-choice':''}">${`<select class="lx-select" data-game-pick aria-label="${cup?'竞猜对象':'护送操作'}" ${disabled(lock)}>${options([['',cup?'请选择场次和主客场':'请选择护送操作'],...choice.map((label,i)=>[i,label])],panelView.pick)}</select>`}
           ${btn(`data-choice-open="${key}"`,cup?'确认竞猜…':'确认操作…','check','outline sm',lock||!picked)}</div>`;
       }
-      content+=reportRows(boss?{...q,rows:q.rows.filter(r=>r.title.startsWith(panelView.boss+' ·'))}:q);
+      content+=reportRows(boss?{...q,
+        summary:panelView.boss==='联盟'?'联盟首领 · 本地档位资料':q.summary,
+        facts:(q.facts||[]).filter(f=>f.label==='角色战力'||panelView.boss==='世界'&&['剩余挑战','世界 BOSS 计数'].includes(f.label)),
+        rows:q.rows.filter(r=>r.title.startsWith(panelView.boss+' ·')),
+        note:panelView.boss==='联盟'?'联盟数据来自本地档位表，不表示已开启挑战或当前血量。实际进房后才显示实时战况。':'档位推荐仅供参考。查询不会进入挑战房间；实际进房后才显示实时战况。'}:q);
     }
     if(key==='river_status'){
       const rob=findTask('RUN_RIVER_ROB');
@@ -4407,18 +4411,18 @@
     const v=validTool('boss'),busy=native.pending||v?.busy,d=v?.data;
     const lock=busy||!canEdit();
     const head=btn('data-native-quick','档位资料','book','outline sm',busy)+btn('data-native-do="read"',d?'刷新房间':'查询房间','refresh','primary sm',lock);
-    const intro='按面板战力推荐档位，也可以手动选 BOSS 查询。查询不进房、不扣挑战次数。';
-    const bar=nativeBar('boss',{title:'世界BOSS',idle:'读取当前存档后可查看面板战力、可选档位与存活房间。'});
-    if(!d)return card('zap','世界BOSS',`<div class="boat-intro"><strong>${esc(v?.message||'查询当前可用房间')}</strong><p>${intro}</p></div><div class="pg-detail">${pgCards([['战力选档','按面板战力推荐，也可以手选档位。'],['房间状态','查看首领剩余生命和当前人数。'],['可用位置','每间 10 人，满员时请换房或刷新。']])}</div>`,head,msg(workIssue()||'只读取当前存档'),bar);
+    const intro='可自动推荐或手动选择 BOSS 档位。查询只读取房间列表，不进房、不扣挑战次数。';
+    const bar=nativeBar('boss',{title:'世界BOSS',idle:'读取当前存档后可查看角色战力、剩余挑战和存活房间。'});
+    if(!d)return card('zap','世界BOSS',`<div class="boat-intro"><strong>${esc(v?.message||'查询当前可用房间')}</strong><p>${intro}</p></div><div class="pg-detail">${pgCards([['选择档位','自动推荐或手动选择档位。'],['房间状态','查看首领剩余生命和当前人数。'],['可用位置','每间 10 人，满员时请换房或刷新。']])}</div>`,head,msg(workIssue()||'只读取当前存档'),bar);
     const fmt=n=>n==null?'—':Number(n).toLocaleString('zh-CN');
     const find=id=>d.choices.find(r=>r.id===id)?.name;
     const opts=[[0,'自动选档'],...d.choices.map(r=>[r.id,r.name+' · '+fmt(r.power)])];
-    const stats=[['剩余挑战',d.stats.count],['面板战力',d.stats.panel],['角色战力',d.stats.power],['世界币',d.stats.coins]];
-    const rooms=d.rows.map(r=>`<tr><th>${esc(r.name)}</th><td>${fmt(r.hp)}</td><td>${r.size} / 10</td><td class="${r.size<10?'ok':''}">${r.size<10?'空余 '+(10-r.size)+' 位':'已满'}</td></tr>`).join('');
-    const note=d.failed?'未取得房间列表，请核对开放时间。':d.stage?'当前没有存活的房间。':'未取得面板战力，请手选档位。';
-    const body=`<div class="boat-head">${stats.map(([label,n])=>`<span>${label} <b>${fmt(n)}</b></span>`).join('')}</div>
+    const stats=[['角色战力',d.stats.power],['剩余挑战',d.stats.count]];
+    const rooms=d.rows.map(r=>`<tr><th>${esc(r.name)}</th><td>${fmt(r.hp)}${r.hp_max!=null?' / '+fmt(r.hp_max):''}</td><td>${r.size} / 10</td><td class="${r.size<10?'ok':''}">${r.size<10?'空余 '+(10-r.size)+' 位':'已满'}</td></tr>`).join('');
+    const note=d.failed?'未取得房间列表，请核对开放时间。':d.stage?'当前没有存活的房间。':'未取得推荐档位，请手动选择。';
+    const body=`<div class="boat-head pvp-boss-stats" data-boss-remaining="${Number.isInteger(d.stats.count)&&d.stats.count>=0?d.stats.count:''}">${stats.map(([label,n])=>`<span>${label} <b>${fmt(n)}</b></span>`).join('')}</div>
       <div class="boat-picks"><select class="lx-select" data-boss-stage aria-label="世界BOSS档位" ${disabled(lock)}>${options(opts,d.requested)}</select>
-      <span>${esc(find(d.stage)||'未选档')} · ${d.rows.length} 个存活房间</span></div>
+      <span>${esc(find(d.stage)||'未选档')} · ${d.rows.length} 个存活房间${d.snapshot_at?' · 查询于 '+esc(stamp(d.snapshot_at)):''}</span></div>
       <table class="boat-table"><thead><tr><th>房间</th><th>剩余生命</th><th>人数</th><th>位置</th></tr></thead><tbody>${rooms}</tbody></table>
       ${rooms?'':`<div class="ot-empty">${note}</div>`}`;
     return card('zap','世界BOSS',body,head,msg(busy?v.message:intro),bar);

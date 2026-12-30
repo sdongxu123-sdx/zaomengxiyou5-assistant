@@ -49,20 +49,18 @@ def normalize(result,key,raw):
         fact('角色等级',amount(d['level']))
         fact('角色战力',amount(d['power']))
     if key=='boss_status':
-        fact('合成战力',amount(d['panel']))
-        fact('世界 BOSS 计数',amount(d['count']))
-        fact('世界币',amount(d['coins']))
+        fact('剩余挑战',amount(d['count']))
         stages=json.loads((CORE/'world_boss_stages.json').read_text('utf-8-sig'))
         union=json.loads((CORE/'boss_catalog.json').read_text('utf8'))['union']
         power=d['panel']
         suitable=[s for s in stages if power and s['highPower']<=power*1.2]
         target=suitable[-1] if suitable else None
-        summary='推荐档位：'+target['name'] if target else ('当前合成战力未达首档参考值' if power else '合成面板未返回，未作推荐')
+        summary='推荐档位：'+target['name'] if target else ('当前未达首档参考值' if power else '未取得推荐档位，未作推荐')
         for i,s in enumerate(stages,1):
             row('世界 · '+s['name'],f"第 {i} 档 · 参考战力 {s['highPower']:,}"+(' · 推荐' if s==target else ''))
         for s in union:
             row('联盟 · 九灵元圣',f"第 {s['level']} 阶 · 最大生命 {s['hpMax']:,}")
-        note='按合成战力的 1.2 倍选档。联盟数据来自本地档位表，不表示联盟已开启挑战。未发起战斗。'
+        note='档位推荐仅供参考。联盟数据来自本地档位表，不表示联盟已开启挑战。查询不会进入挑战房间。'
     elif key=='river_status':
         for k in ('hired','cargo','ship','end','escort','refresh','rob'):
             amount(d[k])

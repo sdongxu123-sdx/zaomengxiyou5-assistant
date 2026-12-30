@@ -333,10 +333,14 @@ class _Controller:
                                     hp=patch.get("hp",tm["hp"]);mx=patch.get("hp_max",tm["hp_max"])
                                     if hp is not None and mx is not None and hp>mx:
                                         patch.pop("hp",None);patch.pop("hp_max",None)
+                                    if tm.get("self_percent_source")=="self" and patch.get("self_percent_source")=="rank":
+                                        patch.pop("self_percent",None);patch.pop("self_percent_source",None)
                                     if patch:
                                         tm.update(patch,updated_at=now)
                                         if "hp" in patch or "hp_max" in patch:tm["health_at"]=now
                                         if "self_hit" in patch:tm["self_at"]=now
+                                        if "self_percent" in patch:tm["self_percent_at"]=now
+                                        if "player_count" in patch:tm["count_at"]=now
                                         if "rankings" in patch:tm["rankings_at"]=now
                         elif isinstance(msg.get("terminal"), dict):
                             terminal = msg["terminal"]

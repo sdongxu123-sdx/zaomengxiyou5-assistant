@@ -477,6 +477,8 @@ def run(job):
             return cave_goods(info)
         if page=="boss":
             import world_boss as wb
+            from lanyue_boss_telemetry import finite
+            from datetime import datetime,timezone
             from lanyue_game_status import boss
             stages=json.loads(Path(wb.__file__).with_name("world_boss_stages.json").read_text("utf-8-sig"))
             stats=boss(info)
@@ -490,16 +492,13 @@ def run(job):
                 try:rooms=wb.room_list(flow,target).get("rooms") or []
                 except RuntimeError:rooms=None
                 for r in rooms or []:
-                    hp=(r.get("boss") or {}).get("hp")
-                    if isinstance(hp,str):
-                        try:hp=float(hp)
-                        except ValueError:continue
-                    size=r.get("userCnt")
-                    if type(size) is int and 0<=size<=10 and type(hp) in (int,float) and 0<hp<float("inf"):
-                        rows.append(dict(name=str(r.get("roomId") or "—")[:48],hp=int(hp),size=size))
+                    if not isinstance(r,dict) or not isinstance(r.get("boss"),dict):continue
+                    hp=finite(r["boss"].get("hp"));maximum=finite(r["boss"].get("hpMax"));size=finite(r.get("userCnt"),10)
+                    if hp is not None and hp>0 and size is not None and int(size)==size:
+                        rows.append(dict(name=str(r.get("roomId") or "—")[:48],hp=hp,hp_max=maximum if maximum is not None and maximum>=hp else None,size=int(size)))
                 rows.sort(key=lambda x:(x["size"],-x["hp"]))
             return dict(rows=rows,choices=choices,auto=auto,stage=target,requested=p.get("stage",0),stats=stats,
-                        failed=rooms is None)
+                        failed=rooms is None,snapshot_at=datetime.now(timezone.utc).isoformat(timespec="seconds") if rooms is not None and target else None)
         if page=="brawl":
             import brawl_shop as bs
             money=bs.wallet(info)

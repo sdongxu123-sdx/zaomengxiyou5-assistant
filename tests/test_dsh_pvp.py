@@ -33,6 +33,8 @@ mode = os.environ.get("LANYUE_TEST_DSH_PVP_MODE", "done")
 emit({"progress": "正在处理隔离演练任务"})
 if mode == "telemetry":
     emit({"telemetry":{"hp":750,"hp_max":1000,"self_hit":125,"rankings":[{"rank":1,"name":"虚拟玩家","percent":12.5,"group":"high","is_self":True,"uid":"hidden","hit":999,"secret":"hidden"}],"rankings_complete":True}})
+    emit({"telemetry":{"player_count":9,"self_percent":0,"self_percent_source":"self"}})
+    emit({"telemetry":{"self_percent":21.44,"self_percent_source":"rank"}})
     emit({"telemetry":{"hp":9999,"rankings":[{"rank":0,"name":"bad","percent":10}],"raw":{"cookie":"hidden"}}})
     emit({"terminal":{"code":0,"reason":""}})
 elif mode == "slow":
@@ -126,7 +128,7 @@ class PvpJobMappingTests(unittest.TestCase):
         self.assertNotIn("private",result.stdout)
         events=[json.loads(line[len(pvp.PREFIX):]) for line in result.stdout.splitlines()]
         patches=[x["telemetry"] for x in events if "telemetry" in x]
-        self.assertEqual(patches,[{"hp":50,"hp_max":100},{"rankings":[{"rank":1,"name":"virtual","percent":2.5,"group":"high","hit":None,"is_self":True}],"rankings_complete":False},{"self_hit":20}])
+        self.assertEqual(patches,[{"hp":50,"hp_max":100},{"rankings":[{"rank":1,"name":"virtual","percent":2.5,"group":"high","hit":None,"is_self":True}],"rankings_complete":False,"self_percent":2.5,"self_percent_source":"rank"},{"self_hit":20}])
         self.assertEqual(events[-1]["terminal"]["code"],0)
 
     def test_world_defaults_match_desktop_gui_and_special_flags(self):
@@ -356,7 +358,8 @@ class PvpControllerTests(unittest.TestCase):
         self.assertEqual((t["hp"],t["hp_max"],t["self_hit"]),(750,1000,125))
         self.assertEqual(t["rankings"],[{"rank":1,"name":"虚拟玩家","percent":12.5,"hit":None,"group":"high","is_self":True}])
         self.assertFalse(t["rankings_complete"])
-        self.assertTrue(all(t[k] for k in ("updated_at","health_at","rankings_at","self_at")))
+        self.assertEqual((t["player_count"],t["self_percent"],t["self_percent_source"]),(9,0,"self"))
+        self.assertTrue(all(t[k] for k in ("updated_at","health_at","rankings_at","self_at","self_percent_at","count_at")))
         self.assertNotIn("hidden",json.dumps(t))
         self.assertFalse(final["busy"])
 

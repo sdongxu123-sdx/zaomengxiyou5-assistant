@@ -1,12 +1,12 @@
 # 造梦西游5助手 · 懒月工作台
 
-**Lanyue Workbench · Windows v1.2 / Android v1.3** · Windows / Android · 本地独立运行
+**Lanyue Workbench · Windows v1.3 / Android v1.4** · Windows / Android · 本地独立运行
 
 把日常玩法、副本挑战、账号与存档管理、背包整理和养成工具放进一个统一的工作台。已经设好的方案可以反复使用，日常按选择与实际可用次数执行，不必在不同界面之间频繁切换。
 
 这是个人维护的非官方游戏辅助工作台，与游戏运营方无隶属关系。
 
-[Windows v1.2 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.2-build11022) · [Android v1.3 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.3-build11023) · [全部版本](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases) · [问题反馈](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/issues)
+[Windows v1.3 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.3-build11024) · [Android v1.4 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.4-build11025) · [全部版本](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases) · [问题反馈](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/issues)
 
 ## 界面预览
 
@@ -113,6 +113,12 @@
 
 ### 最近两次更新
 
+**2026-12-30 · BOSS 实时战况与布局优化（Windows v1.3 / Android v1.4）**
+
+- 世界与联盟 BOSS 增加常驻的实时战况与输出排行区域，明确区分只读房间列表和实际进房状态。
+- 优化生命值、实际参战人数、本人伤害占比和排行可读性，对齐游戏内高战排行、普通排行术语；未收到的数据明确留空。
+- 移除世界 BOSS 查询中错误的面板战力、世界币字段，调整斗神大会和灵宠乱斗内容边距及布局。
+
 **2026-12-30 · 挂机对战体验优化（Windows v1.2 / Android v1.3 修复版）**
 
 - 优化挂机对战页面的设置布局、状态展示与简洁文案。
@@ -120,11 +126,3 @@
 - 世界与联盟BOSS支持实时血量、本人输出与服务器推送排行；完善伤害模型数值校验，不新增战斗协议。
 - 一键日常新增可记忆的勾选锁，防止误触，锁定不影响浏览、设置或执行。
 - 修复联盟仓库读取、购买和捐献；检查职务限购、库存和余额，交易前展示费用/返还，提交后回读核实。
-
-**2026-12-30 · 手机版日常布局与快捷存档（Windows v1.2 / Android v1.3 修复版）**
-
-- 手机版重整一键日常、方案标签与保存提示，统一任务卡的状态、选项及次数区域。
-- 手机版支持主界面快捷切换已有存档，无需先跳转登录页面。
-- 双端公告按平台和公开版本号合并，同一版本只保留一条，隐藏内部构建号。
-- 修复真实服务器字符串票数读取格式，轮回目标不设默认，保留上次选择。
-- 整理母选项与子页面标题和分类导航，减少重复展示。

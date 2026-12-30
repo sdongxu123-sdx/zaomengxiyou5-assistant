@@ -94,18 +94,20 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
     try:
         current_uid=None
         hp_push_seen=False
+        roster=None
         def on_hit(data):
-            telemetry.self_hit(data)
+            telemetry.self_hit(data,"onBossCopySelfHit")
             if isinstance(data, dict) and data.get("hit") is not None:
                 state["hit"] = float(data["hit"])
                 log("[联盟Boss] 服务器累计伤害 %.2f" % state["hit"], flush=True)
 
         def on_hp(data):
             nonlocal hp_push_seen
-            if isinstance(data,dict):
-                source=data.get("Boss") or data.get("boss") or data
+            body=telemetry.push_body(data,"onLeagueBossHpChange")
+            if isinstance(body,dict):
+                source=body.get("Boss") or body.get("boss") or body
                 if isinstance(source,dict) and telemetry.finite(source.get("hp")) is not None:hp_push_seen=True
-            telemetry.health(data)
+            telemetry.health(data,"onLeagueBossHpChange")
             if isinstance(data, dict) and data.get("hp") is not None:
                 state["hp"] = float(data["hp"])
                 if finish_at_end and isinstance(data.get('endTime'),(int,float)):
@@ -125,10 +127,13 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
         flow.on("onBossCopySelfHit", on_hit)
         flow.on("onLeagueBossHpChange", on_hp)
         flow.on("onBossCopyKillRank",lambda data:telemetry.rankings("union",data,current_uid))
+        flow.on("onJoinLeagueBossCopy",lambda data:roster.joined(data) if roster else None)
+        flow.on("onExitLeagueBossCopy",lambda data:roster.exited(data) if roster else None)
         flow.on("onFinishLeagueBossCopy", on_finish)
         flow.game.set_kicked_callback(on_kick)
         info = (entry or _entry)(flow)
         current_uid=info.get("uid")
+        roster=telemetry.Roster("union",current_uid)
         league = info.get("league") or {}
         if not league.get("leagueId"):
             raise RuntimeError("当前存档未加入联盟")
@@ -157,6 +162,7 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
         if abs(server_hp_max - expected["hpMax"]) > 1:
             raise RuntimeError("服务器最大血量 %.0f 与配置 %.0f 不符" %
                                (server_hp_max, expected["hpMax"]))
+        roster.confirm()
         telemetry.health({"hpMax":server_hp_max})
         if not hp_push_seen:telemetry.health(response)
         rate = expected_dps if expected_dps is not None else damage_per_second(server_hp_max, percent_per_minute)
