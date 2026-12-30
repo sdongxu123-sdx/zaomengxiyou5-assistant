@@ -462,7 +462,14 @@ def run(job):
     flow,info=connect(account,slot)
     def refresh():return enter(flow,slot)
     def wallet():return checked(flow.request("connector.roleHandler.getUserInfo",{}),"余额")["user"]
+    union_state=None
+    union_cfg=None
+    def union_view(d,cfg):
+        rows=[dict(r,location="stock",discount=cfg[int(r["id"])]["dayBuy"]) for r in d["rows"]]
+        rows.extend(dict(r,location="bag",sellCount=cfg[int(r["id"])]["sell_count"]) for r in d["bag"])
+        return dict(rows=rows,used=d["buyUsed"],materialBuyMax=d["materialBuyMax"],contributionUsed=d["contributionBuyUsed"],sellUsed=d["sellUsed"],wallet={k:d[k] for k in ("stone","jade","contribution")},facts=f'魂石 {d["stone"]} · 魂玉 {d["jade"]} · 贡献 {d["contribution"]} · 今日材料购买 {d["buyUsed"]} / 贡献购买 {d["contributionBuyUsed"]} / 捐献 {d["sellUsed"]}')
     def read():
+        nonlocal union_state,union_cfg
         if page=="fashion":return jade_goods(info)
         if page=="dispatch":return dispatch_view(flow,info)[0]
         if page=="collect":return collect_state(info)
@@ -524,12 +531,11 @@ def run(job):
             return dict(rows=rows,facts=f'点券 {st["ticket"]} · 本周空间点已用 {st["spacePointUsed"] or 0}',capacity=st["capacity"])
         if page=="union":
             import union_warehouse as u
-            d=u.warehouse_status(flow,info)
-            need(d,"没有可读取的联盟仓库。")
-            cfg=u.catalog()
-            rows=[dict(r,location="stock",discount=cfg[int(r["id"])]["dayBuy"]) for r in d["rows"]]
-            rows.extend(dict(r,location="bag",sellCount=cfg[int(r["id"])]["sell_count"]) for r in d["bag"])
-            return dict(rows=rows,used=d["buyUsed"],facts=f'魂石 {d["stone"]} · 魂玉 {d["jade"]} · 贡献 {d["contribution"]} · 今日材料购买 {d["buyUsed"]} / 贡献购买 {d["contributionBuyUsed"]} / 捐献 {d["sellUsed"]}')
+            try:
+                union_cfg=u.catalog()
+                union_state=u.warehouse_status(flow,info,union_cfg)
+            except u.WarehouseError as exc:raise Notice(str(exc)) from None
+            return union_view(union_state,union_cfg)
         if page=="crystal":
             import time_crystal
             v=time_crystal.read(flow,slot)
@@ -724,7 +730,7 @@ def run(job):
             import union_warehouse as u
             row=selected(loc="bag" if cmd=="donate" else "stock")
             pay=p.get("pay","material")
-            need(pay in ("contribution","material") and data["facts"]==old["facts"])
+            need(pay in ("contribution","material") and all(data.get(k)==old.get(k) for k in ("facts","wallet","materialBuyMax","contributionUsed","sellUsed")))
             if cmd=="fund":
                 from union_warehouse_auto import run as fund
                 donors=p.get("donors")
@@ -732,10 +738,14 @@ def run(job):
                 for sid in donors:
                     p["donor"]=sid
                     selected("donor","bag")
-                info=fund(flow,info,refresh,int(row["id"]),n,[int(x) for x in donors],pin,report_dir=Path.cwd())
+                try:info=fund(flow,info,refresh,int(row["id"]),n,[int(x) for x in donors],pin,report_dir=Path.cwd())
+                except (ValueError,u.WarehouseError) as exc:raise Notice(str(exc)) from None
             else:
-                u.transact(flow,info,cmd,int(row["id"]),n,pay,pin)
-            message=("捐献" if cmd=="donate" else "购买")+f'已返回 · {row["name"]} × {n}'
+                try:info,after=u.verified_transact(flow,info,refresh,cmd,int(row["id"]),n,pay,pin,config=union_cfg,before=union_state)
+                except u.WarehouseError as exc:raise Notice(str(exc)) from None
+                message=("捐献" if cmd=="donate" else "购买")+f'已核实 · {row["name"]} × {n}'
+                return dict(ready=True,message=message+" · 已回读",data=union_view(after,union_cfg))
+            message=("捐献" if cmd=="donate" else "购买")+f'已核实 · {row["name"]} × {n}'
         elif page=="wish":
             import wish_pool_run as wp
             need(data["period"]==old["period"] and data["facts"]==old["facts"])

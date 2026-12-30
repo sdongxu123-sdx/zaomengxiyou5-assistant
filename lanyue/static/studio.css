@@ -1936,3 +1936,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .rebirth-detail .v-grid{padding-top:12px}
 .rebirth-detail .v-planned{margin-bottom:12px}
 .rebirth-detail .rebirth-rows{overflow:visible}
+
+/* Daily selection guard: independent from task configuration and execution. */
+.dy-plan-lock-mobile{display:none!important}
+.dy-plan-lock-desktop{display:inline-flex;align-items:center;gap:4px;flex:none;white-space:nowrap}
+.dy-plan-lock-desktop svg,.dy-plan-lock-mobile svg{flex:none}
+html[data-plan-locked="true"] [data-task-toggle]:disabled,
+html[data-plan-locked="true"] [data-all]:disabled{cursor:not-allowed;opacity:1}
+html[data-plan-locked="true"] .lx-task-name{cursor:default}
+
+/* Alliance warehouse order preview */
+.union-preview{padding:10px 12px;background:var(--list-on);border:1px solid light-dark(#d6e4f8,#3b4d66);border-radius:9px;font-size:13px;line-height:1.55;overflow-wrap:anywhere;color:inherit}
+.union-preview.is-error{border-color:light-dark(#e7c389,#795b35);color:light-dark(#8a4b07,#efc389)}

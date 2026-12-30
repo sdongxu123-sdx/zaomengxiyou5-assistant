@@ -24,7 +24,9 @@ def funding_plan(config,state,info,item_id,count,donor_id):
     row=config[item_id];currency=int(row['itemId'])
     if currency not in (uw.STONE,uw.JADE):raise ValueError('不支持该兑换货币')
     if state['stock'].get(str(item_id),0)<count:raise ValueError('仓库库存不足，未售出材料')
-    if state['buyUsed']+count>int(row['buyMaxDayNum']):raise ValueError('今日购买次数不足，未售出材料')
+    limit=state.get('materialBuyMax')
+    if limit is None:raise ValueError('职务购买额度未核实，未售出材料')
+    if state['buyUsed']+count>min(limit,int(row['buyMaxDayNum'])):raise ValueError('今日购买次数不足，未售出材料')
     cost=uw.buy_cost(row,count,state['buyUsed'])
     if cost<0 or cost!=int(cost):raise ValueError('购买价格无效')
     cost=int(cost);gap=max(0,cost-uw.quantity(info,currency));left=gap;used=state['sellUsed'];sales=[]

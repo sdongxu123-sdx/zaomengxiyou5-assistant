@@ -11,9 +11,11 @@ import json
 import re
 import runpy
 import sys
+import threading
 from pathlib import Path
 
 PREFIX = "@@DSPVP@@"
+_EMIT_LOCK=threading.Lock()
 SCRIPTS = {
     "world": "world_boss.py",
     "union": "union_boss.py",
@@ -23,8 +25,9 @@ SCRIPTS = {
 
 
 def _emit(payload):
-    print(PREFIX + json.dumps(payload, ensure_ascii=True, separators=(",", ":")),
-          file=sys.__stdout__, flush=True)
+    with _EMIT_LOCK:
+        print(PREFIX + json.dumps(payload, ensure_ascii=True, separators=(",", ":")),
+              file=sys.__stdout__, flush=True)
 
 
 def _counts(text, pattern, count=3):
@@ -154,6 +157,12 @@ def main():
     code = 1
     _emit({"progress": "正在连接游戏服务器并进入原版流程…"})
     try:
+        if kind in {"world","union"}:
+            try:
+                import lanyue_boss_telemetry as telemetry
+                telemetry.set_sink(lambda patch:_emit({"telemetry":patch}))
+            except ImportError:
+                pass
         sys.argv = [str(script)] + argv
         sys.stdout = capture
         sys.stderr = capture

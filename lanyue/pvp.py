@@ -20,6 +20,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .service import ConflictError, ValidationError, _ActiveAction
+from engine.core.lanyue_boss_telemetry import empty as empty_telemetry, clean_patch as clean_telemetry
 
 PREFIX = "@@DSPVP@@"
 WORKER = Path(__file__).resolve().with_name("pvp_original.py")
@@ -81,10 +82,16 @@ def _flag(params, key, default):
 
 def _choice(params, key, choices, default):
     value = params.get(key, default)
-    if value not in choices:
+    if not isinstance(value,str) or value not in choices:
         raise ValidationError("请选择有效的%s。" % key)
     return value
 
+
+def _max_seconds(params):
+    seconds = _number(params.get("max_seconds",0), "最长等待秒数", integer=True, low=0, high=1800)
+    if seconds and seconds<60:
+        raise ValidationError("最长等待至少 60 秒；0 表示自动。")
+    return seconds
 
 def _fmt(number):
     return format(number, ".15g")
@@ -107,6 +114,9 @@ def build_job(kind, params):
         attack = _flag(params, "attack_target", True)
         idle = _flag(params, "idle_mode", False)
         argv = ["--boss-id", str(boss), "--expected-dps", _fmt(dps), "--target-percent", _fmt(target)]
+        max_seconds = _max_seconds(params)
+        if max_seconds:
+            argv += ["--max-seconds", str(max_seconds), "--cap-wait"]
         if mode == "custom":
             argv.append("--mock-damage")
         if auto:
@@ -116,7 +126,7 @@ def build_job(kind, params):
         if idle:
             argv.append("--idle-mode")
         summary = {"boss_id": boss, "damage_mode": mode, "expected_dps": dps, "target_percent": target,
-                   "auto_boss": auto, "attack_target": attack, "idle_mode": idle}
+                   "auto_boss": auto, "attack_target": attack, "idle_mode": idle, "max_seconds":max_seconds}
     elif kind == "union":
         mode = _choice(params, "damage_mode", {"model", "custom"}, "model")
         dps = _number(params.get("expected_dps"), "每秒期望伤害", low=0.000001, high=1e15, allow_empty=True)
@@ -127,6 +137,9 @@ def build_job(kind, params):
         argv = ["--level", "0", "--target-percent", _fmt(target)]
         if dps is not None:
             argv += ["--expected-dps", _fmt(dps)]
+        max_seconds = _max_seconds(params)
+        if max_seconds:
+            argv += ["--max-seconds", str(max_seconds), "--cap-wait"]
         if mode == "custom":
             argv.append("--mock-damage")
         if not attack:
@@ -134,7 +147,7 @@ def build_job(kind, params):
         if idle:
             argv.append("--idle-mode")
         summary = {"damage_mode": mode, "expected_dps": dps, "target_percent": target,
-                   "attack_target": attack, "idle_mode": idle}
+                   "attack_target": attack, "idle_mode": idle, "max_seconds":max_seconds}
     elif kind == "duel":
         matches = _number(params.get("matches", 7), "匹配场数", integer=True, low=1, high=200)
         human = _choice(params, "human", {"surrender", "wait", "instant", "hybrid"}, "surrender")
@@ -142,25 +155,28 @@ def build_job(kind, params):
         argv = ["--matches", str(matches)]
         argv += {"surrender": ["--surrender"], "wait": [], "instant": ["--instant-fail"],
                  "hybrid": ["--model-fail"]}[human]
+        robot_streak = _number(params.get("robot_streak",7),"机器人连败停止场数",integer=True,low=1,high=7)
         if robot == "lose":
-            argv += ["--robot-fail", "--robot-streak", "7"]
-        summary = {"matches": matches, "human": human, "robot": robot}
+            argv += ["--robot-fail", "--robot-streak", str(robot_streak)]
+        summary = {"matches": matches, "human": human, "robot": robot, "robot_streak":robot_streak}
     elif kind == "brawl":
         matches = _number(params.get("matches", 4), "匹配场数", integer=True, low=1, high=200)
         human = _choice(params, "human", {"escape_load", "escape_match", "robot_only", "normal"}, "escape_load")
         robot = _choice(params, "robot", {"lose", "win"}, "lose")
         argv = ["--matches", str(matches)]
+        escape_limit = _number(params.get("escape_limit",3),"停止前逃跑上限",integer=True,low=1,high=3)
+        robot_fail_streak = _number(params.get("robot_fail_streak",4),"机器人连败停止场数",integer=True,low=1,high=4)
         if human == "escape_load":
-            argv += ["--human-escape-load", "--escape-limit", "3"]
+            argv += ["--human-escape-load", "--escape-limit", str(escape_limit)]
         elif human == "escape_match":
-            argv += ["--human-escape", "--escape-limit", "3"]
+            argv += ["--human-escape", "--escape-limit", str(escape_limit)]
         elif human == "robot_only":
             argv += ["--robot-only"]
         if robot == "lose":
-            argv += ["--robot-fail", "--robot-fail-streak", "4"]
+            argv += ["--robot-fail", "--robot-fail-streak", str(robot_fail_streak)]
         elif robot == "win":
             argv += ["--robot-win"]
-        summary = {"matches": matches, "human": human, "robot": robot}
+        summary = {"matches": matches, "human": human, "robot": robot, "escape_limit":escape_limit, "robot_fail_streak":robot_fail_streak}
     else:
         raise ValidationError("暂不支持这种战斗。")
     return argv, summary
@@ -181,7 +197,9 @@ class _Controller:
             public = None
         if public is not None:
             public.pop("scope", None)
-        return {"record": public, "labels": dict(LABELS), "meta": self.controller_meta()}
+        return {"record": public, "labels": dict(LABELS), "meta": self.controller_meta(),
+                "scope":scope if scope==self.bench.storage.current_scope() else None,
+                "configs":self.bench.storage.pvp_preferences(scope)}
 
     def controller_meta(self):
         if self.meta is None:
@@ -193,7 +211,7 @@ class _Controller:
         if not isinstance(req, dict):
             raise ValidationError("请检查请求。")
         cmd = req.get("cmd")
-        if cmd not in {"state", "poll", "start", "stop"}:
+        if cmd not in {"state", "poll", "start", "stop", "save"}:
             raise ValidationError("不支持的操作。")
         with b._lock:
             try:
@@ -214,6 +232,16 @@ class _Controller:
                             proc.terminate()
                         except OSError:
                             pass
+                return self.state(scope)
+            if cmd=="save":
+                if not scope or scope!=b.storage.current_scope() or req.get("scope")!=scope:
+                    raise ConflictError("当前账号或存档已变化，请重新读取设置。")
+                if self.record is not None and self.record.get("busy"):
+                    raise ConflictError("执行期间不能修改本次设置。")
+                b._account_idle_locked("保存挂机对战设置")
+                kind=req.get("kind")
+                _,summary=build_job(kind,req.get("params"))
+                b.storage.save_pvp_preferences(scope,kind,summary)
                 return self.state(scope)
             # ---- start: real write, only after normal workbench guards ----
             if not b.real_only or not scope or scope != b.storage.current_scope():
@@ -236,10 +264,12 @@ class _Controller:
             b._account_idle_locked("运行原版组队战斗")
             if not b._engine_status().get("ready"):
                 raise ConflictError("游戏环境尚未就绪，请先核对当前账号和配置。")
+            b.storage.save_pvp_preferences(scope,kind,summary)
             token = "pvp-" + uuid.uuid4().hex
             rec = {"id": token, "kind": kind, "label": LABELS[kind], "scope": scope,
                    "busy": True, "status": "starting", "message": "正在准备连接游戏服务器…",
                    "progress": "尚未连接。", "options": summary, "started_at": _now(), "ended_at": None}
+            if kind in {"world","union"}:rec["telemetry"]=empty_telemetry()
             ctx = _ActiveAction(record={"id": token, "message": rec["message"]}, token=token)
             self.ctx = ctx
             self.record = rec
@@ -294,6 +324,20 @@ class _Controller:
                                 rec["message"] = rec["progress"]
                                 if rec["status"] == "starting":
                                     rec["status"] = "running"
+                        elif kind in {"world","union"} and isinstance(msg.get("telemetry"),dict):
+                            patch=clean_telemetry(msg["telemetry"])
+                            if patch:
+                                with b._lock:
+                                    tm=rec["telemetry"];now=_now()
+                                    # Invalid/missing snapshots are ignored. Never invent zero HP.
+                                    hp=patch.get("hp",tm["hp"]);mx=patch.get("hp_max",tm["hp_max"])
+                                    if hp is not None and mx is not None and hp>mx:
+                                        patch.pop("hp",None);patch.pop("hp_max",None)
+                                    if patch:
+                                        tm.update(patch,updated_at=now)
+                                        if "hp" in patch or "hp_max" in patch:tm["health_at"]=now
+                                        if "self_hit" in patch:tm["self_at"]=now
+                                        if "rankings" in patch:tm["rankings_at"]=now
                         elif isinstance(msg.get("terminal"), dict):
                             terminal = msg["terminal"]
                 proc.wait()

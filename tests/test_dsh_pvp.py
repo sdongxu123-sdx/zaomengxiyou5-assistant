@@ -31,7 +31,11 @@ def emit(obj):
     print(prefix + json.dumps(obj), flush=True)
 mode = os.environ.get("LANYUE_TEST_DSH_PVP_MODE", "done")
 emit({"progress": "正在处理隔离演练任务"})
-if mode == "slow":
+if mode == "telemetry":
+    emit({"telemetry":{"hp":750,"hp_max":1000,"self_hit":125,"rankings":[{"rank":1,"name":"虚拟玩家","percent":12.5,"group":"high","is_self":True,"uid":"hidden","hit":999,"secret":"hidden"}],"rankings_complete":True}})
+    emit({"telemetry":{"hp":9999,"rankings":[{"rank":0,"name":"bad","percent":10}],"raw":{"cookie":"hidden"}}})
+    emit({"terminal":{"code":0,"reason":""}})
+elif mode == "slow":
     time.sleep(12)
 elif mode == "incomplete":
     emit({"terminal": {"code": 1, "reason": "演练：原版脚本异常退出。"}})
@@ -103,6 +107,28 @@ class PvpJobMappingTests(unittest.TestCase):
         self.assertTrue(any("已加入世界 BOSS 房间" in e.get("progress", "") for e in events))
         self.assertEqual(events[-1], {"terminal": {"code": 0, "reason": ""}})
 
+    def test_actual_worker_bridges_public_telemetry_not_raw_identifiers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);app=root/"lanyue";app.mkdir()
+            worker=app/"pvp_original.py";shutil.copyfile(pvp.WORKER,worker)
+            core=root/"engine"/"core";core.mkdir(parents=True)
+            actual=Path(pvp.__file__).resolve().parent.parent/"engine"/"core"/"lanyue_boss_telemetry.py"
+            shutil.copyfile(actual,core/actual.name)
+            (core/"world_boss.py").write_text(
+                "import lanyue_boss_telemetry as t\n"
+                "t.health({'hp':50,'hpMax':100,'uid':'private-id'})\n"
+                "t.rankings('world',{'high':[{'rank':1,'username':'virtual','percent':'2.5','uid':123,'cookie':'private'}]},123)\n"
+                "t.self_hit({'hit':20,'uid':123})\n",encoding="utf8")
+            result=subprocess.run([sys.executable,"-u",str(worker)],input=json.dumps({"kind":"world","argv":[]})+"\n",
+                text=True,encoding="utf8",capture_output=True,timeout=10,check=True,
+                env=dict(os.environ,PYTHONPATH=str(core),PYTHONDONTWRITEBYTECODE="1"))
+        self.assertEqual(result.stderr,"")
+        self.assertNotIn("private",result.stdout)
+        events=[json.loads(line[len(pvp.PREFIX):]) for line in result.stdout.splitlines()]
+        patches=[x["telemetry"] for x in events if "telemetry" in x]
+        self.assertEqual(patches,[{"hp":50,"hp_max":100},{"rankings":[{"rank":1,"name":"virtual","percent":2.5,"group":"high","hit":None,"is_self":True}],"rankings_complete":False},{"self_hit":20}])
+        self.assertEqual(events[-1]["terminal"]["code"],0)
+
     def test_world_defaults_match_desktop_gui_and_special_flags(self):
         self.assertEqual(
             _argv("world", boss_id=960101),
@@ -142,6 +168,21 @@ class PvpJobMappingTests(unittest.TestCase):
         self.assertEqual(_argv("brawl", human="robot_only", robot="win"), ["--matches", "4", "--robot-only", "--robot-win"])
         self.assertEqual(_argv("brawl", human="normal", robot="win"), ["--matches", "4", "--robot-win"])
         self.assertEqual(_argv("brawl", human="escape_match")[:5], ["--matches", "4", "--human-escape", "--escape-limit", "3"])
+
+    def test_opt_in_local_limits_preserve_defaults_and_only_tighten(self):
+        for kind in ("world","union"):
+            self.assertNotIn("--max-seconds",_argv(kind))
+            argv=_argv(kind,max_seconds=120)
+            self.assertEqual(argv[argv.index("--max-seconds")+1],"120")
+            self.assertIn("--cap-wait",argv)
+            for n in (False,1,59,1801):
+                with self.assertRaises(ValidationError):_argv(kind,max_seconds=n)
+        self.assertEqual(_argv("duel",robot_streak=2)[-2:],["--robot-streak","2"])
+        self.assertNotIn("--robot-streak",_argv("duel",robot="win",robot_streak=2))
+        self.assertEqual(_argv("brawl",escape_limit=1,robot_fail_streak=2)[-2:],["--robot-fail-streak","2"])
+        self.assertEqual(_argv("brawl",escape_limit=1)[4],"1")
+        for kind,params in [("duel",{"robot_streak":0}),("duel",{"robot_streak":8}),("brawl",{"escape_limit":0}),("brawl",{"escape_limit":4}),("brawl",{"robot_fail_streak":5})]:
+            with self.assertRaises(ValidationError):_argv(kind,**params)
 
     def test_rejects_unsafe_or_out_of_range_inputs(self):
         bad = [
@@ -243,6 +284,81 @@ class PvpControllerTests(unittest.TestCase):
         with self.assertRaises(ConflictError):
             self._start()
         self.assertIsNone(self.bench._action_ctx)
+
+    def test_preferences_save_restart_scope_and_no_worker(self):
+        from lanyue.storage import Storage
+        original=self.bench.storage.snapshot()
+        state=pvp.dispatch(self.bench,{"cmd":"save","scope":self.scope,"kind":"duel","params":{"matches":3,"robot_streak":2}})
+        self.assertEqual(state["configs"]["duel"]["robot_streak"],2)
+        self.assertEqual(state["scope"],self.scope)
+        self.assertIsNone(state["record"]);self.assertIsNone(self.bench._action_ctx)
+        self.assertEqual(Storage(self.bench.storage.root).pvp_preferences(self.scope)["duel"]["matches"],3)
+        with self.assertRaises(ConflictError):
+            pvp.dispatch(self.bench,{"cmd":"save","scope":"wrong","kind":"duel","params":{"robot_streak":1}})
+        with self.assertRaises(ValidationError):
+            pvp.dispatch(self.bench,{"cmd":"save","scope":self.scope,"kind":"duel","params":{"robot_streak":8}})
+        other=self.scope.rsplit(":",1)[0]+":1"
+        self.bench.storage.switch_scope(other)
+        self.assertEqual(self.bench.storage.pvp_preferences(other),{})
+        self.assertEqual(pvp.dispatch(self.bench,{"cmd":"state"})["configs"],{})
+        self.bench.storage.switch_scope(self.scope)
+        self.assertEqual(self.bench.storage.pvp_preferences(self.scope)["duel"]["robot_streak"],2)
+        for key in ("plan","task_options"):
+            self.assertEqual(self.bench.storage.snapshot()[key],original[key])
+        pvp.dispatch(self.bench,{"cmd":"save","scope":self.scope,"kind":"duel","params":{}})
+        self.assertEqual(self.bench.storage.pvp_preferences(self.scope)["duel"]["robot_streak"],7)
+
+    def test_both_http_entry_points_save_validate_and_start_once(self):
+        import importlib.util
+        import urllib.request,urllib.error
+        from lanyue import server
+        overlay=Path(server.__file__).resolve().parent.parent/"android"/"overlay"/"lanyue"/"server.py"
+        spec=importlib.util.spec_from_file_location("lanyue._pvp_mobile_test",overlay)
+        mobile=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mobile)
+        for module in (server,mobile):
+            with self.subTest(server=module.__name__):
+                with module.WorkbenchHTTPServer(("127.0.0.1",0),module.WorkbenchHandler,self.bench) as http:
+                    th=threading.Thread(target=http.serve_forever,daemon=True);th.start()
+                    def post(payload):
+                        endpoint="http://127.0.0.1:%d/api/pvp"%http.server_port
+                        req=urllib.request.Request(endpoint,data=json.dumps(payload).encode("utf8"),headers={"Content-Type":"application/json"})
+                        with urllib.request.urlopen(req,timeout=4) as reply:return json.load(reply)
+                    try:
+                        before=post({"cmd":"state"})
+                        saved=post({"cmd":"save","scope":self.scope,"kind":"union","params":{"max_seconds":"120"}})
+                        self.assertEqual(saved["scope"],self.scope)
+                        self.assertEqual(saved["configs"]["union"]["max_seconds"],120)
+                        self.assertEqual(saved["record"],before["record"])
+                        for field in ({"scope":"wrong"},{"scope":self.scope,"params":{"max_seconds":1900}}):
+                            request={"cmd":"save","scope":self.scope,"kind":"union","params":{"max_seconds":120}}
+                            request.update(field)
+                            with self.assertRaises(urllib.error.HTTPError):post(request)
+                        self._mode("done")
+                        started=post({"cmd":"start","scope":self.scope,"kind":"union","params":{"max_seconds":120},"confirm":True})
+                        self.assertTrue(started["record"]["busy"])
+                        self.assertEqual(started["record"]["options"]["max_seconds"],120)
+                        self._wait_idle()
+                    finally:
+                        http.shutdown();th.join()
+    def test_confirmed_safe_limits_reach_worker_and_remember(self):
+        self._mode("done")
+        self._start("brawl",params={"matches":2,"escape_limit":1,"robot_fail_streak":2})
+        self._wait_idle()
+        p=self.bench.storage.pvp_preferences(self.scope)["brawl"]
+        self.assertEqual((p["matches"],p["escape_limit"],p["robot_fail_streak"]),(2,1,2))
+
+    def test_telemetry_only_public_fields_retains_last_snapshot(self):
+        self._mode("telemetry")
+        self._start()
+        final=self._wait_idle()
+        t=final["telemetry"]
+        self.assertEqual((t["hp"],t["hp_max"],t["self_hit"]),(750,1000,125))
+        self.assertEqual(t["rankings"],[{"rank":1,"name":"虚拟玩家","percent":12.5,"hit":None,"group":"high","is_self":True}])
+        self.assertFalse(t["rankings_complete"])
+        self.assertTrue(all(t[k] for k in ("updated_at","health_at","rankings_at","self_at")))
+        self.assertNotIn("hidden",json.dumps(t))
+        self.assertFalse(final["busy"])
 
     def test_real_worker_normal_completion_clears_lock_without_claiming_reward(self):
         self._mode("done")

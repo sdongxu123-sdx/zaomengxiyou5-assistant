@@ -1,5 +1,6 @@
 """三界共伐面板与技能伤害估算（使用本地客户端配置表）。"""
 import json
+import math
 import random
 import time
 from pathlib import Path
@@ -43,7 +44,7 @@ def _numbers(value):
     result = []
     for item in _split(value):
         try:
-            result.append(float(item))
+            result.append(_num(item))
         except (TypeError, ValueError):
             result.append(0.0)
     return result
@@ -60,8 +61,10 @@ def _by_level(value, level, offset=0):
 
 def _num(value):
     try:
-        return float(value or 0)
-    except (TypeError, ValueError):
+        if isinstance(value,bool):return 0.0
+        number=float(value or 0)
+        return number if math.isfinite(number) else 0.0
+    except (TypeError, ValueError,OverflowError):
         return 0.0
 
 
@@ -322,11 +325,15 @@ class WorldBossModel:
         hits = 0
         subs = []
         stiff = 0.0
+        explicitly_nondamage=False
         for segment in segments:
             if not isinstance(segment, dict):
                 continue
             count = int(_num(segment.get('atkMax')))
             if count <= 0 or segment.get('type') not in (1, 2, 5):
+                continue
+            if segment.get('hasDamage') is False:
+                explicitly_nondamage=True
                 continue
             stiff = max(stiff, _num(segment.get('stiff')))
             sub_id = segment.get('skillid')
@@ -334,7 +341,9 @@ class WorldBossModel:
                 subs.append((int(_num(sub_id)), count))
             else:
                 hits += count
-        return hits or 1, subs, stiff or 0.3
+        # The official segment explicitly marked no damage cannot create
+        # a normal hit; existing unknown/absent metadata keeps its old fallback.
+        return (hits if (subs or explicitly_nondamage) else hits or 1), subs, stiff or 0.3
 
     def _skill_values(self, skill_id, level):
         raw = self.raw_skills.get(str(skill_id)) or {}
@@ -371,6 +380,7 @@ class WorldBossModel:
             sub_raw, sub_coef, sub_fixed = self._skill_values(sub_id, level)
             if sub_coef > 0 or sub_fixed > 0:
                 sub_data.append((sub_raw.get('name') or str(sub_id), sub_coef, sub_fixed, count))
+        damage = damage and (hits>0 or bool(sub_data))
         self.skills[skill_id] = {
             'id': skill_id,
             'name': raw.get('name') or str(skill_id),
@@ -474,7 +484,7 @@ class WorldBossModel:
                 total += fixed + net * random.uniform(0.95, 1.05) * coef
         if random.random() < self.crit_rate:
             total *= self.crit_mult
-        damage = max(int(total), 1)
+        damage = max(int(total), 1) if skill["damage"] else 0
         if skill['id'] == self.normal_id:
             self.normal_next = now + skill['cd'] * random.uniform(0.95, 1.05)
             gap = skill['cd']

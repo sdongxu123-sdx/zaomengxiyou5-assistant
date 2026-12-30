@@ -87,6 +87,15 @@ def _read_log_layout(root):
         return {"open":False,"box":None}
 
 
+def _read_plan_lock(root):
+    # Persist only this local UI preference; do not change the saved plan.
+    try:
+        with (root/"daily-selection-lock.txt").open(encoding="ascii") as f:
+            return f.read(16).strip()=="on"
+    except (OSError,UnicodeError):
+        return False
+
+
 def _write_theme(root, value):
     _write_preference(root, "appearance.txt", value)
 
@@ -249,6 +258,8 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 root = self.server.workbench.storage.root
                 layout = json.dumps(_read_log_layout(root),separators=(",",":")).encode("ascii")
                 content = content.replace(b"<html ", b"<html data-log-layout='" + layout + b"' ", 1)
+                locked = b"true" if _read_plan_lock(root) else b"false"
+                content = content.replace(b"<html ", b'<html data-plan-locked="'+locked+b'" ', 1)
                 theme = _read_theme(root)
                 content = content.replace(b'data-theme="system"', b'data-theme="' + theme.encode("ascii") + b'"', 1)
             self._send_bytes(200, content, content_type)
@@ -285,6 +296,13 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             layout = _log_layout(self._read_json_object())
             _write_preference(self.server.workbench.storage.root, "log-window.json", json.dumps(layout))
             self._send_json(200, {"saved":True})
+            return
+        if path == "/api/local/plan-lock":
+            body = self._read_json_object()
+            if set(body)!={"locked"} or type(body["locked"]) is not bool:
+                raise ValidationError("请选择是否锁定日常勾选。")
+            _write_preference(self.server.workbench.storage.root,"daily-selection-lock.txt","on" if body["locked"] else "off")
+            self._send_json(200,{"locked":body["locked"]})
             return
         if path == "/api/local/theme":
             body = self._read_json_object()

@@ -6,7 +6,7 @@
 
 这是个人维护的非官方游戏辅助工作台，与游戏运营方无隶属关系。
 
-[Windows v1.2 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.2-build11020) · [Android v1.3 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.3-build11021) · [全部版本](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases) · [问题反馈](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/issues)
+[Windows v1.2 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.2-build11022) · [Android v1.3 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.3-build11023) · [全部版本](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases) · [问题反馈](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/issues)
 
 ## 界面预览
 
@@ -113,6 +113,14 @@
 
 ### 最近两次更新
 
+**2026-12-30 · 挂机对战体验优化（Windows v1.2 / Android v1.3 修复版）**
+
+- 优化挂机对战页面的设置布局、状态展示与简洁文案。
+- 在现有执行器支持范围内开放可调节的默认设置，保留原始默认值及执行保护，不重写战斗逻辑。
+- 世界与联盟BOSS支持实时血量、本人输出与服务器推送排行；完善伤害模型数值校验，不新增战斗协议。
+- 一键日常新增可记忆的勾选锁，防止误触，锁定不影响浏览、设置或执行。
+- 修复联盟仓库读取、购买和捐献；检查职务限购、库存和余额，交易前展示费用/返还，提交后回读核实。
+
 **2026-12-30 · 手机版日常布局与快捷存档（Windows v1.2 / Android v1.3 修复版）**
 
 - 手机版重整一键日常、方案标签与保存提示，统一任务卡的状态、选项及次数区域。
@@ -120,9 +128,3 @@
 - 双端公告按平台和公开版本号合并，同一版本只保留一条，隐藏内部构建号。
 - 修复真实服务器字符串票数读取格式，轮回目标不设默认，保留上次选择。
 - 整理母选项与子页面标题和分类导航，减少重复展示。
-
-**2026-12-30 · 轮回投票与双端功能回归（Windows v1.2 / Android v1.3 修复版）**
-
-- 轮回试炼开放30层并增加下期妖王投票，明确确认后仅提交一次并回读。
-- 修复养成模块路径初始化缺失，恢复法宝、心法等功能依赖。
-- 复查两端功能入口、主题、公告、方案分享及导入；保留已有方案。

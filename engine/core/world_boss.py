@@ -12,6 +12,7 @@ import daily_auto as da
 
 from world_boss_damage import sample_hurt, sample_expected_hurt
 from world_boss_model import WorldBossModel, build_panel
+import lanyue_boss_telemetry as telemetry
 
 
 def pick_boss(info, fallback=960101, ratio=1.2):
@@ -41,7 +42,7 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
         keepalive_min=0, keepalive_max=10000,
         room_override=None, expected_dps=None, idle_only=False,
         attack_to_target=True, idle_mode=False, real_damage=True,
-        auto_boss=False):
+        auto_boss=False, cap_wait=False):
     if hurt_min < 0 or hurt_max < hurt_min:
         raise ValueError('伤害范围无效')
     if keepalive_min < 0 or keepalive_max < keepalive_min:
@@ -54,12 +55,20 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
     state = {'hit': 0, 'finished': None, 'hp': None, 'exited': False, 'kicked': False}
     done = threading.Event()
     try:
+        current_uid=None
+        hp_push_seen=False
         def on_hit(data):
+            telemetry.self_hit(data)
             if isinstance(data, dict) and data.get('hit') is not None:
                 state['hit'] = float(data['hit'])
                 print('[世界Boss] 已计伤害 %.2f' % state['hit'], flush=True)
 
         def on_hp(data):
+            nonlocal hp_push_seen
+            if isinstance(data,dict):
+                source=data.get("Boss") or data.get("boss") or data
+                if isinstance(source,dict) and telemetry.finite(source.get("hp")) is not None:hp_push_seen=True
+            telemetry.health(data)
             if isinstance(data, dict) and data.get('hp') is not None:
                 state['hp'] = float(data['hp'])
 
@@ -80,10 +89,12 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
 
         flow.on('onWorldBossSelfHit', on_hit)
         flow.on('onWorldBossHpChange', on_hp)
+        flow.on('onWorldBossCopyKillRank',lambda data:telemetry.rankings('world',data,current_uid))
         flow.on('onFinishWorldBossCopy', on_finish)
         flow.on('onExitWorldBossCopy', on_exit)
         flow.game.set_kicked_callback(on_kick)
         before = _entry(flow)
+        current_uid=before.get("uid")
         count_before = int((before.get('worldBoss') or {}).get('count') or 0)
         if count_before <= 0:
             raise RuntimeError('没有世界 Boss 挑战次数')
@@ -115,9 +126,12 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
                               {'bossId': boss_id, 'roomId': room_id, 'type': 0})
         if joined.get('code') != 200 or joined.get('error') or joined.get('roomId') != room_id:
             raise RuntimeError('加入房间失败: %s' % joined)
+        telemetry.health({'hpMax':hp_max})
+        if not hp_push_seen:telemetry.health(joined)
         print('[世界Boss] 已加入，挑战次数原为 %s' % count_before, flush=True)
         end_seconds = max(0, (float(joined.get('endTime') or 0) / 1000) - time.time())
         wait_seconds = max_seconds if max_seconds > 0 else end_seconds + 60
+        if cap_wait and max_seconds > 0: wait_seconds = min(wait_seconds,end_seconds+60)
         deadline = time.monotonic() + wait_seconds
         sent = 0
         idle = idle_only or (idle_mode and not attack_to_target)
@@ -250,6 +264,7 @@ if __name__ == '__main__':
     parser.add_argument('--target-percent', type=float, default=5.05)
     parser.add_argument('--max-seconds', type=int, default=0,
                         help='0=等待到服务器结束时间后60秒')
+    parser.add_argument('--cap-wait', action='store_true', help='仅缩短服务器原等待上限')
     parser.add_argument('--keepalive-min', type=float, default=0)
     parser.add_argument('--keepalive-max', type=float, default=10000)
     parser.add_argument('--room-id')
@@ -273,4 +288,4 @@ if __name__ == '__main__':
                       args.keepalive_min, args.keepalive_max, args.room_id,
                       args.expected_dps, args.idle_only,
                       not args.no_target, args.idle_mode,
-                      not args.mock_damage, args.auto_boss) else 1)
+                      not args.mock_damage, args.auto_boss, cap_wait=args.cap_wait) else 1)

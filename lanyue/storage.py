@@ -87,6 +87,7 @@ class Storage:
             "schemes": {},
             "plan_books": {GLOBAL_BOOK: Storage._blank_book()},
             "settings": {"pace": "standard", "mode": "demo"},
+            "pvp_preferences": {},
             "task_options": task_options,
             "logs": [],
             "runs": [],
@@ -252,6 +253,21 @@ class Storage:
                 state["settings"]["pace"] = settings["pace"]
             if settings.get("mode") in VALID_MODES:
                 state["settings"]["mode"] = settings["mode"]
+
+        pvp_preferences=raw.get("pvp_preferences")
+        if isinstance(pvp_preferences,dict):
+            from .pvp import KINDS,build_job
+            from .service import ValidationError
+            for scope,kinds in pvp_preferences.items():
+                if not isinstance(scope,str) or not SCOPE_KEY.fullmatch(scope) or not isinstance(kinds,dict):continue
+                for kind,params in kinds.items():
+                    try:
+                        if kind not in KINDS:continue
+                        _,normalized=build_job(kind,params)
+                    except (ValueError,TypeError,ValidationError):
+                        # Invalid local preferences must not corrupt other settings.
+                        continue
+                    state["pvp_preferences"].setdefault(scope,{})[kind]=normalized
 
         stored_options = raw.get("task_options")
         if isinstance(stored_options, dict):
@@ -585,6 +601,26 @@ class Storage:
         with self._lock:
             self._state["plan"] = list(plan)
             self._write_locked()
+
+    def pvp_preferences(self,scope):
+        with self._lock:
+            if not isinstance(scope,str) or scope!=self._state.get("scope_key"):
+                return {}
+            return copy.deepcopy(self._state["pvp_preferences"].get(scope,{}))
+
+    def save_pvp_preferences(self,scope,kind,params):
+        from .pvp import build_job
+        from .service import ConflictError
+        _,normalized=build_job(kind,params)
+        with self._lock:
+            if not isinstance(scope,str) or not SCOPE_KEY.fullmatch(scope) or scope!=self._state.get("scope_key"):
+                raise ConflictError("当前存档已变化，未保存挂机设置。")
+            previous=copy.deepcopy(self._state["pvp_preferences"])
+            self._state["pvp_preferences"].setdefault(scope,{})[kind]=normalized
+            try:self._write_locked()
+            except Exception:
+                self._state["pvp_preferences"]=previous
+                raise
 
     def set_pace(self, pace):
         with self._lock:

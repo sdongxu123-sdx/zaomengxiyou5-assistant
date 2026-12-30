@@ -1372,6 +1372,25 @@
     }
     return {text:parts.slice(0,2).join(' · '),full:parts.join(' · ')};
   }
+  const planSelection={locked:document.documentElement.dataset.planLocked==='true',saving:false};
+  const selectionLocked=()=>planSelection.locked;
+  function planLockButton(mobile=false){
+    const locked=selectionLocked(),label=locked?'解锁勾选':'锁定勾选';
+    return `<button type="button" class="lx-filter-chip dy-plan-lock ${mobile?'dy-plan-lock-mobile':'dy-plan-lock-desktop'} ${locked?'is-active':''}" data-plan-lock aria-pressed="${locked}" aria-label="${label}（${locked?'勾选已锁定':'防误触'}）" title="${locked?'已锁定日常勾选，点击解锁':'锁定日常任务勾选，设置和执行仍可用'}" ${disabled(planSelection.saving)}>${icon('lock',14)}<span>${label}</span></button>`;
+  }
+  async function togglePlanSelectionLock(){
+    if(planSelection.saving)return;
+    const value=!selectionLocked();
+    planSelection.locked=value;planSelection.saving=true;
+    document.documentElement.dataset.planLocked=String(value);
+    renderApp(true);
+    try{
+      const result=await apiJson('/api/local/plan-lock',{method:'PUT',body:{locked:value}});
+      if(result?.locked!==value)throw Error('本机保存未确认');
+      showToast(value?'勾选已锁定，仍可设置和执行':'已解锁，可以调整日常勾选');
+    }catch(_){showToast('本次'+(value?'已锁定':'已解锁')+'，但未能记住下次启动的状态。');}
+    finally{planSelection.saving=false;renderApp(true);}
+  }
   function dailyRow(t) {
     const closed=blocked(t.key);
     const key=esc(t.key), v=values(t), on=desk.plan.has(t.key);
@@ -1389,7 +1408,7 @@
     const actionClass=(main?'':' dy-more-quiet')+(preview.text?' dy-more-preview':'');
     const actionTitle=preview.full?preview.full+' · 打开详细设置':other.length?`打开「${name}」的详细设置`:brief;
     return `<div class="lx-daily-row ${on?'is-on':''}" data-key="${key}">
-      <input type="checkbox" id="dy-${key}" data-task-toggle="${key}" aria-label="选择 ${esc(t.label)}" ${checked(on)} ${disabled(!canEdit()||(!on&&closed))}>
+      <input type="checkbox" id="dy-${key}" data-task-toggle="${key}" aria-label="选择 ${esc(t.label)}" ${checked(on)} ${disabled(selectionLocked()||!canEdit()||(!on&&closed))} title="${selectionLocked()?'勾选已锁定':''}">
       <div class="lx-task-cell"><button data-mark="${key}" aria-pressed="${marks().includes(t.key)}" title="${marks().includes(t.key)?'取消收藏':'收藏'}" aria-label="收藏 ${esc(t.label)}" ${disabled(!canEdit()||!Array.isArray(runtime.boot.favorites))}>${marks().includes(t.key)?'★':'☆'}</button><span class="lx-task-bubble ${tone}" aria-hidden="true">${icon(mark,15)}</span><label for="dy-${key}" title="${esc(t.note?t.label+'：'+t.note:t.label)}" class="lx-task-name">${esc(name)}</label>${t.paid?'<span class="lx-cost">点券</span>':''}</div>
       <div class="dy-choice">${closed ? `<span class="dy-error">${esc(closed)}</span>` : main ? picker(t,main,v[main.key],true) : ''}
         ${closed||(main&&!other.length) ? '' : !opts.length ? '<span>'+esc(brief)+'</span>' : `<button type="button" class="dy-more${actionClass}" data-options="${key}" title="${esc(actionTitle)}" aria-label="${esc(name+' '+actionTitle)}" ${disabled(!canEdit())}> <span>${esc(action)}</span>${icon('chevronRight',11)}</button>`}</div>
@@ -1438,12 +1457,12 @@
       <div class="lx-daily-toolbar">
         <div class="lx-daily-search lx-search-wrap">${icon('search',15)}<input data-search class="lx-input" type="search" value="${esc(desk.query)}" placeholder="搜索任务或副本" aria-label="搜索任务"></div>
         ${[['all','全部',all.filter(t=>!desk.group||taskGroup(t)===desk.group).length],['selected','已选',all.filter(t=>(!desk.group||taskGroup(t)===desk.group)&&desk.plan.has(t.key)).length],['marks','收藏',all.filter(t=>marks().includes(t.key)).length]].filter(([id])=>id!=='marks'||legacy||!['queue','growth','all'].includes(dailyTab())).map(([id,label,num])=>`<button class="lx-filter-chip ${state.taskFilter===id?'is-active':''}" data-task-filter="${id}">${label}<b>${num}</b></button>`).join('')}
-        <button data-sync class="lx-icon-btn lx-right" aria-label="刷新" title="刷新" ${disabled(desk.busy)}>${icon('refresh',16)}</button>
+        ${planLockButton()}<button data-sync class="lx-icon-btn lx-right" aria-label="刷新" title="刷新" ${disabled(desk.busy)}>${icon('refresh',16)}</button>
       </div>${legacy?'':'</div>'}
       <div class="lx-daily-body">
         ${mine?`<div class="my-window"><strong>${dailyTab()==='weekly'?'我的周常':dailyTab()==='limited'?'活动收藏':'我的日常'}</strong> · 只执行列表中已勾选的非点券任务
           ${tasks.length?`<button type="button" data-fold-all="${expanded?'close':'open'}">${expanded?'全部收起':'全部展开'}</button>`:''}</div>`:''}
-        <div class="lx-daily-head"><input type="checkbox" aria-label="全选当前列表" data-all ${disabled(!canEdit()||!visibleKeys.length)} ${checked(visibleKeys.length&&visibleKeys.every(t=>selectionCovered(t,visibleKeys)))}><span>任务名称</span><span>玩法选项</span><span>执行次数</span><span>${running?'执行状态':'最近一轮'}</span><span>操作</span></div>
+        <div class="lx-daily-head"><input type="checkbox" aria-label="全选当前列表" data-all ${disabled(selectionLocked()||!canEdit()||!visibleKeys.length)} title="${selectionLocked()?'勾选已锁定':'全选当前列表'}" ${checked(visibleKeys.length&&visibleKeys.every(t=>selectionCovered(t,visibleKeys)))}><span>任务名称</span><span>玩法选项</span><span>执行次数</span><span>${running?'执行状态':'最近一轮'}</span><span>操作</span>${planLockButton(true)}</div>
         ${content || (liveBlock?'':mine?softEmpty('search',desk.query?'没有匹配的收藏':'本页还没有收藏',desk.query?'换个关键词试试':'在「全部」中点击任务名前的星标，即可加入。'):softEmpty('search',all.length?'没有匹配的任务':'暂无可用任务',all.length?'换个关键词或分类试试。':''))}
       </div>
       <div class="lx-daily-foot"><b>${mine?"本页将执行":"方案共选"} ${n} 项${!mine&&n>tasks.filter(t=>desk.plan.has(t.key)).length?`（含 ${n-tasks.filter(t=>desk.plan.has(t.key)).length} 项未显示）`:""}</b><span class="lx-foot-note ${desk.warning?'dy-error':''}">${esc(reason||scopeNote)}</span>
@@ -2062,7 +2081,7 @@
   function joinDaily(t,compact=false){
     if(!t||t.paid)return '';
     const on=desk.plan.has(t.key);
-    return `<label class="v-check ${compact?'plan-compact':'v-planned'}"><input type="checkbox" data-task-toggle="${esc(t.key)}" aria-label="${esc(shortTaskName(t))} 加入日常方案" ${checked(on)} ${disabled(!canEdit()||(!on&&blocked(t.key)))}>加入日常方案</label>`;
+    return `<label class="v-check ${compact?'plan-compact':'v-planned'}"><input type="checkbox" data-task-toggle="${esc(t.key)}" aria-label="${esc(shortTaskName(t))} 加入日常方案" ${checked(on)} ${disabled(selectionLocked()||!canEdit()||(!on&&blocked(t.key)))} title="${selectionLocked()?'勾选已锁定，请在一键日常解锁':''}">加入日常方案</label>`;
   }
   function shortcut(key){
     const t=findTask(key);
@@ -3643,7 +3662,7 @@
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.2 · 11020';
+    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.2 · 11022';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');
@@ -3804,6 +3823,54 @@
     state.route==='tools'&&gameSub.tools==='boat'?'crystal':
     ['tools','fun','backup','newbie'].includes(state.route)?gameSub[state.route]:'';
   const validTool=k=>native.view?.scope===scopeId(runtime.boot)&&native.view.page===k?native.view:null;
+  const unionNumber=v=>v!=null&&v!==''&&Number.isFinite(Number(v))?Number(v):null;
+  const unionCurrency=r=>Number(r?.currency)===101026007?'魂石':Number(r?.currency)===101026013?'魂玉':'材料';
+  function unionTerms(d,r,cmd,count,pay='material',donors=[]) {
+    if(!r)return {error:'请选择'+(cmd==='donate'?'背包材料':'仓库材料')};
+    if(!Number.isSafeInteger(count)||count<1||count>2147483647)return {error:'请输入正整数数量'};
+    const available=unionNumber(cmd==='donate'?r.count:r.stock);
+    const used=unionNumber(cmd==='donate'?d.sellUsed:pay==='contribution'?d.contributionUsed:d.used);
+    const limit=unionNumber(cmd==='donate'?r.sellMax:pay==='contribution'?r.contributionBuyMax:r.buyMax);
+    const remaining=used!=null&&limit!=null?Math.max(0,limit-used):null;
+    if(cmd!=='donate'&&pay==='material'&&Object.hasOwn(d,'materialBuyMax')&&d.materialBuyMax==null)return {error:'未能读取当前联盟职务的材料购买额度，请重新读取'};
+    if(available!=null&&count>available)return {error:cmd==='donate'?'超过背包持有数量':'超过仓库库存'};
+    if(remaining!=null&&count>remaining)return {error:'超过今日剩余可'+(cmd==='donate'?'捐献':'购买')+'数量（'+remaining+'）'};
+    const currency=unionCurrency(r),wallet=d.wallet||{};
+    if(cmd==='donate'){
+      const reward=unionNumber(r.sellCount);
+      return {text:'捐献 '+count+' 件'+(reward!=null?' · 预计返还 '+reward*count+' '+currency:'')};
+    }
+    if(cmd==='fund'&&!donors.length)return {error:'请指定筹资材料'};
+    let cost;
+    if(pay==='contribution')cost=unionNumber(r.unionMoney)==null?null:Number(r.unionMoney)*count;
+    else {
+      const [limit,factor]=String(r.discount??'').split(';').map(Number);
+      if(Number.isFinite(limit)&&Number.isFinite(factor)&&unionNumber(r.buyCount)!=null&&unionNumber(d.used)!=null){
+        const discounted=Math.min(count,Math.max(0,limit-Number(d.used)));
+        cost=Number(r.buyCount)*(count-discounted+discounted*factor);
+      }
+    }
+    if(cost==null||!Number.isFinite(cost)||cost<0)return {error:'未取得有效价格，请重新读取'};
+    const label=pay==='contribution'?'联盟贡献':currency;
+    const balance=unionNumber(pay==='contribution'?wallet.contribution:currency==='魂石'?wallet.stone:currency==='魂玉'?wallet.jade:null);
+    if(cmd!=='fund'&&balance!=null&&cost>balance)return {error:label+'不足：需要 '+cost+'，当前 '+balance};
+    return {text:'购买 '+count+' 件 · 预计消耗 '+cost+' '+label+(cmd==='fund'?'（必要时按所选材料筹资）':balance!=null?' · 预计剩余 '+(balance-cost):'')};
+  }
+  function unionDraft(d,cmd){
+    const row=d?.rows[Number($('[data-native-row]:checked:not(:disabled)')?.dataset.nativeRow)];
+    const count=Number($('[data-nnum=count]')?.value);
+    const pay=$('[data-nsel=pay]')?.value||'material';
+    const donors=$$('[data-ncheck^="donor:"]:checked:not(:disabled)').map(c=>d?.rows[Number(c.dataset.ncheck.split(':')[1])]).filter(Boolean);
+    return {row,count,pay,donors,...unionTerms(d||{},row,cmd,count,pay,donors)};
+  }
+  function refreshUnionDraft(){
+    const k=currentTool(),d=validTool(k)?.data;
+    if(k!=='union'||!d)return;
+    const cmd=native.cmd in toolPages.union[2]?native.cmd:'buy';
+    const draft=unionDraft(d,cmd),label=$('[data-union-preview]'),go=$('.v-foot [data-native-do]');
+    if(label){label.textContent=draft.error||draft.text;label.classList.toggle('is-error',!!draft.error);}
+    if(go)go.disabled=!!draft.error||native.pending||!!native.view?.busy||!canEdit();
+  }
   function toolList(k,cmd,d){
     if(!d)return '';
     const labels={bag:'背包',warehouse:'普通仓库',super:'超级仓库',rune:'未镶嵌灵符'};
@@ -3840,8 +3907,8 @@
         if(cmd==='runes')title='灵符 '+(i-d.rows.findIndex(x=>x.location==='rune')+1)+' · '+title;
         amount=locked?(r.locked?'锁定':'不可售'):'× '+r.count;
       }else if(k==='union'){
-        line=cmd==='donate'?'捐献返还 '+r.sellCount:'当前材料价 '+r.currentCost+' · 贡献价 '+r.unionMoney+' · 日限 '+r.buyMax;
-        amount='× '+(r.stock??r.count);
+        line=cmd==='donate'?'每件返还 '+r.sellCount+' '+unionCurrency(r):'现价 '+r.currentCost+' '+unionCurrency(r)+' · 贡献价 '+r.unionMoney+' · 材料日限 '+r.buyMax;
+        amount=(cmd==='donate'?'持有 ':'库存 ')+(r.stock??r.count);
       }else if(k==='feed'){
         line=(r.role?'副角色':'主角色')+' · Lv.'+r.level+' → '+r.to;
         line+=(r.step!=null?' · '+r.step+' 阶':'')+(r.left!=null?' · 今日余 '+r.left+' 次':'');
@@ -3934,10 +4001,11 @@
       const cap=d?.capacity?.[cmd==='move'?source:cmd==='runes'?'rune':'bag'];
       if(cap)pre+=`<small>${esc(Object.entries(cap).map(([name,r])=>name+' '+r.used+'/'+(r.max??'—')).join(' · '))}</small>`;
     }else if(k==='union'){
-      fields=number('count','数量');
       if(cmd==='buy')fields+=choose('pay','支付方式',[['material','材料'],['contribution','联盟贡献']],'material');
+      fields+=number('count','数量');
       if(cmd==='fund')fields+=`<b>可捐献的材料</b>${(d?.rows||[]).map((r,i)=>r.location==='bag'?check('donor:'+i,r.name+' × '+r.count):'').join('')}`;
-      note=cmd==='fund'?'仅在材料不足时按勾选顺序捐献补足，再购买目标。':cmd==='buy'?'材料优惠按当天已购数量分段计算。':'从背包捐献所选数量的材料。';
+      fields+=`<div class="union-preview" data-union-preview aria-live="polite">${esc(d?unionTerms(d,pick,cmd,1).error||unionTerms(d,pick,cmd,1).text:'读取状态后可核对费用')}</div>`;
+      note=cmd==='fund'?'仅在材料不足时按勾选顺序捐献补足，再购买目标。':cmd==='buy'?'按今日已购数量计算分段优惠，提交前核对。':'捐献不可撤销，请核对返还材料和数量。';
     }else if(k==='feed'){
       fields=cmd==='item'?'':number('count','每只喂养次数')+check('all','喂到可用上限');
       note=cmd==='both'?'分别喂养主、副角色身上的幻兽，各自计算额度。':cmd==='item'?'消耗妖元喂养一次。':'使用灵魂，按角色等级、余额和实际额度停止。';
@@ -3967,9 +4035,9 @@
       if(d&&cmd==='cycle')fields='<b>到期 '+d.rows.filter(r=>r.due).length+' 处</b>';
     }
     if(['bag','brawl','union','caveShop','fashion'].includes(k))fields+=`<small>二级密码：${runtime.boot?.secondary?.enabled?'已启用':'未启用'} · <button type="button" data-section="settings" class="ot-link">游戏与配置</button></small>`;
-    const can=(k!=='feed'||cmd==='both'||!!pick)&&!['caveShop','fashion'].includes(k)&&!!d&&(k!=='collect'||(cmd==='cycle'&&d.rows.some(r=>r.due)))&&!run&&canEdit()&&(k!=='brawl'||!!pick)&&(cmd!=='claim'||d.claim)&&(cmd!=='refresh'||d.free>0);
+    const can=(k!=='feed'||cmd==='both'||!!pick)&&!['caveShop','fashion'].includes(k)&&!!d&&(k!=='collect'||(cmd==='cycle'&&d.rows.some(r=>r.due)))&&!run&&canEdit()&&(k!=='brawl'||!!pick)&&(k!=='union'||!!pick&&!unionTerms(d,pick,cmd,1).error)&&(cmd!=='claim'||d.claim)&&(cmd!=='refresh'||d.free>0);
     const linked={market:['RUN_FUN_BLACK_MARKET','黑市灵魂购买及免费刷新（消耗灵魂，不买点券商品）'],wish:['RUN_WISH_POOL_REWARD','仅领取上期奖励，不自动许愿']}[k];
-    const addPlan=linked&&findTask(linked[0])?`<label class="run-summary"><input type="checkbox" data-task-toggle="${linked[0]}" ${checked(desk.plan.has(linked[0]))} ${disabled(!canEdit()||run)}>加入一键日常 · ${linked[1]}</label>`:'';
+    const addPlan=linked&&findTask(linked[0])?`<label class="run-summary"><input type="checkbox" data-task-toggle="${linked[0]}" ${checked(desk.plan.has(linked[0]))} ${disabled(selectionLocked()||!canEdit()||run)} title="${selectionLocked()?'勾选已锁定，请在一键日常解锁':''}">加入一键日常 · ${linked[1]}</label>`:'';
     if(k==='collect'&&cmd==='album'&&d){
       const filters=d.album?`<div class="ot-top">
         <select class="lx-select" aria-label="照片范围" data-photo-material>${options([['','全部材料'],...d.materials.map(m=>[m.id,m.kind+' · '+m.name])],'')}</select>
@@ -4033,6 +4101,11 @@
       const go=$('[data-native-do=start],[data-native-do=reward]');
       if(go)go.disabled=!canEdit()||native.pending||native.view.busy||!$('[data-native-row]:checked:not(:disabled)')||
         (go.dataset.nativeDo==='start'&&(!mat||!$('[data-nsel=animal]')?.value||!$('[data-nsel=gear]')?.value));
+      return true;
+    }
+    if(k==='union'&&t.matches('[data-native-row],[data-nnum=count],[data-nsel=pay],[data-ncheck^="donor:"]')){
+      if(t.matches('[data-native-row]'))native.pick=Number(t.dataset.nativeRow);
+      refreshUnionDraft();
       return true;
     }
     if(k==='brawl'&&t.matches('[data-native-row],[data-nnum=count]')){
@@ -4154,16 +4227,13 @@
       if(cmd!=='move')review+='出售不可撤销。';
     }
     if(k==='union'){
-      p.pay=take('pay')||'material';
+      const draft=unionDraft(d,cmd);
+      if(draft.error)throw Error(draft.error);
+      p.pay=draft.pay;
       if(cmd==='fund'){
-        const donors=many('[data-ncheck^="donor:"]').map(c=>d.rows[Number(c.dataset.ncheck.split(':')[1])]);
-        if(!donors.length)throw Error('请指定筹资材料');
-        p.donors=donors.map(r=>r.id);review+='允许捐献：'+donors.map(r=>r.name).join('、')+'\n';
+        p.donors=draft.donors.map(r=>r.id);review+='允许捐献：'+draft.donors.map(r=>r.name).join('、')+'\n';
       }
-      if(cmd!=='donate'){
-        const [limit,factor]=String(row.discount).split(';').map(Number),sale=Math.min(count,Math.max(0,limit-d.used));
-        review+=p.pay==='contribution'?'消耗联盟贡献 '+row.unionMoney*count:'材料费用 '+row.buyCount*(count-sale+sale*factor);
-      }
+      review+=draft.text+'。'+(cmd==='donate'?'捐献不可撤销。':'价格及余额以服务器核对为准。');
     }
     if(cmd==='manual'){
       p.cells=Array.from(document.querySelectorAll('[data-goal]')).filter(c=>c.value).map(c=>{
@@ -4251,19 +4321,21 @@
     if(boss)panelView.boss=state.route==='leagueBoss'?'联盟':'世界';
     const title=boss?panelView.boss+'BOSS':cup?'擂台竞猜':'通天河';
     const hint=boss?'读取合成战力，查看推荐档位和联盟 BOSS 生命表。不会进入战斗。':
-      cup?'读取公开阵容和本轮记录。只有当前可选的场次才能确认竞猜。':
+      cup?'先选择赛区，再读取本轮阵容与记录。只有当前可选场次才能确认一次竞猜。':
       '读取存档后可选择报名、免费刷新、发船、双账号护航或领奖。';
     const regions=[...Array.from({length:16},(_,i)=>[i+1,'分擂台 · '+(i+1)+' 区']),[0,'总擂台']];
     const area=cup?`<select class="lx-select" style="height:30px" aria-label="擂台分区" data-cup-area ${disabled(queryBusy()||desk.busy)}>${options(regions,panelView.area)}</select>`:'';
     const ownRun=q?.status==='running';
     const button=ownRun?'':btn(`data-panel-read="${key}"`,queryBusy()?'读取中…':done?'重新读取':cup?'读取名单':'读取状态','refresh','primary sm',lock||!hasTool(key)||queryBusy());
-    const head=cup?`<header class="ref-card-head rt-bar"><span class="ref-card-icon">${icon('coins',16)}</span><h1>${title}</h1>${area}${button}</header>`:
+    const head=cup?`<header class="ref-card-head rt-bar"><span class="ref-card-icon">${icon('coins',16)}</span><h1>${title}</h1></header>`:
       `<header class="ref-card-head rt-bar"><span class="ref-card-icon">${icon("moon",16)}</span><h1>${title}</h1>${area}${button}</header>`;
+    const cupControls=cup?`<div class="pvp-cup-controls"><strong>查询赛区</strong>${area}${button}</div>`:'';
     const bar=queryBar(key,{title,area:cup?panelView.area:undefined,idle:cup?'读取当前分区的公开阵容与本轮记录。':hint,done:cup?'已读取当前存档的擂台公开阵容与本轮记录。':''});
     let content='';
     if(!done){
-      content=q?reportRows(q):key==='river_status'?'':pgBrief(key);
-      if(key!=='river_status'||workIssue()||!hasTool(key)||fallbackButtons())content+=`<div class="rt-sub">${esc(workIssue()||(!hasTool(key)?'请重启工作台加载查询功能':hint))}${fallbackButtons()}</div>`;
+      content=q?reportRows(q):(key==='river_status'||cup)?'':pgBrief(key);
+      if(cup)content+=`<div class="pvp-cup-note"><strong>竞猜须知</strong>${esc(workIssue()||(!hasTool(key)?'请重启工作台加载查询功能':'读取只查看阵容及竞猜记录；同账号每轮仅一次竞猜机会，切区后需重新读取。'))}${fallbackButtons()}</div>`;
+      else if(key!=='river_status'||workIssue()||!hasTool(key)||fallbackButtons())content+=`<div class="rt-sub">${esc(workIssue()||(!hasTool(key)?'请重启工作台加载查询功能':hint))}${fallbackButtons()}</div>`;
     }else{
       const choice=q.choices||[];
       if(boss){
@@ -4273,7 +4345,7 @@
       if(q.choice_result)content+=`<p class="game-receipt" role="status">${esc(q.choice_result)} 以下为操作前记录。</p>`;
       if(choice.length){
         const picked=panelView.pick!==''&&choice[Number(panelView.pick)];
-        content+=`<div class="rt-bar">${`<select class="lx-select" data-game-pick aria-label="${cup?'竞猜对象':'护送操作'}" ${disabled(lock)}>${options([['',cup?'请选择场次和主客场':'请选择护送操作'],...choice.map((label,i)=>[i,label])],panelView.pick)}</select>`}
+        content+=`<div class="rt-bar${cup?' pvp-cup-choice':''}">${`<select class="lx-select" data-game-pick aria-label="${cup?'竞猜对象':'护送操作'}" ${disabled(lock)}>${options([['',cup?'请选择场次和主客场':'请选择护送操作'],...choice.map((label,i)=>[i,label])],panelView.pick)}</select>`}
           ${btn(`data-choice-open="${key}"`,cup?'确认竞猜…':'确认操作…','check','outline sm',lock||!picked)}</div>`;
       }
       content+=reportRows(boss?{...q,rows:q.rows.filter(r=>r.title.startsWith(panelView.boss+' ·'))}:q);
@@ -4284,7 +4356,7 @@
         <section class="river-zone"><h3>发船与护航</h3><p>策略发船仅用免费刷新，每次发一船。双账号护航由战力较高的一方发船。</p>${content}</section>
         ${rob?`<section class="river-zone"><h3>抢船</h3><p>与一键日常共用设置。可选船档、货物、奖励范围和搜索时间。勾选左侧加入日常方案。</p><div class="v-list">${dailyRow(rob)}</div>${joinDaily(rob)}</section>`:''}`;
     }
-    return `<section class="lx-board rt game-panel">${head}${bar}${content}</section>`;
+    return `<section class="lx-board rt game-panel${cup?' pvp-cup-panel':''}">${head}${cupControls}${bar}${content}</section>`;
   }
   function choiceDialog(m){
     const host=$('#lxOverlay');
@@ -4636,6 +4708,7 @@
     await syncDaily();
   }
   function dailyClick(el) {
+    if(el.closest('[data-plan-lock]')){void togglePlanSelectionLock();return true;}
     if(favoriteClick(el))return true;
     if(el.closest('[data-category]') || el.closest('[data-route="today"]')){
       if(desk.busy||auth.busy||auth.pending)return true;
@@ -4775,6 +4848,7 @@
     if(!canEdit()) return;
     if(!desk.uncertain)desk.warning='';
     if(input.matches('[data-all],[data-task-toggle]')){
+      if(selectionLocked()){renderApp(true);showToast('日常勾选已锁定，请先解锁');return;}
       auto.error="";
       const items=d.taskToggle?[findTask(d.taskToggle)]:visibleTasks();
       const pairs=exclusivePairs();

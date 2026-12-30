@@ -3,11 +3,13 @@
 import argparse
 import os
 import json
+import math
 import random
 import sys
 import threading
 import time
 from pathlib import Path
+import lanyue_boss_telemetry as telemetry
 
 def _connect():
     from main_farm import _connect as connect
@@ -24,6 +26,9 @@ LEVELS = {row["level"]: row for row in CATALOG["union"]}
 
 
 def damage_per_second(hp_max, percent_per_minute=0.2):
+    if (isinstance(hp_max,bool) or isinstance(percent_per_minute,bool) or
+            not math.isfinite(hp_max) or not math.isfinite(percent_per_minute) or hp_max<=0 or not 0<percent_per_minute<=1):
+        raise ValueError("最大血量或每分钟伤害比例无效")
     return hp_max * percent_per_minute / 100 / 60
 
 
@@ -41,10 +46,7 @@ def advance_model_actions(model, state, elapsed):
     state['model_time'] = t
 
 
-def sample_expected_hurt(expected_dps):
-    if expected_dps <= 0:
-        raise ValueError("每秒期望伤害须大于0")
-    return random.uniform(expected_dps / 4, expected_dps * 7 / 4)
+from world_boss_damage import sample_expected_hurt
 
 def finish_window_rate(hp, seconds_left, participants):
     if hp < 0 or participants < 1:
@@ -74,7 +76,7 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
         expected_dps=None, target_percent=0.2, idle_only=False,
         attack_to_target=True, idle_mode=False, connector=None, entry=None,
         label=None, finish_at_end=False, participant_count=None, finish_margin=5,
-        finish_power=1, real_damage=True):
+        finish_power=1, real_damage=True, cap_wait=False):
     def log(*args, **kwargs):
         print(('[' + label + '] ') if label else '', *args, **kwargs)
     if level != 0 and level not in LEVELS:
@@ -90,12 +92,20 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
     done = threading.Event()
     joined = False
     try:
+        current_uid=None
+        hp_push_seen=False
         def on_hit(data):
+            telemetry.self_hit(data)
             if isinstance(data, dict) and data.get("hit") is not None:
                 state["hit"] = float(data["hit"])
                 log("[联盟Boss] 服务器累计伤害 %.2f" % state["hit"], flush=True)
 
         def on_hp(data):
+            nonlocal hp_push_seen
+            if isinstance(data,dict):
+                source=data.get("Boss") or data.get("boss") or data
+                if isinstance(source,dict) and telemetry.finite(source.get("hp")) is not None:hp_push_seen=True
+            telemetry.health(data)
             if isinstance(data, dict) and data.get("hp") is not None:
                 state["hp"] = float(data["hp"])
                 if finish_at_end and isinstance(data.get('endTime'),(int,float)):
@@ -114,9 +124,11 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
 
         flow.on("onBossCopySelfHit", on_hit)
         flow.on("onLeagueBossHpChange", on_hp)
+        flow.on("onBossCopyKillRank",lambda data:telemetry.rankings("union",data,current_uid))
         flow.on("onFinishLeagueBossCopy", on_finish)
         flow.game.set_kicked_callback(on_kick)
         info = (entry or _entry)(flow)
+        current_uid=info.get("uid")
         league = info.get("league") or {}
         if not league.get("leagueId"):
             raise RuntimeError("当前存档未加入联盟")
@@ -145,6 +157,8 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
         if abs(server_hp_max - expected["hpMax"]) > 1:
             raise RuntimeError("服务器最大血量 %.0f 与配置 %.0f 不符" %
                                (server_hp_max, expected["hpMax"]))
+        telemetry.health({"hpMax":server_hp_max})
+        if not hp_push_seen:telemetry.health(response)
         rate = expected_dps if expected_dps is not None else damage_per_second(server_hp_max, percent_per_minute)
         goal = server_hp_max * target_percent / 100
         model = None
@@ -208,7 +222,9 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
         log("[联盟Boss] 已入场；最大血量 %.0f，每秒期望 %.2f，目标累计伤害 %.0f" %
               (server_hp_max, rate, goal), flush=True)
         end_seconds = max(0, float(response.get("endTime") or 0) / 1000 - time.time())
-        wait_seconds = max_seconds if max_seconds > 0 else (end_seconds + 60 if end_seconds else 1800)
+        original_wait = end_seconds + 60 if end_seconds else 1800
+        wait_seconds = max_seconds if max_seconds > 0 else original_wait
+        if cap_wait and max_seconds > 0: wait_seconds = min(wait_seconds,original_wait)
         deadline = time.monotonic() + wait_seconds
         if finish_at_end:
             server_now=float(response.get('serverTime') or time.time()*1000)
@@ -301,6 +317,7 @@ if __name__ == "__main__":
     parser.add_argument("--level", type=int, default=0)
     parser.add_argument("--percent-per-minute", type=float, default=0.2)
     parser.add_argument("--max-seconds", type=int, default=0)
+    parser.add_argument("--cap-wait",action="store_true",help="仅缩短服务器原等待上限")
     parser.add_argument("--expected-dps", type=float, default=None,
                         help="每秒期望伤害；缺省按当前阶数的0.2%%/分钟计算")
     parser.add_argument("--target-percent", type=float, default=0.2)
@@ -318,4 +335,4 @@ if __name__ == "__main__":
                       options.max_seconds, options.expected_dps,
                       options.target_percent, options.idle_only,
                       not options.no_target, options.idle_mode,
-                      real_damage=not options.mock_damage) else 1)
+                      real_damage=not options.mock_damage,cap_wait=options.cap_wait) else 1)

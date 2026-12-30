@@ -18,21 +18,22 @@
   // #/cup 继续使用工作台已有的擂台竞猜页与受控提交，不重复渲染。
   const ROUTES = { boss: 'world', leagueBoss: 'union', battle: 'duel', brawl: 'brawl' };
   const HUMAN_DUEL = {
-    surrender: '真人 3–6 秒投降（默认）',
-    wait: '备用方案 1：等对手退出',
-    instant: '开局 1–3 秒报失败（测试策略）',
-    hybrid: '混合：等对手退出 + 帧血量',
+    surrender: '加载后投降（3–6 秒）',
+    wait: '等待对手退出',
+    instant: '开局判负（测试策略）',
+    hybrid: '等待退出与帧血量',
   };
   const HUMAN_BRAWL = {
-    escape_load: '进房加载后逃跑，最多 3 次（默认）',
-    escape_match: '匹配阶段直接逃跑，最多 3 次',
+    escape_load: '进房加载后逃跑',
+    escape_match: '匹配阶段逃跑',
     robot_only: '遇到真人立即退出并停止',
-    normal: '正常挂机（真人场不主动逃跑）',
+    normal: '正常挂机 · 不主动逃跑',
   };
 
   const pvp = {
     active: '', lastRoute: '', meta: null, record: null, configs: {}, loading: true, error: '',
     timer: null, polling: false, submitting: false, stopping: false, ack: false, modalOpen: false,
+    scope:'', saved:{}, persisted:{}, saveBusy:false, saveMessage:'', stateSeq:0,
   };
   let board = null;
   let modal = null;
@@ -72,11 +73,11 @@
     if (kind === 'world') {
       const list = bossChoices();
       const choice = list.length >= 2 ? list[list.length - 2] : list[0];
-      return { boss_id: String(choice ? choice.id : '960101'), damage_mode: 'model', expected_dps: '300000', target_percent: '5.05', auto_boss: true, attack_target: true, idle_mode: false };
+      return { boss_id: String(choice ? choice.id : '960101'), damage_mode: 'model', expected_dps: '300000', target_percent: '5.05', auto_boss: true, attack_target: true, idle_mode: false, max_seconds:'0' };
     }
-    if (kind === 'union') return { damage_mode: 'model', expected_dps: '', target_percent: '0.2', attack_target: true, idle_mode: false };
-    if (kind === 'duel') return { matches: '7', human: 'surrender', robot: 'lose' };
-    return { matches: '4', human: 'escape_load', robot: 'lose' };
+    if (kind === 'union') return { damage_mode: 'model', expected_dps: '', target_percent: '0.2', attack_target: true, idle_mode: false, max_seconds:'0' };
+    if (kind === 'duel') return { matches: '7', human: 'surrender', robot: 'lose', robot_streak:'7' };
+    return { matches: '4', human: 'escape_load', robot: 'lose', escape_limit:'3', robot_fail_streak:'4' };
   }
 
   function config(kind) {
@@ -85,6 +86,43 @@
   }
 
   function busy() { return !!(pvp.record && pvp.record.busy); }
+  function formConfig(kind,values){
+    const out=defaults(kind);
+    for(const key of Object.keys(out))if(values&&Object.hasOwn(values,key)){
+      out[key]=typeof out[key]==='boolean'?values[key]===true:(values[key]===null?'':String(values[key]));
+    }
+    return out;
+  }
+  function dirtyConfig(kind){return JSON.stringify(config(kind))!==JSON.stringify(pvp.saved[kind]||defaults(kind));}
+  function canSave(kind){return dirtyConfig(kind)||!pvp.persisted[kind];}
+  function saveLabel(){return pvp.saveBusy?'正在保存…':pvp.saveMessage||(!pvp.scope?'选择账号与存档后可保存':dirtyConfig(pvp.active)?'设置尚未保存':pvp.persisted[pvp.active]?'设置已保存到当前存档':'使用原默认设置 · 可保存到当前存档');}
+  function renderSaveStatus(){
+    if(!board?.isConnected)return;
+    const el=$('[data-pvp-save-status]',board),btn=$('[data-pvp-save]',board);
+    if(el)el.textContent=saveLabel();
+    if(btn)btn.disabled=busy()||pvp.loading||pvp.saveBusy||!pvp.scope||!canSave(pvp.active);
+    for(const control of board.querySelectorAll('[data-pvp-reset],[data-pvp-start]'))control.disabled=busy()||pvp.loading||pvp.saveBusy;
+  }
+  async function saveConfig(){
+    if(!pvp.scope||busy()||pvp.loading||pvp.saveBusy||!canSave(pvp.active))return;
+    const issue=validateConfig();if(issue){pvp.saveMessage=issue;renderSaveStatus();return;}
+    const seq=pvp.stateSeq,scope=pvp.scope,kind=pvp.active,params={...config(kind)};
+    pvp.saveBusy=true;pvp.saveMessage='';renderSaveStatus();
+    try{
+      const response=await fetch('/api/bootstrap',{cache:'no-store'}),boot=await response.json();
+      if(seq!==pvp.stateSeq)return;
+      const current=boot?.routine_scope,actual=current?.active?current.profile_id+':'+current.slot:'';
+      if(!response.ok||actual!==scope){await loadState();pvp.saveMessage='当前存档已变化，请重新确认设置。';renderSaveStatus();return;}
+      const data=await api({cmd:'save',scope,kind,params});
+      if(seq!==pvp.stateSeq||scope!==pvp.scope)return;
+      if(data.scope!==scope)throw Error('当前存档已变化，请重新读取设置');
+      const saved=formConfig(kind,data.configs?.[kind]||params);
+      pvp.saved[kind]=saved;pvp.persisted[kind]=true;
+      if(JSON.stringify(config(kind))===JSON.stringify(params))pvp.configs[kind]={...saved};
+      if(kind===pvp.active)pvp.saveMessage=dirtyConfig(kind)?'已保存上一次编辑，当前还有未保存的改动':'设置已保存到当前存档';
+    }catch(error){if(seq===pvp.stateSeq&&kind===pvp.active)pvp.saveMessage='保存失败：'+error.message;}
+    finally{if(seq===pvp.stateSeq){pvp.saveBusy=false;renderBoard();}}
+  }
 
   function adopt(data) {
     if (data && data.meta && data.meta.world && data.meta.union) pvp.meta = data.meta;
@@ -95,11 +133,13 @@
   function schedulePoll() {
     if (pvp.timer || !busy()) return;
     pvp.timer = setTimeout(async () => {
-      pvp.timer = null;
+      pvp.timer = null;const seq=pvp.stateSeq,scope=pvp.scope;
       try {
-        adopt(await api({ cmd: 'poll', id: pvp.record && pvp.record.id }));
+        const result=await api({cmd:'poll',id:pvp.record&&pvp.record.id});
+        if(seq!==pvp.stateSeq||scope!==pvp.scope||result.scope!==scope)return;adopt(result);
         pvp.error = '';
       } catch (error) {
+        if(seq!==pvp.stateSeq)return;
         pvp.error = '刷新战斗进度失败：' + error.message;
       }
       renderBoard();
@@ -108,17 +148,20 @@
   }
 
   async function loadState() {
+    const seq=++pvp.stateSeq;pvp.loading=true;pvp.saveMessage='';pvp.saveBusy=false;
+    clearTimeout(pvp.timer);pvp.timer=null;renderBoard();
     try {
       const data = await api({ cmd: 'state' });
-      adopt(data);
-      const choices = bossChoices();
-      if (choices.length >= 2 && pvp.configs.world && pvp.configs.world.boss_id === '960101') {
-        pvp.configs.world.boss_id = String(choices[choices.length - 2].id);
-      }
+      if(seq!==pvp.stateSeq)return;
+      adopt(data);pvp.scope=data.scope||'';
+      pvp.saved={};pvp.configs={};pvp.persisted={};
+      Object.keys(MODES).forEach(kind=>{
+        const saved=formConfig(kind,data.configs?.[kind]);pvp.saved[kind]={...saved};pvp.configs[kind]={...saved};pvp.persisted[kind]=!!data.configs?.[kind];
+      });
       pvp.error = '';
-      Object.keys(MODES).forEach(kind => { if (!pvp.configs[kind]) pvp.configs[kind] = defaults(kind); });
     } catch (error) {
-      pvp.loading = false;
+      if(seq!==pvp.stateSeq)return;
+      pvp.loading = false;pvp.scope='';
       pvp.error = '读取战斗模块状态失败：' + error.message;
     }
     renderBoard();
@@ -137,63 +180,52 @@
     return `<label class="pvp-check"><input type="checkbox" data-pvp-field="${key}" ${checked ? 'checked' : ''}><span><strong>${esc(title)}</strong><small>${esc(hint)}</small></span></label>`;
   }
 
-  function worldForm(c, lock) {
-    const list = bossChoices();
-    let boss;
-    if (list.length) {
-      boss = `<select class="pvp-input" data-pvp-field="boss_id" aria-label="世界BOSS目标">${options(list.map(x => [x.id, x.name]), c.boss_id)}</select>`;
-    } else {
-      boss = `<input class="pvp-input" type="number" min="1" step="1" data-pvp-field="boss_id" value="${esc(c.boss_id)}" aria-label="世界BOSS目标编号">`;
-    }
-    return `
-      <p class="pvp-lead">进入存活的房间；<strong>自动选档</strong>关闭时使用所选目标。面板策略按当前数据估算，不保证奖励或排名。</p>
-      <div class="pvp-form-grid">
-        ${field('目标 Boss', boss, '若开启自动选档，由面板战力决定实际目标。')}
-        ${field('伤害策略', `<select class="pvp-input" data-pvp-field="damage_mode" aria-label="伤害策略">${options([['model', '面板估算模型（默认）'], ['custom', '自定义/随机期望伤害']], c.damage_mode)}</select>`, '选自定义时按随机期望伤害估算。')}
-        ${field('每秒期望伤害', `<input class="pvp-input" type="number" inputmode="decimal" step="any" min="0" data-pvp-field="expected_dps" value="${esc(c.expected_dps)}" aria-label="每秒期望伤害">`, '默认 300000；模型模式也用作兜底。')}
-        ${field('目标占最大血量 (%)', `<input class="pvp-input" type="number" inputmode="decimal" step="any" min="0" max="100" data-pvp-field="target_percent" value="${esc(c.target_percent)}" aria-label="目标占比">`, '须大于 0 且不超过 100。')}
-      </div>
-      <div class="pvp-switches">
-        ${check('auto_boss', '按面板战力自动选档', '按当前角色面板战力选择档位，默认开启。', c.auto_boss)}
-        ${check('attack_target', '以目标占比作为切换点', '关闭后不按目标伤害切换。', c.attack_target)}
-        ${check('idle_mode', '开启挂机模式', '有目标时达标后切换；未设目标则进房直接挂机。', c.idle_mode)}
-      </div>`;
+  function section(title,body,hint=''){
+    return `<section class="pvp-section"><div class="pvp-section-title"><h3>${esc(title)}</h3>${hint?`<small>${esc(hint)}</small>`:''}</div>${body}</section>`;
   }
-
-  function unionForm(c, lock) {
-    return `
-      <p class="pvp-lead">联盟 BOSS · 九灵元圣。进入时自动识别联盟当前阶数并按该阶最大血量计算，不在页面手填阶数。</p>
-      <div class="pvp-form-grid">
-        ${field('伤害策略', `<select class="pvp-input" data-pvp-field="damage_mode" aria-label="联盟BOSS伤害策略">${options([['model', '面板估算模型（默认）'], ['custom', '自定义/随机期望伤害']], c.damage_mode)}</select>`, '选自定义时按随机期望伤害估算。')}
-        ${field('每秒期望伤害', `<input class="pvp-input" type="number" inputmode="decimal" step="any" min="0" data-pvp-field="expected_dps" value="${esc(c.expected_dps)}" placeholder="留空：按阶数自动计算" aria-label="联盟BOSS每秒期望伤害">`, '可留空；填写时须大于 0。')}
-        ${field('目标占最大血量 (%)', `<input class="pvp-input" type="number" inputmode="decimal" step="any" min="0" max="100" data-pvp-field="target_percent" value="${esc(c.target_percent)}" aria-label="联盟BOSS目标占比">`, '默认 0.2%，并非 20%。')}
-      </div>
-      <div class="pvp-switches">
-        ${check('attack_target', '使用目标伤害作为切换点', '关闭后不按目标伤害切换。', c.attack_target)}
-        ${check('idle_mode', '开启挂机模式', '达到目标后按挂机模式继续；未攻击目标则直接挂机。', c.idle_mode)}
-      </div>`;
+  const grid=fields=>`<div class="pvp-form-grid">${fields.join('')}</div>`;
+  const note=(title,text)=>`<div class="pvp-note"><strong>${esc(title)}</strong><span>${esc(text)}</span></div>`;
+  function number(key,value,min,max,placeholder=''){
+    return `<input class="pvp-input" type="number" inputmode="numeric" step="1" min="${min}" max="${max}" data-pvp-field="${key}" value="${esc(value)}" ${placeholder?'placeholder="'+esc(placeholder)+'"':''}>`;
   }
-
-  function duelForm(c) {
-    return `
-      <p class="pvp-lead">真实参与斗神大会。真人局默认加载完成后随机 3–6 秒投降；机器人默认三小局判负。开放时段与结算由游戏服务器决定，通常为每日 12:00–14:00、19:00–21:00。</p>
-      <div class="pvp-form-grid">
-        ${field('目标真人局数', `<input class="pvp-input" type="number" inputmode="numeric" step="1" min="1" max="200" data-pvp-field="matches" value="${esc(c.matches)}" aria-label="斗神目标真人局数">`, '默认 7 场；机器人局不计入真人局数。')}
-        ${field('真人局策略', `<select class="pvp-input" data-pvp-field="human" aria-label="真人局策略">${options(Object.entries(HUMAN_DUEL), c.human)}</select>`, '策略会产生真实的胜负/连败结算。')}
-        ${field('机器人局策略', `<select class="pvp-input" data-pvp-field="robot" aria-label="机器人局策略">${options([['lose', '判负（连续失败 7 场停止，默认）'], ['win', '判胜（线上以服务器判定为准）']], c.robot)}</select>`, '机器人局采用的对战策略。')}
-      </div>
-      <div class="pvp-note"><strong>结束条件</strong><span>完成目标真人局数、今日斗宠币额度已满、或触发所选机器人连败停止条件时，本次执行结束并断开连接。</span></div>`;
+  function waitField(c){return field('最长等待（秒）',number('max_seconds',c.max_seconds,0,1800),'0＝按原机制自动结束；可设 60–1800 秒，仅提前停止。');}
+  function worldForm(c) {
+    const list=bossChoices();
+    const boss=list.length?`<select class="pvp-input" data-pvp-field="boss_id">${options(list.map(x=>[x.id,x.name]),c.boss_id)}</select>`:`<input class="pvp-input" type="number" min="1" step="1" data-pvp-field="boss_id" value="${esc(c.boss_id)}">`;
+    return section('挑战设置',grid([
+      field('目标首领',boss,'自动选档开启时为备选档位。'),
+      field('伤害策略',`<select class="pvp-input" data-pvp-field="damage_mode">${options([['model','面板估算模型'],['custom','自定义期望伤害']],c.damage_mode)}</select>`),
+      field('每秒期望伤害',`<input class="pvp-input" type="number" inputmode="decimal" min="0" step="any" data-pvp-field="expected_dps" value="${esc(c.expected_dps)}">`,'模型模式下也是兜底值。'),
+      field('目标伤害占比（%）',`<input class="pvp-input" type="number" inputmode="decimal" min="0" max="100" step="any" data-pvp-field="target_percent" value="${esc(c.target_percent)}">`,'大于 0，不超过 100。')
+    ]),'实际档位、伤害及奖励以游戏服务器记录为准。')+
+    section('执行方式',`<div class="pvp-switches">${check('auto_boss','自动选档','根据当前角色面板战力选择。',c.auto_boss)}${check('attack_target','按目标占比切换','关闭后不以目标伤害为切换点。',c.attack_target)}${check('idle_mode','挂机模式','有目标时达标后挂机；未设目标则直接挂机。',c.idle_mode)}</div>`+grid([waitField(c)]), '可提前停止；不会延长官方等待。');
   }
-
-  function brawlForm(c) {
-    return `
-      <p class="pvp-lead">真实参与灵宠乱斗。默认在进房加载完成后断开重连来跳过真人，最多 3 次；机器人默认三小局直接判负。逃跑可能被服务器判罚，请先核对策略。开放时段通常为每日 12:00–14:00、20:00–22:00。</p>
-      <div class="pvp-form-grid">
-        ${field('目标匹配场数', `<input class="pvp-input" type="number" inputmode="numeric" step="1" min="1" max="200" data-pvp-field="matches" value="${esc(c.matches)}" aria-label="灵宠乱斗目标场数">`, '默认 4 场；逃跑不占已打场数。')}
-        ${field('遇到真人时的策略', `<select class="pvp-input" data-pvp-field="human" aria-label="灵宠乱斗真人策略">${options(Object.entries(HUMAN_BRAWL), c.human)}</select>`, '前两项逃跑上限为 3 次；正常挂机仍需指定宠物/符箓配置。')}
-        ${field('机器人局策略', `<select class="pvp-input" data-pvp-field="robot" aria-label="灵宠乱斗机器人策略">${options([['lose', '判负（连续失败 4 场停止，默认）'], ['win', '判胜（三小局直接判胜）']], c.robot)}</select>`, '判负会实际提交三小局失败；请确认符合你的目标。')}
-      </div>
-      <div class="pvp-note"><strong>结束条件</strong><span>完成目标场数、今日乱斗币额度已满、连续逃跑达到上限、或机器人连败达到停止条件时，本次执行结束。</span></div>`;
+  function unionForm(c) {
+    return section('挑战设置',grid([
+      field('伤害策略',`<select class="pvp-input" data-pvp-field="damage_mode">${options([['model','面板估算模型'],['custom','自定义期望伤害']],c.damage_mode)}</select>`),
+      field('每秒期望伤害',`<input class="pvp-input" type="number" inputmode="decimal" min="0" step="any" data-pvp-field="expected_dps" value="${esc(c.expected_dps)}" placeholder="按当前阶数自动计算">`,'留空自动计算；填写须大于 0。'),
+      field('目标伤害占比（%）',`<input class="pvp-input" type="number" inputmode="decimal" min="0" max="100" step="any" data-pvp-field="target_percent" value="${esc(c.target_percent)}">`,'原默认 0.2%，并非 20%。')
+    ]),'九灵元圣：进房后识别当前联盟阶数，不需手填。')+
+    section('执行方式',`<div class="pvp-switches">${check('attack_target','按目标占比切换','关闭后不以目标伤害为切换点。',c.attack_target)}${check('idle_mode','挂机模式','有目标时达标后继续挂机；未设目标则直接挂机。',c.idle_mode)}</div>`+grid([waitField(c)]),'可提前停止；不会延长官方等待。');
+  }
+  function duelForm(c){
+    return section('对战策略',grid([
+      field('目标真人局数',number('matches',c.matches,1,200),'机器人局不计入真人局数。'),
+      field('真人局策略',`<select class="pvp-input" data-pvp-field="human">${options(Object.entries(HUMAN_DUEL),c.human)}</select>`),
+      field('机器人局策略',`<select class="pvp-input" data-pvp-field="robot">${options([['lose','判负'],['win','判胜（以服务器结算为准）']],c.robot)}</select>`)
+    ]),'通常 12:00–14:00、19:00–21:00 开放；以游戏内为准。')+
+    section('结束条件',(c.robot==='lose'?grid([field('机器人连续判负上限',number('robot_streak',c.robot_streak,1,7),'1–7 场，可提前停止，不得超过原保护上限。')]):'')+note('自动结束','完成指定真人局数、今日斗宠币额度已满，或达到所选连续判负上限时结束。'));
+  }
+  function brawlForm(c){
+    const limits=[];
+    if(['escape_load','escape_match'].includes(c.human))limits.push(field('连续逃跑上限',number('escape_limit',c.escape_limit,1,3),'1–3 次，不能提高原上限。逃跑可能被服务器判罚。'));
+    if(c.robot==='lose')limits.push(field('机器人连续判负上限',number('robot_fail_streak',c.robot_fail_streak,1,4),'1–4 场，可提前停止，不得超过原保护上限。'));
+    return section('对战策略',grid([
+      field('目标匹配场数',number('matches',c.matches,1,200),'逃跑不计入已打场数。'),
+      field('真人局策略',`<select class="pvp-input" data-pvp-field="human">${options(Object.entries(HUMAN_BRAWL),c.human)}</select>`,c.human==='normal'?'正常挂机需要游戏内已有宠物与符箓配置。':''),
+      field('机器人局策略',`<select class="pvp-input" data-pvp-field="robot">${options([['lose','三小局判负'],['win','三小局判胜']],c.robot)}</select>`)
+    ]),'通常 12:00–14:00、20:00–22:00 开放；以游戏内为准。')+
+    section('结束条件',(limits.length?grid(limits):'')+note('自动结束','完成目标场数、乱斗币额度已满，或达到所选逃跑与连败上限时结束。'));
   }
 
   function renderForm(kind) {
@@ -213,15 +245,52 @@
     return `<div class="pvp-record ${tone}" data-pvp-record data-pvp-status="${esc(status)}" role="status">
       <div class="pvp-record-mark"><i></i></div>
       <div class="pvp-record-copy"><strong>${esc(title)}</strong><p>${esc(r.message || '')}</p>${busy() && r.progress && r.progress !== r.message ? `<small>${esc(r.progress)}</small>` : ''}${status === 'done' ? '<small>这只是执行进程与回包记录，奖励与结算以游戏内记录为准。</small>' : ''}</div>
-      ${busy() ? `<button type="button" class="lx-btn outline sm pvp-stop" data-pvp-stop ${pvp.stopping ? 'disabled' : ''}>${stop}${pvp.stopping ? '正在停止…' : '停止本次'}</button>` : ''}
+      ${busy()&&(!['world','union'].includes(r.kind)||r.kind!==pvp.active) ? `<button type="button" class="lx-btn outline sm pvp-stop" data-pvp-stop ${pvp.stopping ? 'disabled' : ''}>${stop}${pvp.stopping ? '正在停止…' : '停止本次'}</button>` : ''}
     </div>`;
+  }
+
+  const validNumber=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
+  const formatNumber=v=>validNumber(v)?v.toLocaleString('zh-CN',{maximumFractionDigits:2}):'—';
+  function dataTime(value,active){
+    if(!value)return '尚未收到数据';
+    const stamp=Date.parse(value);if(!Number.isFinite(stamp))return '更新时间未知';
+    const age=Math.max(0,Math.floor((Date.now()-stamp)/1000));
+    const clock=new Date(stamp).toLocaleTimeString('zh-CN',{hour12:false});
+    if(!active)return clock+' · 最后记录';
+    return `${clock} · ${age>10?'数据可能陈旧（'+age+'秒前）':age+'秒前'}`;
+  }
+  function telemetryRankRows(rows,group){
+    const selected=rows.filter(row=>row&&row.group===group);
+    if(!selected.length)return '';
+    return `<div class="pvp-ranking-group">${group?`<strong class="pvp-ranking-heading">${group==='high'?'高档':'低档'}排行</strong>`:''}<table class="pvp-rank-table"><thead><tr><th scope="col">名次</th><th scope="col">角色</th><th scope="col">伤害占比</th></tr></thead><tbody>${selected.map(row=>`<tr class="${row.is_self===true?'pvp-rank-self':''}"><td>${validNumber(row.rank)?formatNumber(row.rank):'—'}</td><td>${esc(row.name||'未返回名称')}${row.is_self===true?'<span class="pvp-self-chip">当前角色</span>':''}</td><td>${validNumber(row.percent)&&row.percent<=100?row.percent.toLocaleString('zh-CN',{maximumFractionDigits:6})+'%':'—'}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  function renderTelemetry(kind){
+    if(!['world','union'].includes(kind))return '';
+    const r=pvp.record?.kind===kind?pvp.record:null,t=r?.telemetry,active=!!r?.busy;
+    const hp=t?.hp,maximum=t?.hp_max,known=validNumber(hp)&&validNumber(maximum)&&maximum>0&&hp<=maximum;
+    const rows=Array.isArray(t?.rankings)?t.rankings:[];
+    const seen=validNumber(hp)||validNumber(maximum)||validNumber(t?.self_hit)||rows.length>0;
+    if(!active&&!seen)return `<section class="pvp-telemetry pvp-telemetry-idle" aria-label="BOSS房间实时状态"><header class="pvp-telemetry-title"><div><h3>房间状态</h3><small>未开始挑战 · 进房后显示服务器返回的血量、排行与当前角色输出。</small></div></header></section>`;
+    const selfKnown=rows.some(row=>row?.is_self===true);
+    const groups=kind==='world'?['high','low'].map(group=>telemetryRankRows(rows,group)).join(''):telemetryRankRows(rows,null);
+    const heading=active?(seen?'接收房间状态':'等待服务器房间数据'):(seen?'上次房间记录 · 已停止更新':'未开始挑战');
+    const stopAction=active?`<button type="button" class="lx-btn outline sm pvp-stop" data-pvp-stop ${pvp.stopping?'disabled':''}>${stop}${pvp.stopping?'正在停止…':'停止本次'}</button>`:'';
+    return `<section class="pvp-telemetry" aria-label="BOSS房间实时状态"><header class="pvp-telemetry-title"><div><h3>房间状态</h3><small class="${active?'pvp-live-tag':''}">${esc(heading)}</small></div>${stopAction}</header>
+      <div class="pvp-telemetry-metrics"><div class="pvp-health"><span>BOSS 血量</span><strong>${formatNumber(hp)} / ${formatNumber(maximum)}</strong>${known?`<progress max="${maximum}" value="${hp}" aria-label="当前BOSS血量"></progress>`:'<div class="pvp-health-empty" aria-hidden="true"></div>'}<small>${esc(t?.health_at?dataTime(t.health_at,active):'尚未收到血量数据')}</small></div>
+      <div class="pvp-own-hit"><span>当前角色累计输出</span><strong>${formatNumber(t?.self_hit)}</strong><small>${esc(t?.self_at?dataTime(t.self_at,active):'尚未收到本人输出')}</small></div></div>
+      <div class="pvp-rank-title"><strong>服务器返回排行</strong><small>${esc(t?.rankings_at?dataTime(t.rankings_at,active):'尚未收到排行')}</small></div>
+      <p class="pvp-rank-note">仅显示服务器实际返回的伤害占比，非完整房员名单；未返回每人的绝对输出。${rows.length&&!selfKnown?' 本人名次尚未核实。':''}</p>
+      ${groups?`<div class="pvp-rank-scroll" data-pvp-rank-scroll>${groups}</div>`:'<div class="pvp-rank-empty">暂无可显示的房间排行</div>'}
+    </section>`;
   }
 
   function renderBoard() {
     if (!board || !board.isConnected) return;
     const kind = pvp.active;
     if (!MODES[kind]) return;
-    const lock = busy();
+    const lock = busy(),activeElement=document.activeElement,rankScroll=$('[data-pvp-rank-scroll]',board)?.scrollTop||0;
+    const main=board.closest('.lx-main'),mainScroll=main?.scrollTop||0;
+    const focused=board.contains(activeElement)?(activeElement.dataset.pvpField?`[data-pvp-field="${activeElement.dataset.pvpField}"]`:['pvpStop','pvpSave','pvpReset','pvpStart'].find(k=>Object.hasOwn(activeElement.dataset,k))):null;
     board.innerHTML = `
       <header class="ref-card-head">
         <span class="ref-card-icon">${svg(MODES[kind].icon,16)}</span>
@@ -231,18 +300,22 @@
         ${pvp.error ? `<div class="pvp-error" role="alert">${esc(pvp.error)}</div>` : ''}
         ${pvp.loading ? '<div class="pvp-loading"><i></i>正在读取战斗配置…</div>' : ''}
         ${renderRecord()}
+        ${renderTelemetry(kind)}
         <fieldset class="pvp-form" ${lock || pvp.loading ? 'disabled' : ''}>
           <legend class="pvp-sr">${esc(MODES[kind].label)}参数</legend>
           ${renderForm(kind)}
         </fieldset>
       </div>
       <footer class="pvp-foot">
-        <span>${lock ? '正在执行；结束或停止前不能修改选项或启动另一项。' : '确认后会真实连接游戏服务器；胜负、次数、扣罚与奖励以游戏内记录为准。'}</span>
+        <div class="pvp-foot-copy"><strong data-pvp-save-status role="status">${esc(saveLabel())}</strong><span>${lock?'执行期间不能修改设置或启动另一项。':'保存只记录设置，不发送战斗请求；执行前仍需核对确认。'}</span></div>
         <div class="pvp-actions">
-          <button type="button" class="lx-btn outline sm" data-pvp-reset ${lock || pvp.loading ? 'disabled' : ''}>恢复本项默认</button>
-          <button type="button" class="lx-btn primary sm pvp-go" data-pvp-start ${lock || pvp.loading ? 'disabled' : ''}>${play}核对并执行</button>
+          <button type="button" class="lx-btn outline sm" data-pvp-reset ${lock || pvp.loading || pvp.saveBusy ? 'disabled' : ''}>恢复默认</button>
+          <button type="button" class="lx-btn outline sm" data-pvp-save ${lock||pvp.loading||pvp.saveBusy||!pvp.scope||!canSave(kind)?'disabled':''}>保存设置</button>
+          <button type="button" class="lx-btn primary sm pvp-go" data-pvp-start ${lock || pvp.loading || pvp.saveBusy ? 'disabled' : ''}>${play}核对并执行</button>
         </div>
       </footer>`;
+    const rankList=$('[data-pvp-rank-scroll]',board);if(rankList)rankList.scrollTop=rankScroll;if(main)main.scrollTop=mainScroll;
+    if(focused){const sel=focused.startsWith('[')?focused:'[data-'+focused.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())+']';const target=$(sel,board);if(target&&!target.disabled)target.focus({preventScroll:true});}
   }
 
   function describe(kind, c) {
@@ -251,27 +324,29 @@
       const selected = list.find(x => String(x.id) === String(c.boss_id));
       const rows = [
         ['目标 Boss', c.auto_boss ? '自动按面板战力选档（备选：' + (selected ? selected.name : c.boss_id) + '）' : (selected ? selected.name + '（' + c.boss_id + '）' : '编号 ' + c.boss_id)],
-        ['伤害策略', c.damage_mode === 'custom' ? '自定义/随机期望伤害（--mock-damage）' : '面板估算模型（兜底期望伤害）'],
+        ['伤害策略', c.damage_mode === 'custom' ? '自定义期望伤害' : '面板估算模型（兜底期望伤害）'],
         ['每秒期望伤害', c.expected_dps],
         ['目标占最大血量', c.target_percent + ' %'],
-        ['目标切换点', c.attack_target ? '以目标占比为切换点' : '不以目标占比切换（--no-target）'],
-        ['挂机模式', c.idle_mode ? '开启（--idle-mode）' : '关闭'],
+        ['目标切换点', c.attack_target ? '以目标占比为切换点' : '不按目标切换'],
+        ['挂机模式', c.idle_mode ? '开启' : '关闭'],
+        ['最长等待', Number(c.max_seconds)===0?'自动按原机制结束':c.max_seconds+' 秒'],
       ];
       return rows;
     }
     if (kind === 'union') return [
       ['联盟阶数', '进入时自动识别'],
-      ['伤害策略', c.damage_mode === 'custom' ? '自定义/随机期望伤害（--mock-damage）' : '面板估算模型'],
+      ['伤害策略', c.damage_mode === 'custom' ? '自定义期望伤害' : '面板估算模型'],
       ['每秒期望伤害', c.expected_dps === '' ? '留空，按当前阶数自动计算' : c.expected_dps],
       ['目标占最大血量', c.target_percent + ' %'],
-      ['目标切换点', c.attack_target ? '以目标伤害为切换点' : '不设切换点（--no-target）'],
-      ['挂机模式', c.idle_mode ? '开启（--idle-mode）' : '关闭'],
+      ['目标切换点', c.attack_target ? '以目标伤害为切换点' : '不设切换点'],
+      ['挂机模式', c.idle_mode ? '开启' : '关闭'],
+      ['最长等待', Number(c.max_seconds)===0?'自动按原机制结束':c.max_seconds+' 秒'],
     ];
     if (kind === 'duel') return [
-      ['目标真人局数', c.matches + ' 场（机器人局不计入）'], ['真人局策略', HUMAN_DUEL[c.human]], ['机器人局策略', c.robot === 'win' ? '判胜（线上由服务器判定）' : '判负；机器人连续失败 7 场停止'],
+      ['目标真人局数', c.matches + ' 场（机器人局不计入）'], ['真人局策略', HUMAN_DUEL[c.human]], ['机器人局策略', c.robot === 'win' ? '判胜（由服务器判定）' : '判负'],...(c.robot==='lose'?[['机器人连续判负上限',c.robot_streak+' 场']]:[]),
     ];
     return [
-      ['目标场数', c.matches + ' 场'], ['遇到真人', HUMAN_BRAWL[c.human]], ['机器人局策略', c.robot === 'win' ? '三小局直接判胜' : '三小局判负；连续失败 4 场停止'],
+      ['目标场数', c.matches + ' 场'], ['遇到真人', HUMAN_BRAWL[c.human]], ['机器人局策略', c.robot === 'win' ? '三小局直接判胜' : '三小局判负'],...(['escape_load','escape_match'].includes(c.human)?[['连续逃跑上限',c.escape_limit+' 次']]:[]),...(c.robot==='lose'?[['机器人连续判负上限',c.robot_fail_streak+' 场']]:[]),
     ];
   }
 
@@ -305,8 +380,16 @@
     </div>`;
   }
 
+  function validateConfig(){
+    const c=config(pvp.active);
+    if(c.max_seconds!==undefined&&(!Number.isInteger(Number(c.max_seconds))||c.max_seconds===''||Number(c.max_seconds)<0||(Number(c.max_seconds)>0&&Number(c.max_seconds)<60)||Number(c.max_seconds)>1800))return '最长等待须填 0 或 60–1800 秒。';
+    const invalid=[...board.querySelectorAll('.pvp-form input,.pvp-form select')].find(e=>!e.disabled&&!e.checkValidity());
+    if(invalid){invalid.reportValidity();return '请检查输入范围。';}
+    return '';
+  }
   function openConfirm() {
-    if (busy() || pvp.loading || !MODES[pvp.active]) return;
+    if (busy() || pvp.loading || pvp.saveBusy || !MODES[pvp.active]) return;
+    const issue=validateConfig();if(issue){pvp.saveMessage=issue;renderSaveStatus();return;}
     pvp.ack = false;
     pvp.submitting = false;
     pvp.modalOpen = true;
@@ -323,7 +406,7 @@
 
   async function start() {
     if (pvp.submitting || pvp.ack !== true) return;
-    pvp.submitting = true;
+    pvp.submitting = true;const seq=pvp.stateSeq;
     renderConfirm();
     try {
       const response = await fetch('/api/bootstrap');
@@ -332,8 +415,13 @@
       const s = boot && boot.routine_scope;
       const scope = s && s.active ? s.profile_id + ':' + s.slot : '';
       if (!scope) throw new Error('当前没有选中的真实账号存档，请先完成登录与存档选择。');
+      if(seq!==pvp.stateSeq)return;
+      if(pvp.scope!==scope){pvp.submitting=false;pvp.modalOpen=false;renderConfirm();await loadState();pvp.error='当前存档已变化，已重新读取设置，请再次核对。';renderBoard();return;}
       const result = await api({ cmd: 'start', scope, kind: pvp.active, params: config(pvp.active), confirm: true, acknowledge_unknown: !!(pvp.record && pvp.record.status === 'incomplete') });
+      if(seq!==pvp.stateSeq)return;
+      if(result.scope!==scope){pvp.submitting=false;pvp.modalOpen=false;renderConfirm();await loadState();return;}
       adopt(result);
+      if(result.configs?.[pvp.active]){pvp.saved[pvp.active]=formConfig(pvp.active,result.configs[pvp.active]);pvp.persisted[pvp.active]=true;pvp.saveMessage='';}
       pvp.modalOpen = false;
       pvp.submitting = false;
       pvp.stopping = false;
@@ -342,24 +430,26 @@
       renderBoard();
       if (busy()) schedulePoll();
     } catch (error) {
+      if(seq!==pvp.stateSeq)return;
       pvp.submitting = false;
       const box = modal && $('.pvp-confirm-error', modal);
       if (box) box.textContent = error.message;
       renderConfirm();
       if (box) $('.pvp-confirm-error', modal).textContent = error.message;
-      try { adopt(await api({ cmd: 'state' })); renderBoard(); if (busy()) schedulePoll(); } catch (_) { /* original message wins */ }
+      try { const data=await api({cmd:'state'});if(seq===pvp.stateSeq&&data.scope===pvp.scope){adopt(data);renderBoard();if(busy())schedulePoll();} } catch (_) { /* original message wins */ }
     }
   }
 
   async function stopJob() {
     const r = pvp.record;
     if (!r || !r.busy || pvp.stopping) return;
-    pvp.stopping = true;
+    pvp.stopping = true;const seq=pvp.stateSeq,scope=pvp.scope;
     renderBoard();
     try {
-      adopt(await api({ cmd: 'stop', id: r.id }));
+      const result=await api({cmd:'stop',id:r.id});if(seq!==pvp.stateSeq||result.scope!==scope)return;adopt(result);
       pvp.error = '';
     } catch (error) {
+      if(seq!==pvp.stateSeq)return;
       pvp.error = '停止请求失败：' + error.message;
     }
     pvp.stopping = false;
@@ -373,17 +463,22 @@
     const c = config(pvp.active);
     const key = el.dataset.pvpField;
     c[key] = el.type === 'checkbox' ? el.checked : el.value;
+    pvp.saveMessage='';
+    if(event.type==='change'&&['human','robot'].includes(key)){renderBoard();return;}
+    renderSaveStatus();
   }
 
   function onBoardClick(event) {
     const target = event.target.closest('button');
     if (!target || !board || !board.contains(target) || target.disabled) return;
     if (target.dataset.pvpReset !== undefined) {
-      if (busy()) return;
+      if (busy()||pvp.saveBusy) return;
       pvp.configs[pvp.active] = defaults(pvp.active);
+      pvp.saveMessage='已恢复原默认值，保存后生效于下次打开';
       renderBoard();
       return;
     }
+    if(target.dataset.pvpSave!==undefined){void saveConfig();return;}
     if (target.dataset.pvpStart !== undefined) { openConfirm(); return; }
     if (target.dataset.pvpStop !== undefined) { void stopJob(); }
   }
@@ -407,7 +502,7 @@
     }
     if (existing && existing.isConnected) return;
     if (pvp.lastRoute !== route) {
-      pvp.active = kind;
+      pvp.active = kind;pvp.saveMessage='';
       pvp.lastRoute = route;
     }
     if (!MODES[pvp.active]) pvp.active = kind;
@@ -420,6 +515,11 @@
     board.className = 'lx-board pvp-board';
     board.setAttribute('aria-label', MODES[kind].label + '设置');
     inner.prepend(board);
+    const supportTitles={world:'房间与档位查询',union:'联盟首领资料',duel:'对战记录',brawl:'乱斗商店与记录'};
+    for(const host of [...inner.children].filter(e=>e!==board&&e.matches('.lx-board'))){
+      host.classList.add('pvp-support-board');const head=host.querySelector('.ref-card-head');
+      if(head){head.classList.remove('group-card-head');const h=head.querySelector('h1');if(h)h.textContent=supportTitles[kind];}
+    }
     bindBoard();
     renderBoard();
     scheduleAnimation();
@@ -455,6 +555,7 @@
     if (app) new MutationObserver(scheduleAnimation).observe(app, { childList: true, subtree: true });
     window.addEventListener('hashchange', ensureMounted);
     window.addEventListener('popstate', ensureMounted);
+    window.addEventListener('ly-scope-reset',()=>{pvp.scope='';pvp.configs={};pvp.saved={};pvp.persisted={};pvp.record=null;pvp.stopping=false;pvp.submitting=false;pvp.modalOpen=false;renderConfirm();void loadState();});
     ensureMounted();
     void loadState();
   }

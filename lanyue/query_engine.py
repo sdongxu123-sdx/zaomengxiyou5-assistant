@@ -1199,6 +1199,9 @@ class ReadOnlyQueryRunner:
             summary = f"服务器已存本日在线 {stored} / {target} 秒" + (f" · {activity}" if activity else "")
             return self._result(query_id, summary, facts, [], "仅采用原脚本最后一次快照里的服务器已存秒数、任务标记和活动信息；不展示本次连接时长、进程内估算、账号或存档标识，也不据此确认奖励到账。没有等待、提交任务、领取奖励或消耗资源。")
         if query_id == "union_warehouse":
+            if raw.get("error_kind"):
+                reasons={"not_member":"当前存档未加入联盟。","config":"联盟仓库配置不可用，请先同步游戏配置。","stock":"服务器联盟仓库库存格式异常，未采用。","bag":"当前背包材料资料不完整，未采用。","server":"服务器拒绝读取联盟仓库。","quota":"联盟仓库额度或贡献资料格式异常。","invalid":"联盟仓库读取结果无效。"}
+                raise ReadOnlyQueryError(reasons.get(raw.get("error_kind"),reasons["invalid"])+" 没有交易或重试。")
             raw_rows, raw_bag = raw.get("rows"), raw.get("bag")
             stone, jade = _int(raw.get("stone")), _int(raw.get("jade"))
             used = {name: _int(raw.get(name)) for name in ("buyUsed", "contributionBuyUsed", "sellUsed")}
@@ -1234,6 +1237,9 @@ class ReadOnlyQueryRunner:
                 {"label": "今日购买额度已用", "value": f"材料 {used['buyUsed']} 次 · 贡献 {used['contributionBuyUsed']} 次"},
                 {"label": "今日捐献额度已用", "value": f"{used['sellUsed']} 次"},
             ]
+            if "materialBuyMax" in raw:
+                material_limit=_int(raw.get("materialBuyMax"))
+                facts.append({"label":"职务材料购买额度","value":str(material_limit) if material_limit is not None and material_limit>=0 else "未核实"})
             contribution = _int(raw.get("contribution"))
             if contribution is not None and contribution >= 0:
                 facts.insert(2, {"label": "联盟贡献", "value": str(contribution)})
