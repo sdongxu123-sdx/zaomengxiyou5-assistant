@@ -57,6 +57,18 @@ def from_tables(activity, cyclic, dungeon, rewards, props):
     # current-fight branch. NewBattleHander uses one challenge route and
     # server needReport/isOnline checks at each floor. No vote is submitted.
     cap=min(len(mids),MAX_RECOGNIZED)
+    # Candidate order is the actual 0-based voteList index. Require unique,
+    # ordinary names and the documented limit; malformed vote config must
+    # not disable unrelated free challenges.
+    vote_names=[];vote_max=0
+    if vote_floor:
+        names=row.get("voteName");limit=row.get("voteMaxNum")
+        if isinstance(names,str) and type(limit) is int:
+            candidates=names.split(";")
+            if (1<=len(candidates)<=30 and 1<=limit<=min(3,len(candidates))
+                    and len(set(candidates))==len(candidates) and all(
+                        re.fullmatch(r"[一-鿿A-Za-z0-9·（）()_-]{1,40}",n) for n in candidates)):
+                vote_names=candidates;vote_max=limit
     floors={}
     for mid in mids:
         d=dungeon.get(str(mid))
@@ -91,7 +103,7 @@ def from_tables(activity, cyclic, dungeon, rewards, props):
         count=_int(r.get("count"),"阶段奖励数量",1)
         milestones[mid-BASE]={"id":mid,"pid":str(pid),"count":count,"kind":cls}
     return {"activity_id":aid,"official_max":len(mids),"challenge_max":cap,
-            "vote_floor":vote_floor,"floors":floors,"rewards":milestones,"score":score}
+            "vote_floor":vote_floor,"vote_names":vote_names,"vote_max":vote_max,"floors":floors,"rewards":milestones,"score":score}
 
 def load_policy(folder=None):
     folder=Path(folder) if folder is not None else latest_config_folder(ROOT)
@@ -109,7 +121,7 @@ def _cached_limits(folder, signature):
     p=load_policy(folder)
     return {"configured":True,"activity_id":p["activity_id"],
             "official_max":p["official_max"],"challenge_max":p["challenge_max"],
-            "vote_floor":p["vote_floor"],"reward_layers":sorted(p["rewards"]),
+            "vote_floor":p["vote_floor"],"vote_names":list(p["vote_names"]),"vote_max":p["vote_max"],"reward_layers":sorted(p["rewards"]),
             "floor_names":{str(i):v["rank_name"] for i,v in p["floors"].items() if v["rank_name"]}}
 
 def public_limits():
@@ -120,7 +132,7 @@ def public_limits():
                          (folder/(name+".json")).stat().st_size)
                         for name in ("Activity","CyclicTrial","Dungeon","CyclicTrialReward","Prop"))
         result=_cached_limits(str(folder),signature)
-        return {**result,"reward_layers":list(result["reward_layers"]),"floor_names":dict(result["floor_names"])}
+        return {**result,"reward_layers":list(result["reward_layers"]),"floor_names":dict(result["floor_names"]),"vote_names":list(result["vote_names"])}
     except (OSError,ValueError,TypeError,KeyError):
         return {"configured":False,"official_max":None,"challenge_max":None,"vote_floor":None,
-                "reward_layers":[],"floor_names":{}}
+                "reward_layers":[],"floor_names":{},"vote_names":[],"vote_max":0}

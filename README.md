@@ -6,7 +6,7 @@
 
 这是个人维护的非官方游戏辅助工作台，与游戏运营方无隶属关系。
 
-[Windows v1.2 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.2-build11016) · [Android v1.3 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.3-build11017) · [全部版本](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases) · [问题反馈](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/issues)
+[Windows v1.2 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.2-build11018) · [Android v1.3 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.3-build11019) · [全部版本](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases) · [问题反馈](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/issues)
 
 ## 界面预览
 
@@ -113,15 +113,14 @@
 
 ### 最近两次更新
 
+**2026-12-30 · 轮回投票与双端功能回归（Windows v1.2 / Android v1.3 修复版）**
+
+- 轮回试炼新增下期妖王投票，读取官方候选、票数与服务器投票状态。选择后明确确认，单次提交并回读核对；不自动投票或重发。
+- 删除轮回页面的开发验证说明；复查两端页面、主题、公告及方案分享与导入，不改动已有方案。
+- 修复养成模块路径初始化缺失，恢复法宝、心法等功能的依赖加载。
+
 **2026-12-30 · 轮回30层、动态开场与侧栏优化（Windows v1.2 / Android v1.3 修复版）**
 
 - 核对官方当前客户端与配表：第21层投票决定下期妖王，与继续闯关无关。轮回试炼目标开放至30层，不自动投票。目标按1–30层数值排序，显示官方人阶、地阶、天阶各十重，默认13及原目标保持不变。逐层核对官方关卡、战力、期次及结算回包；需要录像或联机战斗则停止。14至30层通过离线模拟，未使用真实账号在线挑战。
 - 更新公告与新版本更新按钮紧凑并排，Windows 和 Android 的历史公告仍完全独立。原有方案及保存目标不变。
 - 两端增强原生动态开场，月牙浮现、星光绕行、标题淡入，准备就绪后自然切换，不添加冗长片头。
-
-**2026-12-30 · 开场动画与轮回试炼专页（Windows v1.2 / Android v1.3 修复版）**
-
-- 两端统一懒月月牙星轨开场动画；公告分别展示本平台历史记录。
-- 角色养成末项新增轮回试炼专页，动态同步30层和7档奖励，独立显示挑战与领奖窗口；该版本自动挑战上限20层（本次更新已扩展）。
-
-[完整历史发行记录](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases)

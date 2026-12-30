@@ -810,9 +810,23 @@ class ReadOnlyQueryRunner:
                                 "可领取" if type(flag) is int and flag==1 else
                                 "已领取或无可领" if type(flag) is int and flag in (0,2) else "待核对")
                         rows.append({"title":f"第 {layer} 层奖励","detail":status})
+                vote_info=raw.get("rebirth_vote")
+                normalized_vote={"status":"unknown"}
+                if isinstance(vote_info,dict):
+                    names=vote_info.get("names");counts=vote_info.get("counts");limit=vote_info.get("max")
+                    fp=vote_info.get("fingerprint");kind=vote_info.get("status")
+                    if (type(period) is int and vote_info.get("period")==period and vote_info.get("floor")==vote
+                            and kind in ("ready","voted","locked","closed") and isinstance(names,list)
+                            and 1<=len(names)<=30 and all(isinstance(n,str) and 1<=len(n)<=40 and n.isprintable() for n in names)
+                            and len(set(names))==len(names) and type(limit) is int and 1<=limit<=min(3,len(names))
+                            and isinstance(fp,str) and re.fullmatch(r"[0-9a-f]{64}",fp)
+                            and isinstance(counts,list) and ((kind in ("locked","closed") and not counts) or
+                                (kind in ("ready","voted") and len(counts)==len(names) and all(type(c) is int and 0<=c<=10**9 for c in counts)))):
+                        normalized_vote={"status":kind,"period":period,"floor":vote,"names":list(names),
+                                         "max":limit,"fingerprint":fp,"counts":list(counts)}
                 return self._result(query_id, f"服务器记录第 {current} 层 · 总分 {total_score}",facts,rows,
                     "按当前官方配置显示；14–30层已核对官方客户端协议，仅离线验证，需录像或联机即停止。未开启挑战、提交结算或领取奖励。",
-                    rebirth={"period":period,"current":current,"total_score":total_score})
+                    rebirth={"period":period,"current":current,"total_score":total_score,"vote":normalized_vote})
             if current < legacy_maximum:
                 needed = 140000 if current + 1 <= 10 else 560000
                 facts.append({"label": "下一层参考战力", "value": f"{needed:,}"})

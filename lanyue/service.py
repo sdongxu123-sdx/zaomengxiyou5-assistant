@@ -88,6 +88,7 @@ class _ActiveQuery:
 class _ActiveAction:
     record: dict
     token: str
+    vote: dict | None = None
     cancel: threading.Event = field(default_factory=threading.Event)
     thread: threading.Thread | None = None
 
@@ -379,7 +380,7 @@ class Workbench:
         status = self._engine_status()
         catalog = public_catalog(set(status.get("real_tasks") or [])-RETIRED if self.real_only else None)
         scope = state.get("scope_key")
-        if action and action.get("mode")=="station" and action.get("scope")!=scope:
+        if action and (action.get("mode")=="station" or action.get("action_id")=="rebirth_vote") and action.get("scope")!=scope:
             action=None
         farm_catalog = self.farm.catalog() if self.real_only else None
         farm = self.farm.snapshot()
@@ -435,7 +436,7 @@ class Workbench:
             "engine": status,
             "query": query,
             "action": action,
-            "actions": [r for r in state.get("actions", []) if r.get("mode")!="station" or r.get("scope")==scope],
+            "actions": [r for r in state.get("actions", []) if (r.get("mode")!="station" and r.get("action_id")!="rebirth_vote") or r.get("scope")==scope],
             "boat_execution": {
                 "enabled": self.boat_live_enabled,
                 "runner_available": self.boat_runner.available(None, "exchange")[0],
@@ -1051,7 +1052,7 @@ class Workbench:
             worker.join(timeout=3.5)
         return self.bootstrap()
 
-    def start_action(self, action_id, acknowledge_unknown=False):
+    def start_action(self, action_id, acknowledge_unknown=False, vote=None):
         """Start the single audited write action; never retried automatically."""
 
         if not isinstance(action_id, str):
@@ -1077,13 +1078,42 @@ class Workbench:
             if not status.get("ready"):
                 reason = "；".join(status.get("issues") or []) or "尚未就绪"
                 raise EngineNotReady(f"真实执行环境尚未就绪：{reason}")
-            item = next((row for row in status.get("controlled_actions", []) if row.get("id") == action_id), None)
+            vote_job=None
+            if action_id=="rebirth_vote":
+                q=self._query_state or {};sc=self.accounts.active_scope()
+                p=(q.get("rebirth") or {}).get("vote") or {}
+                if (not isinstance(vote,dict) or vote.get("confirmed") is not True
+                        or not sc or q.get("scope")!=sc or self.storage.current_scope()!=sc
+                        or q.get("id")!="rebirth_trial" or q.get("status")!="done"
+                        or q.get("request_id")!=vote.get("request_id") or p.get("status")!="ready"
+                        or p.get("period")!=vote.get("period") or p.get("fingerprint")!=vote.get("fingerprint")):
+                    raise ConflictError("请重新读取当前存档的投票资格并明确确认")
+                window=self._event_windows().get("RUN_REBIRTH_TRIAL") or {}
+                if window.get("challenge_state")!="open" or str(window.get("id"))!=str(p["period"]):
+                    raise ConflictError("当前轮回投票窗口已关闭或期次变化")
+                selection=vote.get("selection");names=p.get("names");maximum=p.get("max")
+                if (not isinstance(selection,list) or not isinstance(names,list) or type(maximum) is not int
+                        or not 1<=len(selection)<=maximum or any(type(i) is not int or not 0<=i<len(names) for i in selection)
+                        or len(set(selection))!=len(selection)):
+                    raise ValidationError("请选择有效且不重复的妖王")
+                vote_job={"period":p["period"],"fingerprint":p["fingerprint"],"selection":list(selection),
+                          "slot":int(sc.rsplit(":",1)[-1])}
+                item=next((r for r in self.action_runner.definitions(status,include_vote=True) if r["id"]==action_id),None)
+            else:
+                if vote is not None:raise ValidationError("投票资料与受控动作不匹配")
+                item = next((row for row in status.get("controlled_actions", []) if row.get("id") == action_id), None)
             if item is None:
                 raise ValidationError("未知的受控领奖动作，未启动。")
             if not item.get("available"):
                 raise EngineNotReady(item.get("issue") or "内置引擎缺少这次受控领奖所需的文件。")
             previous = self.storage.snapshot().get("actions") or []
-            latest = next((row for row in previous if row.get("action_id") == action_id), None)
+            if vote_job:
+                latest=next((row for row in previous if row.get("action_id")==action_id and
+                             row.get("scope")==sc and row.get("period")==vote_job["period"] and
+                             row.get("status") in ("unknown","done")),None)
+                if latest is not None:raise ConflictError("本期投票已提交或结果未知，请在游戏内核对，不重复投票")
+            else:
+                latest = next((row for row in previous if row.get("action_id") == action_id), None)
             if latest is not None and latest.get("status") == "unknown" and acknowledge_unknown is not True:
                 if action_id == "rebirth_reward":
                     where = "轮回试炼阶段奖励标记与点券/元宝余额"
@@ -1109,7 +1139,10 @@ class Workbench:
                 "submitted": False,
                 "acknowledged_unknown": bool(latest is not None and latest.get("status") == "unknown" and acknowledge_unknown is True),
             }
-            ctx = _ActiveAction(record=record, token=token)
+            if vote_job:
+                record.update(scope=sc,period=vote_job["period"],summary="正在核对投票资格，尚未提交。")
+                self._query_state=None
+            ctx = _ActiveAction(record=record, token=token, vote=vote_job)
             self._action_ctx = ctx
             self._action_state = record
             self.storage.save_action(record)
@@ -1143,7 +1176,9 @@ class Workbench:
                         record.update(status="running", summary="正在连接内置引擎账号，尚未提交。")
                         self.storage.append_log("info", "[受控] 正在连接账号，读取领奖前状态。", record["id"])
                     elif stage == "checking":
-                        if record["action_id"] == "rebirth_reward":
+                        if record["action_id"] == "rebirth_vote":
+                            checking_summary = "正在核对官方候选、期次和投票资格；尚未提交。"
+                        elif record["action_id"] == "rebirth_reward":
                             checking_summary = "正在核对活动窗口、当前层数、奖励标记与余额；尚未提交。"
                         elif record["action_id"] == "wish_prev_reward":
                             checking_summary = "正在核对许愿期次、上期资格、结算预览与余额；尚未提交。"
@@ -1152,10 +1187,12 @@ class Workbench:
                         record.update(status="running", summary=checking_summary)
                         self.storage.append_log("info", "[受控] 正在核对领取前状态；尚未提交。", record["id"])
                     elif stage == "submitting":
-                        record.update(status="submitting", submitted=True, summary="已到达提交边界：只发送一次领奖请求，请勿重复操作。")
+                        record.update(status="submitting", submitted=True, summary="已到达提交边界：只发送一次投票请求，请勿重复操作。" if ctx.vote else "已到达提交边界：只发送一次领奖请求，请勿重复操作。")
                         self.storage.append_log("warn", "[受控] 已到达提交边界：只允许发送一次领奖请求。", record["id"])
                     elif stage == "verifying":
-                        if record["action_id"] == "rebirth_reward":
+                        if record["action_id"] == "rebirth_vote":
+                            verify_summary = "正在回读投票标记、票数与余额。"
+                        elif record["action_id"] == "rebirth_reward":
                             verify_summary = "领奖请求已有回包，正在核对阶段标记、活动期次与钱包。"
                         elif record["action_id"] == "wish_prev_reward":
                             verify_summary = "上期结算已有回包，正在核对 reward 记录、期次与钱包。"
@@ -1168,7 +1205,7 @@ class Workbench:
                     self.storage.save_action(record)
 
         try:
-            outcome = self.action_runner.run(record["action_id"], ctx.token, emit, ctx.cancel) or {}
+            outcome = self.action_runner.run(record["action_id"], ctx.token, emit, ctx.cancel, **({"vote":ctx.vote} if ctx.vote else {})) or {}
         except Exception as exc:
             outcome = {
                 "terminal": {"type": "error", "message": f"受控领奖适配器异常（{type(exc).__name__}）。"},
@@ -1206,7 +1243,9 @@ class Workbench:
                     detail = "原脚本返回了无法确认的领奖结果。"
                 else:
                     detail = "受控领奖进程在返回可确认结果前结束。"
-                if record["action_id"] == "rebirth_reward":
+                if record["action_id"] == "rebirth_vote":
+                    verify_where = "轮回试炼投票标记和票数"
+                elif record["action_id"] == "rebirth_reward":
                     verify_where = "轮回试炼当前层数、阶段奖励标记与点券/元宝余额"
                 elif record["action_id"] == "wish_prev_reward":
                     verify_where = "上期许愿记录是否出现 reward 标记、上期资格与点券/元宝余额"
@@ -1220,7 +1259,7 @@ class Workbench:
                 )
                 self.storage.append_log("error", f"[受控] 结果未知：{record['label']}｜{detail} 不会自动重发。", record["id"])
             elif outcome.get("cancelled"):
-                record.update(status="stopped", summary="已取消，未到达提交边界。", facts=[], rows=[], note="本次没有发送领奖请求。", message="")
+                record.update(status="stopped", summary="已取消，未到达提交边界。", facts=[], rows=[], note="本次没有发送投票请求。" if ctx.vote else "本次没有发送领奖请求。", message="")
                 self.storage.append_log("warn", f"[受控] 已取消，未提交：{record['label']}。", record["id"])
             else:
                 if terminal_kind == "error":
@@ -1229,7 +1268,7 @@ class Workbench:
                     detail = "领取前核对超时，原受控领奖进程已结束。"
                 else:
                     detail = "受控领奖适配器未返回可确认的领奖结果。"
-                record.update(status="failed", summary="领取前核对未通过，未发送领奖请求。", facts=[], rows=[], note="", message=detail)
+                record.update(status="failed", summary="投票前核对未通过，未发送投票请求。" if ctx.vote else "领取前核对未通过，未发送领奖请求。", facts=[], rows=[], note="", message=detail)
                 self.storage.append_log("warn", f"[受控] 未提交：{record['label']}｜{detail}", record["id"])
             self.storage.save_action(record)
             self._action_state = record

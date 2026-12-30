@@ -170,6 +170,13 @@ def main():
                 data.update(official_max=valid["official_max"],challenge_max=valid["challenge_max"],
                             vote_floor=valid["vote_floor"],reward_layers=reward_layers(valid),
                             next_power=valid["floors"].get(data["cur"]+1,{}).get("power"))
+            if args.action=="query" and valid and valid.get("vote_names"):
+                try:
+                    from lanyue_rebirth_vote import read
+                    data["rebirth_vote"]=read(f,info,valid)
+                except (ValueError,RuntimeError,TypeError,KeyError,OSError):
+                    # A vote read failure must never hide ordinary progress.
+                    data["rebirth_vote"]={"status":"unknown"}
             print('__REBIRTH_STATE__'+json.dumps(data,ensure_ascii=False),flush=True)
         emit()
         if args.action=='query':return

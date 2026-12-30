@@ -61,7 +61,13 @@ ACTIONS = (
         "required": ("wish_pool_run.py", "wish_pool_api.py", "wish_pool_data.py", "rebirth_trial.py") + _BASE_FILES,
     },
 )
-ACTIONS_BY_ID = {row["id"]: row for row in ACTIONS}
+VOTE_ACTION = {
+    "id":"rebirth_vote","label":"轮回试炼 · 下期妖王投票","eyebrow":"明确确认 · 独立单次投票",
+    "description":"确认候选后只提交一次，回读已投票标记与总票数。",
+    "boundary":"不自动投票或重发，不影响日常战斗，不消耗点券与元宝。",
+    "script":"lanyue_rebirth_vote.py","required":("lanyue_rebirth_vote.py","lanyue_rebirth_policy.py","rebirth_trial.py","activity_availability.py")+_BASE_FILES,
+}
+ACTIONS_BY_ID = {row["id"]: row for row in (*ACTIONS,VOTE_ACTION)}
 
 
 class ControlledActionRunner:
@@ -74,7 +80,7 @@ class ControlledActionRunner:
         self._processes = {}
         self._lock = threading.RLock()
 
-    def definitions(self, status=None):
+    def definitions(self, status=None, *, include_vote=False):
         app_dir = getattr(self.legacy, "app_dir", None)
         common = []
         if app_dir is None or not Path(app_dir).is_dir():
@@ -90,7 +96,7 @@ class ControlledActionRunner:
         if not self.runner_script.is_file():
             common.append("工作台受控领奖适配器缺失。")
         rows = []
-        for action in ACTIONS:
+        for action in (*ACTIONS,VOTE_ACTION) if include_vote else ACTIONS:
             problems = list(common)
             if app_dir is not None and Path(app_dir).is_dir():
                 root = Path(app_dir)
@@ -109,7 +115,7 @@ class ControlledActionRunner:
             })
         return rows
 
-    def run(self, action_id, token, emit, cancel):
+    def run(self, action_id, token, emit, cancel, *, vote=None):
         """Run the fixed action and return its terminal protocol facts.
 
         ``emit`` receives ordinary log and stage events in real time. The
@@ -138,6 +144,10 @@ class ControlledActionRunner:
             "app_dir": str(self.legacy.app_dir),
             "runtime_dir": str(runtime),
         }
+        if action_id=="rebirth_vote":
+            if not isinstance(vote,dict):
+                return {"terminal":{"type":"error","message":"投票确认资料缺失"},"submitted":False,"cancelled":False,"timed_out":False}
+            request["vote"]=vote
         request_path.write_text(json.dumps(request, ensure_ascii=False, indent=2), encoding="utf-8")
         env = os.environ.copy()
         for name in list(env):

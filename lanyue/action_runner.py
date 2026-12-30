@@ -188,7 +188,7 @@ def main(argv=None):
         request_path = Path(args[0]).resolve()
         request = json.loads(request_path.read_text(encoding="utf-8"))
         action_id = request.get("action_id")
-        if action_id not in ("old_login_reward", "rebirth_reward", "wish_prev_reward"):
+        if action_id not in ("old_login_reward", "rebirth_reward", "wish_prev_reward","rebirth_vote"):
             raise ValueError("未知的受控领奖动作。")
         runtime_dir = Path(request["runtime_dir"]).resolve()
         app_dir = Path(request["app_dir"]).resolve()
@@ -210,6 +210,34 @@ def main(argv=None):
         sys.path[:0] = [str(runtime_dir), str(project_root), str(deps_dir), str(app_dir)]
         os.chdir(runtime_dir)
         import teacher_trial as trial_module
+
+        if action_id=="rebirth_vote":
+            import lanyue_rebirth_vote as voting
+            import lanyue_rebirth_policy as policy_module
+            vote=request.get("vote")
+            if not isinstance(vote,dict) or vote.get("slot")!=slot:
+                raise RuntimeError("投票确认的存档槽位已变化")
+            policy=policy_module.load_policy()
+            session.emit({"type":"stage","stage":"connecting","text":"正在连接账号，核对投票资格。"})
+            flow,initial=trial_module.connect(account,slot)
+            before=trial_module.enter(flow,slot)
+            uid=before.get("uid");role=before.get("_id") or before.get("rid")
+            if not uid or initial.get("uid")!=uid:
+                raise RuntimeError("存档身份无法确认")
+            def refresh():
+                fresh=trial_module.enter(flow,slot)
+                if fresh.get("uid")!=uid or (fresh.get("_id") or fresh.get("rid"))!=role:
+                    raise RuntimeError("存档身份变化，请核对")
+                return fresh
+            session.emit({"type":"stage","stage":"checking","text":"正在核对官方候选、活动期次及已投票标记。"})
+            result=voting.submit(flow,before,refresh,policy,vote.get("selection"),vote.get("fingerprint"),vote.get("period"),
+                on_boundary=lambda:session.emit({"type":"stage","stage":"submitting","text":"只提交一次用户确认的投票。"}),
+                on_verify=lambda:session.emit({"type":"stage","stage":"verifying","text":"已收到投票回执，正在重新读取投票状态。"}))
+            writer.flush()
+            session.emit({"type":"result","status":"done","summary":"下期妖王投票已确认提交。",
+                         "facts":[{"label":"已投候选","value":"、".join(result["names"][i] for i in vote["selection"])}],
+                         "rows":[],"note":"已回读已投票标记与票数；不重复投票。"})
+            return 0
 
         if action_id == "old_login_reward":
             import old_login_reward as reward_module

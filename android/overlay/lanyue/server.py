@@ -420,7 +420,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             return
         if path == "/api/actions":
             body = self._read_json_object()
-            self._send_json(200, self.server.workbench.start_action(body.get("id"), body.get("acknowledge_unknown", False)))
+            self._send_json(200, self.server.workbench.start_action(body.get("id"), body.get("acknowledge_unknown", False), body.get("vote")))
             return
         if path == "/api/actions/stop":
             self._read_json_object()

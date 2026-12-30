@@ -1155,6 +1155,8 @@ lanyue/static/studio.css
 lanyue/static/studio.js
 lanyue/static/styles.css
 lanyue/static/ui-common.css
+lanyue/vendor/bigfish/bootstrap_paths.py
+lanyue/vendor/bigfish/runtime_paths.py
 lanyue/vendor/bigfish/features/account/account_crypto.py
 lanyue/vendor/bigfish/features/account/account_run.py
 lanyue/vendor/bigfish/features/account/feature_account.py
@@ -1390,3 +1392,4 @@ lanyue/static/announcements.css
 lanyue/static/release-announcements.json
 lanyue/plan_share.py
 engine/core/lanyue_rebirth_policy.py
+engine/core/lanyue_rebirth_vote.py

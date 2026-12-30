@@ -28,3 +28,15 @@ def wallet(flow):
     if not isinstance(user, dict) or user.get("ticket") is None or user.get("yuanbao") is None:
         raise RuntimeError("模拟钱包字段缺失 token=rebirth-check-secret")
     return {"ticket": user["ticket"], "yuanbao": user["yuanbao"]}
+
+
+def load_policy():
+    return {"activity_id":2081,"official_max":30,
+            "rewards":{i:{"id":1800100+i,"pid":"101","count":1,"kind":0} for i in REWARDS}}
+
+def _assert_period(current,policy):
+    if current.get("actId")!=policy["activity_id"] or current.get("cur",0)>policy["official_max"]:
+        raise RuntimeError("模拟活动期次异常")
+
+def reward_layers(policy):
+    return tuple(sorted(policy["rewards"]))

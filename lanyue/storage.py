@@ -176,6 +176,9 @@ class Storage:
                     record["message"]="请先在游戏内核对物品、次数与余额，不要重复提交。"
                 if record.get("action_id") in ("river_status","cup_status"):
                     record["message"]="请先在游戏内核对报名或竞猜记录，不要重复提交。"
+                if record.get("action_id")=="rebirth_vote":
+                    record["summary"]="上次投票在结束前中断，结果未确认。"
+                    record["message"]="请在游戏内核对已投票标记；本期不会重复提交。"
                 record["facts"] = []
                 record["rows"] = []
                 record["note"] = ""

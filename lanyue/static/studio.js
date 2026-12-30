@@ -862,7 +862,7 @@
     el.style.left=Math.min(innerWidth-el.offsetWidth-9,Math.max(9,up?r.left:r.right-el.offsetWidth))+'px';
     el.style.top=(up?r.top-8-el.offsetHeight:r.bottom+8)+'px';
   }
-  const pickLocked=()=>auth.busy||auth.pending||desk.busy||auto.promise||dirty()||native.pending||native.view?.busy||runtime.boot?.active_run||queryBusy()||farmRunning()||stationBusy()||activeQuote()||boatExecRunning();
+  const pickLocked=()=>rebirthVoteRunning()||auth.busy||auth.pending||desk.busy||auto.promise||dirty()||native.pending||native.view?.busy||runtime.boot?.active_run||queryBusy()||farmRunning()||stationBusy()||activeQuote()||boatExecRunning();
   function showPick(){
     if(!qp.kind)return;
     if(qp.owner!==(activeProfile()?.id||'')){closePick();return;}
@@ -1087,10 +1087,11 @@
     if (!desk.tasks.some(t => taskGroup(t) === desk.group)) desk.group = '';
     clearTimeout(desk.timer);
     if(b.query?.operation?.status==='running')desk.timer=setTimeout(pollRun,900);
-    else if (b.active_run || b.query?.status==='running'||b.farm?.status==='running'||boatExecRunning(b)||activeQuote(b)) desk.timer = setTimeout(pollRun, 1800);
+    else if (b.active_run || b.query?.status==='running'||b.farm?.status==='running'||boatExecRunning(b)||activeQuote(b)||rebirthVoteRunning(b)) desk.timer = setTimeout(pollRun, 1800);
     else desk.timer=setTimeout(pollVersion,60000);
   }
-  const canEdit = () => isConnected() && runtime.boot?.daily_revision && scopeId(runtime.boot) &&
+  const rebirthVoteRunning=(b=runtime.boot)=>b?.action?.action_id==="rebirth_vote"&&["running","submitting","verifying"].includes(b.action.status);
+  const canEdit = () => !rebirthVoteRunning()&&isConnected() && runtime.boot?.daily_revision && scopeId(runtime.boot) &&
     activeProfile()?.id === runtime.boot.routine_scope.profile_id && activeProfile()?.slot === runtime.boot.routine_scope.slot && !runtime.boot.active_run && !queryBusy() && !farmRunning() &&
     !stationBusy() && !activeQuote() && !boatExecRunning() && !boatExecUi.busy && !desk.busy && !auth.busy && !auth.pending && !desk.uncertain;
   const DAILY_TABS=[{id:'all',label:'全部项目'},{id:'routine',label:'日常任务'},{id:'growth',label:'成长福利'},{id:'weekly',label:'周常副本'},{id:'limited',label:'限时活动'},{id:'queue',label:'执行清单'}];
@@ -2587,6 +2588,68 @@
     return card(elite||advanced?'shield':'layers',title,body,(elite?btn('data-ref-tab="stones"','万能强化石','arrowRight','outline sm'):'')+btn(`data-options="${t.key}"`,'说明与设置','info','quiet sm'),
       msg(info,desk.warning||issue?'dy-error':'')+`<div class="v-actions">${(!activeProfile()||running||farmRunning()||desk.uncertain)?fallbackButtons():run}</div>`);
   }
+  let rebirthVoteDraft={request:'',selection:[]};
+  function rebirthVoteView(){
+    const t=findTask('RUN_REBIRTH_TRIAL'),q=scopedQuery('rebirth_trial'),w=eventWindow('RUN_REBIRTH_TRIAL')||{};
+    const limits=t?.rebirth_limits||{},vote=q?.rebirth?.vote;
+    const names=limits.vote_names||[],max=Number(limits.vote_max)||0;
+    const matching=q?.status==='done'&&vote?.period&&String(vote.period)===String(w.id)&&
+      String(q.rebirth.period)===String(w.id)&&JSON.stringify(vote.names)===JSON.stringify(names)&&vote.max===max;
+    const prior=(runtime.boot?.actions||[]).find(a=>a.action_id==='rebirth_vote'&&a.scope===scopeId(runtime.boot)&&String(a.period)===String(w.id)&&['done','unknown'].includes(a.status));
+    const current=runtime.boot?.action?.action_id==='rebirth_vote'&&String(runtime.boot.action.period)===String(w.id)?runtime.boot.action:null;
+    if(rebirthVoteDraft.request!==q?.request_id){rebirthVoteDraft={request:q?.request_id||'',selection:[]};}
+    const allowed=!!(canEdit()&&!dirty()&&!auto.promise&&matching&&vote.status==='ready'&&w.challenge_state==='open'&&!prior&&max>0);
+    return {q,w,names,max,vote,matching,prior,current,allowed};
+  }
+  function rebirthVotes(){
+    const x=rebirthVoteView();
+    if(!x.names.length)return '';
+    const picked=rebirthVoteDraft.selection;
+    const status=x.current&&rebirthVoteRunning()?x.current.summary:x.prior?.status==='unknown'?'本期投票结果待核对，请在游戏内核对，不会重发。':
+      x.prior?.status==='done'||(x.matching&&x.vote.status==='voted')?'本期已投票。':x.current?.status==='failed'?(x.current.message||'未提交，请重新读取资格。'):x.w.challenge_state!=='open'?'投票窗口未开放。':
+      x.matching&&x.vote.status==='locked'?'通关第 '+x.vote.floor+' 层后可投票。':x.allowed?'请选择 1–'+x.max+' 项妖王，再确认投票。':'请先读取进度，核对当前投票状态。';
+    return `<div class="rt-sub">下期妖王投票 <small>最多 ${x.max} 项 · 已选 ${picked.length}</small></div>
+      <div class="v-sub">${esc(status)}</div><div class="rebirth-rows">${x.names.map((name,i)=>{
+        const on=picked.includes(i),n=x.matching&&x.vote.counts?.length===x.names.length?x.vote.counts[i]:null;
+        const total=x.matching&&x.vote.counts?.length===x.names.length?x.vote.counts.reduce((a,b)=>a+b,0):0;
+        const label=n===null?'待读取':n.toLocaleString()+' 票'+(total?' · '+(100*n/total).toFixed(1)+'%':'');
+        const op=x.allowed?btn(`data-rebirth-vote-pick="${i}" aria-pressed="${on}"`,on?'已选':'选择',on?'check':'plus',on?'primary sm':'outline sm',!on&&picked.length>=x.max):'';
+        return infoRow(name,label,op);
+      }).join('')}</div><div class="v-actions">${x.allowed?btn('data-rebirth-vote-open','确认投票','check','primary sm',!picked.length):''}</div>`;
+  }
+  function rebirthVoteClick(target){
+    const hit=target.closest('[data-rebirth-vote-pick],[data-rebirth-vote-open],[data-rebirth-vote-confirm]');
+    if(!hit)return false;
+    const x=rebirthVoteView();
+    if(!x.allowed||hit.disabled)return true;
+    if(hit.dataset.rebirthVotePick!==undefined){
+      const i=Number(hit.dataset.rebirthVotePick),set=new Set(rebirthVoteDraft.selection);
+      if(set.has(i))set.delete(i);else if(set.size<x.max&&Number.isInteger(i)&&i>=0&&i<x.names.length)set.add(i);
+      rebirthVoteDraft.selection=[...set];renderApp(false);return true;
+    }
+    if(hit.hasAttribute('data-rebirth-vote-open')){
+      const selection=[...rebirthVoteDraft.selection];
+      if(!selection.length||selection.length>x.max)return true;
+      state.modal={kind:'rebirthVote',request_id:x.q.request_id,period:x.vote.period,
+        fingerprint:x.vote.fingerprint,selection,names:selection.map(i=>x.names[i])};
+      renderModal();return true;
+    }
+    const m=state.modal;
+    if(m?.kind!=='rebirthVote'||m.request_id!==x.q.request_id||m.period!==x.vote.period||m.fingerprint!==x.vote.fingerprint)return true;
+    state.modal=null;rebirthVoteDraft={request:'',selection:[]};
+    void syncDaily('/api/actions','POST',{id:'rebirth_vote',vote:{confirmed:true,request_id:m.request_id,
+      period:m.period,fingerprint:m.fingerprint,selection:m.selection}});
+    return true;
+  }
+  function rebirthVoteDialog(m,host){
+    host.innerHTML=`<dialog class="lx-modal dy-dialog" aria-label="确认投票"><div class="lx-modal-head"><h2>确认投票</h2>
+      <button class="lx-icon-btn" data-modal-close aria-label="关闭">×</button></div><div class="lx-modal-body">
+      <p>将为下期轮回试炼选择以下妖王。提交后不可更改，本次仅提交一次。</p>
+      <div class="dy-confirm"><strong>${esc(m.names.join('、'))}</strong></div></div>
+      <div class="lx-modal-foot"><button class="lx-btn outline sm" data-modal-close>取消</button>
+      <button class="lx-btn primary sm" data-rebirth-vote-confirm>确认投票</button></div></dialog>`;
+    host.querySelector('dialog').showModal();
+  }
   function renderRebirthTrial(){
     const t=findTask('RUN_REBIRTH_TRIAL'),w=eventWindow('RUN_REBIRTH_TRIAL')||{};
     if(!t)return card('shield','轮回试炼',softEmpty('shield','当前环境未提供轮回试炼','请检查游戏与配置。'));
@@ -2609,10 +2672,10 @@
     const body=`<div class="rebirth-detail"><div class="rt-facts">${facts.map(([label,value])=>`<span>${esc(label)} <b>${esc(value)}</b></span>`).join('')}</div>
       <div class="rebirth-rows">${infoRow('挑战时间',windowText('challenge'))}${infoRow('领奖时间',windowText('reward'))}</div>
       <div class="rt-sub">执行设置</div><div class="v-grid">${taskFields(t,v)}</div>
-      <div class="v-sub">${esc(limits.configured?'自动挑战最多第 '+limits.challenge_max+' 层，需战报或联机立即停止。'+(limits.vote_floor?' 通关第 '+limits.vote_floor+' 层可投票选择下期妖王，不影响本期挑战。':'')+' 第14–30层已核对官方客户端协议，仅离线验证，尚未在线验收。':'官方配置未核实，不会执行。')}</div>
+      <div class="v-sub">${esc(limits.configured?'自动挑战最多第 '+limits.challenge_max+' 层，需战报或联机立即停止。'+(limits.vote_floor?' 通关第 '+limits.vote_floor+' 层可投票选择下期妖王，不影响本期挑战。':''):'官方配置未核实，不会执行。')}</div>
       ${joinDaily(t)}
       <div class="rt-sub">阶段奖励 · ${levels.length?levels.length+' 档':'待同步'}${valid?` <small>${stamp(q.ended_at)} 读取</small>`:''}</div>
-      <div class="rebirth-rows">${rewards||softEmpty('gift','尚未同步阶段奖励','请先同步游戏配置。')}</div></div>`;
+      <div class="rebirth-rows">${rewards||softEmpty('gift','尚未同步阶段奖励','请先同步游戏配置。')}</div>${rebirthVotes()}</div>`;
     return card('shield','轮回试炼',body,readBtn('rebirth_trial','读取进度')+btn('data-options="RUN_REBIRTH_TRIAL"','说明与设置','info','quiet sm'),
       msg(issue||'与一键日常共用设置；单独执行不会连带其他任务。',issue?'dy-error':'')+
       `<div class="v-actions">${(!activeProfile()||desk.uncertain||farmRunning())?fallbackButtons():btn('data-one="RUN_REBIRTH_TRIAL"','单独执行','play','primary',!!issue||!canRun())}</div>`,
@@ -3534,7 +3597,7 @@
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.2 · 11016';
+    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.2 · 11018';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');
@@ -4433,6 +4496,7 @@
     host.replaceChildren();
     if(!m) return;
     if(m.kind==="scheme")return schemeDialog(m,host);
+    if(m.kind==="rebirthVote")return rebirthVoteDialog(m,host);
     if(m.kind==='station'||m.kind==='quote')return stationDialog(m);
     if(m.kind==='game-choice')return choiceDialog(m);
     if(m.kind==='sweep')return sweepDialog(m);
@@ -5267,7 +5331,7 @@
     if (target.matches('[data-modal-scrim]')) { state.modal = null; renderModal(); return; }
     const modalClose = target.closest('[data-modal-close]');
     if (modalClose) { state.modal = null; renderModal(); return; }
-    if(sweepClick(target)||brushClick(target)||bagClick(target)||bridgeClick(target)||toolsClick(target)||dailyClick(target))return;
+    if(rebirthVoteClick(target)||sweepClick(target)||brushClick(target)||bagClick(target)||bridgeClick(target)||toolsClick(target)||dailyClick(target))return;
     const routeBtn = target.closest('[data-route]');
     if (routeBtn) {
       const id = routeBtn.dataset.route;

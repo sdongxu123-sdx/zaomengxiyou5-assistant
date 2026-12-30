@@ -13,6 +13,7 @@ class FakeFlow:
         self.rebirth_cur = 4
         self.rebirth_ticket = 10
         self.rebirth_yuanbao = 20
+        self.rebirth_bag_count = 0
         self.rebirth_rewards = {
             "1800103": 1, "1800106": 2, "1800109": 2,
             "1800111": 2, "1800113": 2, "1800115": 2,
@@ -49,6 +50,7 @@ class FakeFlow:
                 time.sleep(10)
             if self.scenario != "rebirth_flag_stays":
                 self.rebirth_rewards[str(payload["id"])] = 2
+                self.rebirth_bag_count += 1
             if self.scenario == "rebirth_wallet_change":
                 self.rebirth_ticket = 11
             if self.scenario == "rebirth_act_changes":
@@ -120,5 +122,7 @@ def enter(flow, slot):
             "score": 456,
             "reward": dict(flow.rebirth_rewards),
         },
+        "bag":{"item":({"101":{"id":101,"count":flow.rebirth_bag_count,"isConsume":0}} if flow.rebirth_bag_count else {}),
+               "rune":{},"itemBagMax":10,"consumablesBagMax":10},
         "everyWeekSetting": {"wish": wish},
     }
