@@ -1,0 +1,26 @@
+{
+  "tag_name": "v1.1-build11008",
+  "draft": false,
+  "prerelease": false,
+  "body": "v1.1 11008：软件更新、动态主线和节日活动门槛、蛮荒解锁及连接稳定性改进。",
+  "assets": [
+    {
+      "name": "Lanyue-Android.apk",
+      "size": 36410631,
+      "digest": "sha256:771ce742129b9020287b7614ab2cabe16c485fbabb90600b8151c51d1abaa0c1",
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.1-build11008/Lanyue-Android.apk"
+    },
+    {
+      "name": "Lanyue-Windows-portable.zip",
+      "size": 34814254,
+      "digest": "sha256:bcab96be7e52f014e586e58f48771868ee22bd3cb70e4a1c26f23d23debfc1b2",
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.1-build11008/Lanyue-Windows-portable.zip"
+    },
+    {
+      "name": "Lanyue-Windows-update.zip",
+      "size": 15254969,
+      "digest": "sha256:39fb296db091cbeba2a227e47054cfcfcec663f5b57e0e3ba784fcdcffa32b08",
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.1-build11008/Lanyue-Windows-update.zip"
+    }
+  ]
+}
