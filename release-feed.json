@@ -1,21 +1,21 @@
 {
-  "tag_name": "v1.3-build11013",
+  "tag_name": "v1.3-build11015",
   "draft": false,
   "prerelease": false,
-  "body": "## Android v1.3（build 11013）\n- 更新公告及历史版本可在手机侧栏直接打开；有新版本才显示快捷更新。\n- 支持复制方案分享码及跨设备导入新方案，不覆盖已有配置。\n- 精简副本与活动的重复介绍，优化常用工具排布；保留主要设置、次数及费用风险提示。\n- Android 独立版本 v1.3，Windows 发布为 v1.2。原有账号、存档和方案保留。\n\n在已安装的工作台「游戏与配置 → 软件更新」直接升级，按 Android 系统提示确认即可。勿先卸载。附带 Windows update.zip 仅用于 v1.1 旧共用更新清单的迁移兼容，Windows 正式版本仍为 v1.2。\r\n",
-  "published_at": "2026-12-30T10:43:14Z",
+  "body": "## Android v1.3 修复版（build 11015）\n- 月牙星轨启动动画与 Windows 统一，适配浅色和深色，取消额外等待，准备完成即进入工作台。\n- Android 公告仅展示安卓历史版本，取消跨平台切换。\n- 角色养成末尾新增轮回试炼专页，支持当前进度、设置、阶段领奖与日常方案联动。\n- 轮回按官方动态配表识别30层和7个奖励档位；挑战与领奖窗口独立。自动挑战至20层，21层起投票机制未核实，不自动猜测；原目标和保存方案保持不变。14–20层通过离线替身验证，未用真实账号挑战。\n\n保持 Android 公共版本 v1.3，仅提升内部构建号。应用内直接检查更新，按系统提示覆盖安装。附 Windows 更新文件仅作旧共用清单迁移兼容。\r\n",
+  "published_at": "2026-12-30T10:58:43Z",
   "assets": [
     {
       "name": "Lanyue-Android.apk",
-      "size": 36422919,
-      "digest": "sha256:7b5ca0983c88813e730bfaefad4cd030efaa32f9e004e1d8d5e82be55876fee8",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11013/Lanyue-Android.apk"
+      "size": 36431111,
+      "digest": "sha256:a00ed45fa2883e26a22d4f6ecd0de5e5bb6d01e14ca5e8cd231cb4c44522f182",
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11015/Lanyue-Android.apk"
     },
     {
       "name": "Lanyue-Windows-update.zip",
-      "size": 15267906,
-      "digest": "sha256:5e6cd44043cf174cef51c797c863ca491edd52b0c40885045fd991686b76adda",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11013/Lanyue-Windows-update.zip"
+      "size": 15283164,
+      "digest": "sha256:9411b8b691129779b277f51700f3fef52801416de497e30f6a7a286bc75c2a84",
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11015/Lanyue-Windows-update.zip"
     }
   ]
 }

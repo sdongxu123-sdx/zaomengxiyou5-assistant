@@ -1,21 +1,21 @@
 {
-  "tag_name": "v1.2-build11012",
+  "tag_name": "v1.2-build11014",
   "draft": false,
   "prerelease": false,
-  "body": "## Windows v1.2（build 11012）\n- 侧栏新增更新公告，支持查看历史版本与发布日期；只有检测到新版才显示新版本更新。\n- 方案栏新增分享码复制及导入，导入新建独立方案、不覆盖现有配置。分享码不包含本机身份与秘密信息。\n- Windows 和 Android 独立维护版本；原有数据及方案不变。\n\n已有安装可在「游戏与配置 → 软件更新」升级；首次安装使用便携包完整解压。\r\n",
-  "published_at": "2026-12-30T10:43:13Z",
+  "body": "## Windows v1.2 修复版（build 11014）\n- 原生月牙星轨启动动画，适配浅色和深色，准备完成即进入工作台，异常时保留错误信息。\n- Windows 公告只显示 Windows 本身历史版本，取消跨平台切换。\n- 角色养成末尾加入轮回试炼专页，支持当前进度、设置、阶段领奖、加入日常方案。\n- 轮回试炼按官方动态配置识别30层和7个奖励档位；挑战与领奖窗口独立同步。已核实同机制的自动挑战至20层，21层起投票机制未核验，不自动执行；原目标及日常配置保持不变。14–20层通过离线替身验证，未用真实账号挑战。\n\n保持 Windows 公共版本 v1.2，仅提升内部构建号。已有版本可直接在应用内检查更新。\r\n",
+  "published_at": "2026-12-30T10:58:41Z",
   "assets": [
     {
       "name": "Lanyue-Windows-portable.zip",
-      "size": 34680408,
-      "digest": "sha256:8e2cadc6f01b464fa97aadb3805716be18cdd1ff81c19435d36eb0ffab06f1de",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.2-build11012/Lanyue-Windows-portable.zip"
+      "size": 34695666,
+      "digest": "sha256:5a4d3befb26252424435f6aab5c5c4e7915e65e199a68d290bc4ae688e53b51e",
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.2-build11014/Lanyue-Windows-portable.zip"
     },
     {
       "name": "Lanyue-Windows-update.zip",
-      "size": 15267906,
-      "digest": "sha256:5e6cd44043cf174cef51c797c863ca491edd52b0c40885045fd991686b76adda",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.2-build11012/Lanyue-Windows-update.zip"
+      "size": 15283164,
+      "digest": "sha256:9411b8b691129779b277f51700f3fef52801416de497e30f6a7a286bc75c2a84",
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.2-build11014/Lanyue-Windows-update.zip"
     }
   ]
 }
