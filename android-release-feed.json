@@ -1,15 +1,15 @@
 {
-  "tag_name": "v1.4-build11031",
+  "tag_name": "v1.4-build11033",
   "draft": false,
   "prerelease": false,
-  "body": "统一世界BOSS、镜像首领、炼制丹方、上古蛮荒及灵宠采集等显示名称；保留已有设置及功能逻辑，公开版本号不变。",
-  "published_at": "2026-12-30T13:54:08Z",
+  "body": "仅 Android：统一全宽功能页、贴合屏幕边缘的底部执行栏与导航，保留内部卡片、原有操作和设置。公开版本号仍为 v1.4。",
+  "published_at": "2026-12-30T14:10:28Z",
   "assets": [
     {
       "name": "Lanyue-Android.apk",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.4-build11031/Lanyue-Android.apk",
-      "digest": "sha256:44487a61415eeaf07ae9f009dfd088c611ff00c35b4ed5930d9d712ac9a078ea",
-      "size": 36472071
+      "digest": "sha256:f65f99103acb863e48dd55a62780c7bb65876efcf613d7dafbc779075ede91d9",
+      "size": 36476167,
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.4-build11033/Lanyue-Android.apk"
     }
   ]
 }
