@@ -791,12 +791,12 @@ class ReadOnlyQueryRunner:
             levels = raw.get("reward_layers")
             if (official is not None and 1<=official<=99 and cap is not None and 0<=cap<=official
                     and isinstance(levels,list) and all(type(x) is int and 1<=x<=official for x in levels)
-                    and (vote is None or cap<vote<=official)):
+                    and (vote is None or 1<=vote<=official)):
                 facts.extend([{"label":"官方最大层数","value":f"{official} 层"},
                               {"label":"安全自动挑战上限","value":f"{cap} 层"},
                               {"label":"阶段奖励","value":"、".join(map(str,levels))}])
                 if vote is not None:
-                    facts.append({"label":"投票机制","value":f"第 {vote} 层起需手动核对"})
+                    facts.append({"label":"下期妖王投票","value":f"通关第 {vote} 层后开放，不影响当期通关"})
                 next_power = _number(raw.get("next_power"))
                 if current < official and next_power is not None:
                     facts.append({"label":"下一层参考战力","value":next_power})
@@ -811,7 +811,7 @@ class ReadOnlyQueryRunner:
                                 "已领取或无可领" if type(flag) is int and flag in (0,2) else "待核对")
                         rows.append({"title":f"第 {layer} 层奖励","detail":status})
                 return self._result(query_id, f"服务器记录第 {current} 层 · 总分 {total_score}",facts,rows,
-                    "按当前官方配置显示；14 层及以上仅离线验证，遇未核实机制停止。未开启挑战、提交结算或领取奖励。",
+                    "按当前官方配置显示；14–30层已核对官方客户端协议，仅离线验证，需录像或联机即停止。未开启挑战、提交结算或领取奖励。",
                     rebirth={"period":period,"current":current,"total_score":total_score})
             if current < legacy_maximum:
                 needed = 140000 if current + 1 <= 10 else 560000

@@ -2609,7 +2609,7 @@
     const body=`<div class="rebirth-detail"><div class="rt-facts">${facts.map(([label,value])=>`<span>${esc(label)} <b>${esc(value)}</b></span>`).join('')}</div>
       <div class="rebirth-rows">${infoRow('挑战时间',windowText('challenge'))}${infoRow('领奖时间',windowText('reward'))}</div>
       <div class="rt-sub">执行设置</div><div class="v-grid">${taskFields(t,v)}</div>
-      <div class="v-sub">${esc(limits.configured?(limits.vote_floor?'第 '+limits.vote_floor+' 层起涉及未核实投票机制，自动挑战仅至第 '+limits.challenge_max+' 层。':'自动挑战最多第 '+limits.challenge_max+' 层。')+' 第14层及以上尚未在线验收。':'官方配置未核实，不会执行。')}</div>
+      <div class="v-sub">${esc(limits.configured?'自动挑战最多第 '+limits.challenge_max+' 层，需战报或联机立即停止。'+(limits.vote_floor?' 通关第 '+limits.vote_floor+' 层可投票选择下期妖王，不影响本期挑战。':'')+' 第14–30层已核对官方客户端协议，仅离线验证，尚未在线验收。':'官方配置未核实，不会执行。')}</div>
       ${joinDaily(t)}
       <div class="rt-sub">阶段奖励 · ${levels.length?levels.length+' 档':'待同步'}${valid?` <small>${stamp(q.ended_at)} 读取</small>`:''}</div>
       <div class="rebirth-rows">${rewards||softEmpty('gift','尚未同步阶段奖励','请先同步游戏配置。')}</div></div>`;
@@ -3534,7 +3534,7 @@
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.2 · 11014';
+    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.2 · 11016';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');

@@ -11,8 +11,8 @@ except ImportError:
 ROOT=Path(__file__).resolve().parent
 BASE=1800100
 DEFAULT_LAYER=13
-# Protocol family has only been online-tested through 13; expanded
-# configured one-player free floors are offline-tested up to 30.
+# Public current-client code confirms the same battle protocol family
+# through 30; this project has online-tested only through 13.
 MAX_RECOGNIZED=30
 
 def _int(value, label, lo=0):
@@ -52,9 +52,11 @@ def from_tables(activity, cyclic, dungeon, rewards, props):
         vote_floor=_int(row.get("voteFloor"),"投票层",1)
         if vote_floor>len(mids):
             raise ValueError("轮回投票层超出官方范围")
-    # Never guess the 21+ vote/branch protocol; if a future policy introduces
-    # an earlier mandatory vote, stop before that floor instead.
-    cap=min(len(mids),MAX_RECOGNIZED,(vote_floor-1 if vote_floor else MAX_RECOGNIZED))
+    # Official 2026-12-28_2 Tips 1187/1188 and client CyclicTrialVoteView:
+    # voteFloor is eligibility for choosing next period's bosses, not a
+    # current-fight branch. NewBattleHander uses one challenge route and
+    # server needReport/isOnline checks at each floor. No vote is submitted.
+    cap=min(len(mids),MAX_RECOGNIZED)
     floors={}
     for mid in mids:
         d=dungeon.get(str(mid))
@@ -68,7 +70,11 @@ def from_tables(activity, cyclic, dungeon, rewards, props):
         power=d.get("powerMin2")
         if type(power) not in (int,float) or not math.isfinite(power) or power<=0:
             raise ValueError("第%d层战力门槛无效"%(mid-BASE))
-        floors[mid-BASE]={"mid":mid,"power":power}
+        # Display only the official tier suffix, never the boss name. A rotated
+        # boss changes the prefix but the selected numeric floor is stable.
+        name=d.get("name","")
+        rank=re.search(r"([人地天]阶[壹贰叁肆伍陆柒捌玖拾]重)$",name) if isinstance(name,str) else None
+        floors[mid-BASE]={"mid":mid,"power":power,"rank_name":rank.group(1) if rank else ""}
     milestones={}
     for key,r in rewards.items():
         if not isinstance(r,dict) or type(r.get("id")) is not int:
@@ -103,7 +109,8 @@ def _cached_limits(folder, signature):
     p=load_policy(folder)
     return {"configured":True,"activity_id":p["activity_id"],
             "official_max":p["official_max"],"challenge_max":p["challenge_max"],
-            "vote_floor":p["vote_floor"],"reward_layers":sorted(p["rewards"])}
+            "vote_floor":p["vote_floor"],"reward_layers":sorted(p["rewards"]),
+            "floor_names":{str(i):v["rank_name"] for i,v in p["floors"].items() if v["rank_name"]}}
 
 def public_limits():
     try:
@@ -113,7 +120,7 @@ def public_limits():
                          (folder/(name+".json")).stat().st_size)
                         for name in ("Activity","CyclicTrial","Dungeon","CyclicTrialReward","Prop"))
         result=_cached_limits(str(folder),signature)
-        return {**result,"reward_layers":list(result["reward_layers"])}
+        return {**result,"reward_layers":list(result["reward_layers"]),"floor_names":dict(result["floor_names"])}
     except (OSError,ValueError,TypeError,KeyError):
         return {"configured":False,"official_max":None,"challenge_max":None,"vote_floor":None,
-                "reward_layers":[]}
+                "reward_layers":[],"floor_names":{}}

@@ -9,12 +9,13 @@ import android.view.View;
 
 /** Lanyue's own mark: crescent, orbital arc and a single guiding star. */
 final class MoonIntro extends View {
-    private final long started = SystemClock.uptimeMillis();
+    private long started; // Set on the first painted frame, not in the constructor.
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private final float density;
     private final boolean motion;
     private boolean finished;
+    private boolean revealRequested;
     private final boolean dark;
     private String phase="正在准备本地运行环境…";
     private String failure;
@@ -24,7 +25,9 @@ final class MoonIntro extends View {
     MoonIntro(Context context, boolean cold) {
         super(context);
         density = getResources().getDisplayMetrics().density;
-        motion = cold && Settings.Global.getFloat(context.getContentResolver(),
+        // Respect Android's system animation accessibility switch. A warm
+        // re-entry is still animated if the UI needs to prepare.
+        motion = Settings.Global.getFloat(context.getContentResolver(),
                 Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f;
         dark=(getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
         setBackgroundColor(dark?0xff10182a:0xfff4f8fe);
@@ -37,6 +40,10 @@ final class MoonIntro extends View {
         return k*k*(3-2*k);
     }
 
+    private static float pulse(float time, float phase, float period) {
+        return .5f+.5f*(float)Math.sin((time+phase)*Math.PI*2/period);
+    }
+
     void setPhase(String text) {
         if (finished || failure != null) return;
         phase=text; setContentDescription("懒月工作台，"+text); invalidate();
@@ -45,18 +52,33 @@ final class MoonIntro extends View {
     void setFailure(String title, String detail) {
         if (finished) return;
         phase=title; failure=detail;
+        removeCallbacks(dissolve); animate().cancel(); setAlpha(1f);
         setContentDescription("懒月工作台，"+title+"。"+detail); invalidate();
     }
 
-    void reveal() {
-        if (finished || failure != null) return;
-        finished = true;
-        // Fade only after the actual app is ready; no minimum display duration.
-        animate().alpha(0).setStartDelay(0).setDuration(motion ? 150 : 0)
-                .withEndAction(() -> {
-                    setVisibility(GONE);
-                    android.util.Log.i("Lanyue", "intro finished");
+    private final Runnable dissolve=this::beginDissolve;
+    private void beginDissolve(){
+        if (finished || failure!=null || !isAttachedToWindow()) return;
+        animate().alpha(0).setStartDelay(0).setDuration(motion?155:0)
+                .withEndAction(()->{
+                    if(failure!=null)return;
+                    finished=true;setVisibility(GONE);
+                    android.util.Log.i("Lanyue","intro finished");
                 }).start();
+    };
+
+    void reveal() {
+        if (finished || revealRequested || failure != null) return;
+        revealRequested=true;
+        if(started==0)started=SystemClock.uptimeMillis();
+        // Let the entrance finish its essential beat only when startup is
+        // exceptionally fast. Normal/slow starts dissolve immediately.
+        long delay=motion?Math.max(0,840-(SystemClock.uptimeMillis()-started)):0;
+        if(delay>0)postDelayed(dissolve,delay);else dissolve.run();
+    }
+
+    @Override protected void onDetachedFromWindow(){
+        removeCallbacks(dissolve);animate().cancel();super.onDetachedFromWindow();
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
@@ -92,59 +114,80 @@ final class MoonIntro extends View {
     }
 
     @Override protected void onDraw(Canvas c) {
-        float t = motion && failure==null ? SystemClock.uptimeMillis()-started : 1600;
+        if(started==0)started=SystemClock.uptimeMillis();
+        boolean moving=motion&&failure==null;
+        float t=moving?SystemClock.uptimeMillis()-started:1600;
         fill(Color.WHITE,255);
         if (backdrop != null) { p.setShader(backdrop); c.drawRect(0,0,getWidth(),getHeight(),p); }
-        if (halo != null) { p.setShader(halo); c.drawRect(0,0,getWidth(),getHeight(),p); }
-        p.setShader(null);
+        if (halo != null) {
+            float glow=moving?(.68f+.32f*ease(t,0,640))*(.88f+.12f*pulse(t,250,2150)):1f;
+            p.setShader(halo);p.setAlpha((int)(255*glow));c.drawRect(0,0,getWidth(),getHeight(),p);
+        }
+        p.setShader(null);p.setAlpha(255);
 
         float scale = Math.min(density,Math.min(getWidth()/340f,getHeight()/415f));
         c.save(); c.translate(getWidth()/2f,getHeight()*.40f); c.scale(scale,scale);
-        float draw = ease(t,0,850), mark = .84f+.16f*ease(t,0,540), text = .85f+.15f*ease(t,120,650);
-        int a = (int)(255*mark);
-        int orbitColor=dark?0xff90b8ff:0xff76a7eb;
+        float draw=ease(t,0,760), arrival=ease(t,0,510);
+        float discScale=.58f+.47f*arrival-.05f*ease(t,510,820);
+        float discAlpha=.24f+.76f*ease(t,0,480), moonAlpha=.10f+.90f*ease(t,80,650);
+        float title=ease(t,230,870), tagline=ease(t,410,960);
+        float travel=moving?-152f+t*360f/2550f:37f;
+        float twinkle=moving?pulse(t,180,1650):.70f;
+        int orbitColor=dark?0xff9bc4ff:0xff649ceb, starColor=dark?0xffc5ddff:0xff4286e7;
         int ink=dark?0xffe4eeff:0xff243e66, quiet=dark?0xffa6b9d6:0xff607fa5;
 
-        // Two faint concentric lunar meridians anchor the brand, rather than a water effect.
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1f); p.setColor(orbitColor);
-        p.setAlpha(54); c.drawCircle(0,0,85,p); c.drawCircle(0,0,73,p);
-        p.setStrokeWidth(1.6f); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(orbitColor);
-        p.setAlpha(140);
-        c.save(); c.rotate(-24);
-        RectF orbit = new RectF(-95,-43,95,43);
-        float arc=65+231*draw;
-        c.drawArc(orbit, -152, arc, false, p);
-        float angle=(float)Math.toRadians(-152+arc);
-        star(c,95*(float)Math.cos(angle),43*(float)Math.sin(angle),4.3f,orbitColor,230);
+        // The stars travel continuously around a quiet orbital track.
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1f);p.setColor(orbitColor);
+        p.setAlpha((int)(255*(.13f+.10f*draw)));c.drawCircle(0,0,85,p);c.drawCircle(0,0,73,p);
+        p.setStrokeWidth(1.25f);p.setStrokeCap(Paint.Cap.ROUND);
+        p.setAlpha((int)(255*(.25f+.18f*draw)));
+        c.save();c.rotate(-24);
+        RectF orbit=new RectF(-100,-58,100,58);
+        c.drawArc(orbit,-152,35+325*draw,false,p);
+        for(int i=0;i<10;i++){
+            p.setAlpha((int)(255*(.07f+.052f*i)));p.setStrokeWidth(1.4f+.07f*i);
+            c.drawArc(orbit,travel-90+9*i,8.8f,false,p);
+        }
         c.restore();
 
-        // The moon is the original Lanyue crescent, surrounded by a calm blue disc.
-        c.save();
-        fill(dark?0xff78a4f0:0xffb5d2ff,dark?48:107); c.drawCircle(0,4,57,p);
-        fill(0xff2263d4,255);
+        c.save();c.translate(0,(1-arrival)*14);c.scale(discScale,discScale);
+        fill(dark?0xff78a4f0:0xffb5d2ff,(int)((dark?48:107)*discAlpha));c.drawCircle(0,4,57,p);
+        fill(0xff2263d4,(int)(255*discAlpha));
         p.setShader(new LinearGradient(-45,-45,45,45,dark?0xff69a7ff:0xff69a5fa,dark?0xff2249b8:0xff1d51c8,Shader.TileMode.CLAMP));
-        c.drawCircle(0,0,52,p); p.setShader(null);
-        fill(Color.WHITE,a);
-        path.reset(); path.addCircle(-5,3,27,Path.Direction.CW);
-        Path bite=new Path(); bite.addCircle(8,-7,26,Path.Direction.CW);
-        path.op(bite,Path.Op.DIFFERENCE); c.drawPath(path,p);
-        star(c,20,-20,7,0xffe3f2ff,a); star(c,30,-5,3.2f,0xfff9fbff,a);
+        c.drawCircle(0,0,52,p);p.setShader(null);
+        c.save();c.rotate(-21*(1-ease(t,80,710)));
+        float opening=.76f+.24f*ease(t,80,710);c.scale(opening,opening);
+        fill(Color.WHITE,(int)(255*moonAlpha));
+        path.reset();path.addCircle(-5,3,27,Path.Direction.CW);
+        Path bite=new Path();bite.addCircle(8,-7,26,Path.Direction.CW);
+        path.op(bite,Path.Op.DIFFERENCE);c.drawPath(path,p);
+        c.restore();
+        star(c,20,-20,5.7f+2.5f*twinkle,0xffe3f2ff,(int)(255*moonAlpha*(.70f+.30f*twinkle)));
+        float second=moving?pulse(t,770,1950):.60f;
+        star(c,30,-5,2.4f+1.2f*second,0xfff9fbff,(int)(255*moonAlpha*(.58f+.42f*second)));
         c.restore();
 
-        star(c,-81,-52,4,orbitColor,166);
-        star(c,74,62,3.2f,orbitColor,173);
+        // The guiding star is drawn above the disc to keep the near pass visible.
+        c.save();c.rotate(-24);
+        float angle=(float)Math.toRadians(travel);
+        float sx=100*(float)Math.cos(angle),sy=58*(float)Math.sin(angle);
+        fill(starColor,(int)(255*(.12f+.09f*twinkle)));c.drawCircle(sx,sy,10,p);
+        star(c,sx,sy,4.6f+1.4f*twinkle,starColor,(int)(255*(.80f+.20f*twinkle)));
+        c.restore();
+        float other=moving?pulse(t,580,2250):.65f;
+        star(c,-81,-52,2.8f+2f*other,orbitColor,(int)(255*(.28f+.55f*other)));
+        star(c,74,62,2.4f+1.8f*(1-other),orbitColor,(int)(255*(.25f+.55f*(1-other))));
 
-        int labelAlpha=(int)(255*text);
         Typeface semibold=Typeface.create("sans-serif-medium",Typeface.NORMAL);
-        centerText(c,"懒月工作台",126-5*text,27,ink,semibold,labelAlpha);
-        centerText(c,"L A N Y U E   W O R K B E N C H",148,10,quiet,
-                Typeface.create("sans-serif-medium",Typeface.NORMAL),labelAlpha);
+        centerText(c,"懒月工作台",126+(1-title)*11,27,ink,semibold,(int)(255*(.12f+.88f*title)));
+        centerText(c,"L A N Y U E   W O R K B E N C H",148+(1-tagline)*7,10,quiet,
+                Typeface.create("sans-serif-medium",Typeface.NORMAL),(int)(255*tagline));
 
         // An indeterminate shuttle indicates work in progress, not a made-up percentage.
         if (failure==null) {
             fill(orbitColor,54); c.drawRoundRect(-24,169,24,171.4f,1.2f,1.2f,p);
             fill(dark?0xff9fc3ff:0xff447ee4,255);
-            float offset=motion ? -15+30*(.5f+.5f*(float)Math.sin(t*.0055)) : 0;
+            float offset=moving ? -15+30*pulse(t,0,1180):0;
             c.drawRoundRect(offset-7,168.5f,offset+7,171.9f,1.7f,1.7f,p);
             centerText(c,phase,194,12,quiet,Typeface.create("sans-serif",Typeface.NORMAL),255);
         } else {

@@ -248,6 +248,10 @@ namespace LanyueDesktop
             }
             catch { }
             if (IsDisposed || Disposing || loading.Failed) return;
+            // Keep at most the brief remaining entrance beats when startup is
+            // faster than the artwork, then dissolve it into the live page.
+            await loading.RevealAsync();
+            if (IsDisposed || Disposing || loading.Failed) return;
             loading.Finish();
             browser.Visible = true;
             browser.BringToFront();
@@ -365,7 +369,8 @@ namespace LanyueDesktop
     internal sealed class MoonIntro : Control
     {
         private readonly System.Windows.Forms.Timer frames = new System.Windows.Forms.Timer();
-        private readonly Stopwatch clock = Stopwatch.StartNew();
+        private readonly Stopwatch clock = new Stopwatch();
+        private float fadeStarted = -1;
         private readonly bool motion;
         private readonly bool dark;
         private string phase = "正在准备本地运行环境…";
@@ -376,7 +381,7 @@ namespace LanyueDesktop
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             dark = IsDark();
-            motion = SystemInformation.IsMenuAnimationEnabled;
+            motion = ClientMotionEnabled();
             BackColor = dark ? Color.FromArgb(16, 24, 42) : Color.FromArgb(244, 248, 255);
             AccessibleName = "懒月工作台";
             AccessibleRole = AccessibleRole.Animation;
@@ -384,6 +389,19 @@ namespace LanyueDesktop
             frames.Interval = 16;
             frames.Tick += delegate { Invalidate(); };
             if (motion) frames.Start();
+        }
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool SystemParametersInfo(uint action, uint param,
+            [MarshalAs(UnmanagedType.Bool)] out bool result, uint flags);
+
+        private static bool ClientMotionEnabled()
+        {
+            // Windows' accessibility "Animation effects" setting governs
+            // client-area animation, rather than the unrelated menu animation.
+            bool enabled;
+            try { return !SystemParametersInfo(0x1042, 0, out enabled, 0) || enabled; }
+            catch { return true; }
         }
 
         private static bool IsDark()
@@ -414,6 +432,18 @@ namespace LanyueDesktop
             Invalidate();
         }
 
+        public async Task RevealAsync()
+        {
+            if (!motion || Failed || IsDisposed) return;
+            if (!clock.IsRunning) clock.Start();
+            int remaining=Math.Max(0, 840-(int)clock.ElapsedMilliseconds);
+            if (remaining>0) await Task.Delay(remaining);
+            if (Failed || IsDisposed || Disposing) return;
+            fadeStarted=clock.ElapsedMilliseconds;
+            Invalidate();
+            await Task.Delay(155);
+        }
+
         public void Finish() { frames.Stop(); }
         protected override void Dispose(bool disposing)
         {
@@ -424,6 +454,10 @@ namespace LanyueDesktop
         {
             float k = Math.Max(0f, Math.Min(1f, (t-a)/(b-a)));
             return k*k*(3f-2f*k);
+        }
+        private static float Pulse(float t, float phase, float period)
+        {
+            return .5f+.5f*(float)Math.Sin((t+phase)*Math.PI*2/period);
         }
         private static Color A(Color c, float alpha) { return Color.FromArgb(Math.Max(0,Math.Min(255,(int)(255*alpha))), c); }
         private static Color C(int hex) { return Color.FromArgb(255,(hex>>16)&255,(hex>>8)&255,hex&255); }
@@ -456,7 +490,12 @@ namespace LanyueDesktop
             g.SmoothingMode=SmoothingMode.AntiAlias;
             g.PixelOffsetMode=PixelOffsetMode.HighQuality;
             g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-            float t=motion && !Failed ? clock.ElapsedMilliseconds : 1600;
+            // Begin the first beat on the first rendered frame, rather than
+            // losing it while the native window is being created.
+            if (!clock.IsRunning) clock.Start();
+            bool moving=motion && !Failed;
+            float t=moving ? clock.ElapsedMilliseconds : 1600;
+            float fade=moving&&fadeStarted>=0?Ease(t,fadeStarted,fadeStarted+155):0;
             Color top=C(dark?0x10182A:0xE7F0FF), mid=C(dark?0x17233C:0xFBFDFF), bottom=C(dark?0x121C31:0xEDF4FC);
             using(LinearGradientBrush bg=new LinearGradientBrush(ClientRectangle,top,bottom,LinearGradientMode.ForwardDiagonal))
             {
@@ -469,45 +508,80 @@ namespace LanyueDesktop
                 oval.AddEllipse(cx-radius,cy-radius,radius*2,radius*2);
                 using(PathGradientBrush halo=new PathGradientBrush(oval))
                 {
-                    halo.CenterColor=A(C(dark?0x4276C7:0xA8CAFC),dark?.19f:.38f);
+                    float glow=moving?(.68f+.32f*Ease(t,0,640))*(.88f+.12f*Pulse(t,250,2150)):1f;
+                    halo.CenterColor=A(C(dark?0x4276C7:0xA8CAFC),(dark?.22f:.42f)*glow);
                     halo.SurroundColors=new Color[]{Color.Transparent};
                     g.FillPath(halo,oval);
                 }
             }
             float unit=Math.Max(.60f,Math.Min(g.DpiX/96f*1.18f, Math.Min(ClientSize.Width/340f,ClientSize.Height/415f)));
             g.TranslateTransform(cx,cy); g.ScaleTransform(unit,unit);
-            float drawn=Ease(t,0,850), mark=.84f+.16f*Ease(t,0,540), text=.85f+.15f*Ease(t,120,650);
-            Color orbit=C(dark?0x90B8FF:0x76A7EB);
-            using(Pen pen=new Pen(A(orbit,.21f),1f))
+            float drawn=Ease(t,0,760), arrival=Ease(t,0,510);
+            float discScale=.58f+.47f*arrival-.05f*Ease(t,510,820);
+            float discAlpha=.24f+.76f*Ease(t,0,480), moonAlpha=.10f+.90f*Ease(t,80,650);
+            float title=Ease(t,230,870), tagline=Ease(t,410,960);
+            float travel=moving?-152f+t*360f/2550f:37f;
+            float pulse=moving?Pulse(t,180,1650):.70f;
+            Color orbit=C(dark?0x9BC4FF:0x649CEB);
+            Color starColor=C(dark?0xC5DDFF:0x4286E7);
+            // A low-contrast orbital track and a bright moving comet are separate.
+            // The comet keeps travelling for the entire engine startup.
+            using(Pen pen=new Pen(A(orbit,.13f+.10f*drawn),1f))
             {
-                g.DrawEllipse(pen,-85,-85,170,170); g.DrawEllipse(pen,-73,-73,146,146);
+                g.DrawEllipse(pen,-85,-85,170,170);
+                g.DrawEllipse(pen,-73,-73,146,146);
                 GraphicsState gs=g.Save(); g.RotateTransform(-24);
-                pen.Color=A(orbit,.55f); pen.Width=1.6f; pen.StartCap=LineCap.Round; pen.EndCap=LineCap.Round;
-                float arc=65+231*drawn;
-                g.DrawArc(pen,-95,-43,190,86,-152,arc);
-                double angle=(-152+arc)*Math.PI/180;
-                Star(g,95*(float)Math.Cos(angle),43*(float)Math.Sin(angle),4.3f,A(orbit,.90f));
+                pen.Color=A(orbit,.25f+.18f*drawn); pen.Width=1.25f;
+                pen.StartCap=LineCap.Round; pen.EndCap=LineCap.Round;
+                g.DrawArc(pen,-100,-58,200,116,-152,35+325*drawn);
+                for(int i=0;i<10;i++)
+                {
+                    pen.Color=A(orbit,.07f+.052f*i);
+                    pen.Width=1.4f+.07f*i;
+                    g.DrawArc(pen,-100,-58,200,116,travel-90+9*i,8.8f);
+                }
                 g.Restore(gs);
             }
-            using(SolidBrush ring=new SolidBrush(A(C(dark?0x78A4F0:0xB5D2FF),dark?.19f:.42f))) g.FillEllipse(ring,-57,-53,114,114);
-            using(LinearGradientBrush disc=new LinearGradientBrush(new RectangleF(-52,-52,104,104),C(dark?0x69A7FF:0x69A5FA),C(dark?0x2249B8:0x1D51C8),45f))
+            GraphicsState discState=g.Save();
+            g.TranslateTransform(0,(1-arrival)*14); g.ScaleTransform(discScale,discScale);
+            using(SolidBrush ring=new SolidBrush(A(C(dark?0x78A4F0:0xB5D2FF),(dark?.19f:.42f)*discAlpha))) g.FillEllipse(ring,-57,-53,114,114);
+            using(LinearGradientBrush disc=new LinearGradientBrush(new RectangleF(-52,-52,104,104),A(C(dark?0x69A7FF:0x69A5FA),discAlpha),A(C(dark?0x2249B8:0x1D51C8),discAlpha),45f))
                 g.FillEllipse(disc,-52,-52,104,104);
+            GraphicsState lunar=g.Save();
+            g.RotateTransform(-21f*(1-Ease(t,80,710)));
+            float opening=.76f+.24f*Ease(t,80,710); g.ScaleTransform(opening,opening);
             using(GraphicsPath moon=new GraphicsPath())
-            using(SolidBrush pearl=new SolidBrush(A(C(0xFFFFFF),mark)))
+            using(SolidBrush pearl=new SolidBrush(A(C(0xFFFFFF),moonAlpha)))
             {
                 moon.AddArc(-32,-24,54,54,31,223);
                 moon.AddArc(-18,-33,52,52,218,-151);
                 moon.CloseFigure(); g.FillPath(pearl,moon);
             }
-            Star(g,20,-20,7,C(0xE5F2FF)); Star(g,30,-5,3.2f,C(0xF9FBFF));
-            Star(g,-81,-52,4,A(orbit,.65f)); Star(g,74,62,3.2f,A(orbit,.68f));
+            g.Restore(lunar);
+            Star(g,20,-20,5.7f+2.5f*pulse,A(C(0xE5F2FF),moonAlpha*(.70f+.30f*pulse)));
+            float second=moving?Pulse(t,770,1950):.60f;
+            Star(g,30,-5,2.4f+1.2f*second,A(C(0xF9FBFF),moonAlpha*(.58f+.42f*second)));
+            g.Restore(discState);
+
+            // Place the guiding star above the disc so it remains visibly in
+            // motion through the near orbital pass.
+            GraphicsState comet=g.Save(); g.RotateTransform(-24);
+            double angle=travel*Math.PI/180;
+            float sx=100*(float)Math.Cos(angle), sy=58*(float)Math.Sin(angle);
+            using(SolidBrush bloom=new SolidBrush(A(starColor,.12f+.09f*pulse))) g.FillEllipse(bloom,sx-10,sy-10,20,20);
+            Star(g,sx,sy,4.6f+1.4f*pulse,A(starColor,.80f+.20f*pulse));
+            g.Restore(comet);
+            float other=moving?Pulse(t,580,2250):.65f;
+            Star(g,-81,-52,2.8f+2f*other,A(orbit,.28f+.55f*other));
+            Star(g,74,62,2.4f+1.8f*(1-other),A(orbit,.25f+.55f*(1-other)));
+
             Color ink=C(dark?0xE4EEFF:0x243E66), quiet=C(dark?0xA6B9D6:0x607FA5);
-            TextAt(g,"懒月工作台",117+(1-text)*6,27,FontStyle.Bold,A(ink,text));
-            TextAt(g,"L A N Y U E   W O R K B E N C H",144,10f,FontStyle.Regular,A(quiet,text));
+            TextAt(g,"懒月工作台",117+(1-title)*11,27,FontStyle.Bold,A(ink,.12f+.88f*title));
+            TextAt(g,"L A N Y U E   W O R K B E N C H",144+(1-tagline)*7,10f,FontStyle.Regular,A(quiet,tagline));
             if (!Failed)
             {
                 using(SolidBrush rail=new SolidBrush(A(orbit,.21f))) g.FillRectangle(rail,-24,169,48,2.4f);
-                float offset=motion ? -15+30*(.5f+.5f*(float)Math.Sin(t*.0055f)):0;
+                float offset=moving ? -15+30*Pulse(t,0,1180):0;
                 using(SolidBrush dot=new SolidBrush(C(dark?0x9FC3FF:0x447EE4))) g.FillRectangle(dot,offset-7,168.5f,14,3.4f);
                 TextAt(g,phase,190,12,FontStyle.Regular,quiet);
             }
@@ -519,6 +593,15 @@ namespace LanyueDesktop
                 using(SolidBrush b=new SolidBrush(ink))
                 using(StringFormat sf=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Near})
                     g.DrawString(failure,f,b,new RectangleF(-154,190,308,110),sf);
+            }
+            if (fade>0)
+            {
+                g.ResetTransform();
+                using(LinearGradientBrush dissolve=new LinearGradientBrush(ClientRectangle,A(top,fade),A(bottom,fade),LinearGradientMode.ForwardDiagonal))
+                {
+                    dissolve.InterpolationColors=new ColorBlend{Colors=new Color[]{A(top,fade),A(mid,fade),A(bottom,fade)},Positions=new float[]{0,.52f,1}};
+                    g.FillRectangle(dissolve,ClientRectangle);
+                }
             }
         }
     }

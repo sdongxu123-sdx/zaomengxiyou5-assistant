@@ -113,8 +113,15 @@ def run(flow,initial,refresh,request,wait=10,sleep=time.sleep,log=print,max_laye
         did=opened.get("dungeonId")
         if type(did) is not int or did!=policy["floors"][expected]["mid"]:
             raise RuntimeError("开局层数与官方配置不符，未结算；请核对游戏")
-        if opened.get("needReport",True) not in (False,0) or opened.get("isOnline",False) not in (False,0):
-            raise RuntimeError("本关要求录像或服务器战斗，已进场未结算；请手动核对")
+        # The current official client defaults needReport to true when
+        # absent. Never manufacture actual battle frames/cg for that path.
+        # isOnline defaults to false in the client's typed Boolean; forbid
+        # malformed or positive values if the server provides it.
+        report=opened.get("needReport")
+        online=opened.get("isOnline",False)
+        if (type(report) not in (bool,int) or report!=0 or
+                type(online) not in (bool,int) or online!=0):
+            raise RuntimeError("本关需要录像、联机战斗或回包未明确确认；已进场未结算，请手动核对")
         if wallet(flow)!=before:
             raise RuntimeError("开局后点券或元宝变化，未结算")
         sleep(wait)

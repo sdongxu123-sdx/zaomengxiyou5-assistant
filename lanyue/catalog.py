@@ -826,7 +826,7 @@ _EVENT_REBIRTH = {
     "paid": False,
     "rules": [
         "按最新 CyclicTrial.activityId 直接绑定官方活动，而非仅依赖活动名称；挑战和领奖采用各自开放窗口。挑战期结束后仅处理已达标免费奖励，不改已保存的方案。",
-        "从服务器当前层数继续，按官方配置核对下一层战力门槛；战力不足、需战报或联机、遇未核实投票机制或到达目标即停止，不伪造战报、不切期次、不购买次数。",
+        "从服务器当前层数继续，按官方配置核对下一层战力门槛；战力不足、需战报或联机、遇未核实机制或到达目标即停止，不伪造战报、不切期次、不购买次数。",
         "每层只发一次开局与一次结算并等待协议间隙；核对无消耗、钱包不变、期次不变且层数与总分按要求推进，异常、未推进或结果不明立即停止且不重发。",
         "结束后只对服务器标记为可领取且已达到的阶段奖励逐层领取一次，核对阶段标记消失与无消耗；不领未达标奖励。当前版本仅离线验证，未真号写验收。",
     ],
@@ -2057,9 +2057,19 @@ for _key in BOSS_KEYS:
                        .replace("最多执行1场", "按所选挑战次数执行") for r in _task["rules"]]
 
 _event_visible=[{"key":"mode","in":["run_only","run_claim"]}]
+def _rebirth_label(layer, official_name=""):
+    """Keep values numeric and sorted while labeling official difficulty tiers."""
+    if official_name:
+        rank=official_name
+    elif 1<=layer<=30:
+        rank=("人阶","地阶","天阶")[(layer-1)//10]+"壹贰叁肆伍陆柒捌玖拾"[(layer-1)%10]+"重"
+    else:
+        return f"第{layer}层"
+    return f"{rank}（第{layer}层）"
+
 TASKS["RUN_REBIRTH_TRIAL"].update(options=[
     _strategy("mode","本轮执行方式",[("run_claim","挑战并领取阶段奖励","挑战结束后领取"),("claim_only","仅领取已达标奖励","不挑战"),("run_only","只挑战不领奖","保留奖励")],"仅免费操作"),
-    _strategy("target_layer","目标层数",[(str(i),f"到第 {i} 层","战力或机制不满足时提前停止") for i in [13,*(j for j in range(1,31) if j!=13)]],"保留已选目标；实际按最新官方配置安全上限执行"),
+    _choice("target_layer","目标层数","13",_choices(*[(str(i),_rebirth_label(i),"战力或机制不满足时提前停止") for i in range(1,31)]),"保留已选目标；实际按最新官方配置安全上限执行",kind="select"),
     _strategy("wait","每层结算等待",[(str(i),f"{i} 秒","开局后等待") for i in (10,15,20,30)],"最短 10 秒")],
     note="按所选方式执行，战力不足时不再开新层。", summary=lambda o: "仅领取已达标奖励" if o.get("mode")=="claim_only" else
         ("只挑战" if o.get("mode")=="run_only" else "挑战并领奖")+f" · 至第 {o.get('target_layer','13')} 层 · 等待 {o.get('wait','10')} 秒")
@@ -2127,8 +2137,8 @@ def task_view(task_key):
         maximum,cap=limits["official_max"],limits["challenge_max"]
         rewards="、".join(map(str,limits["reward_layers"]))
         data["note"]=f"当前官方{maximum}层，自动挑战最多{cap}层，奖励档位{rewards}；遇未知机制停止。"
-        data["rules"][1]=f"当前官方上限{maximum}层，按已核实的免费协议与战力自动挑战最多{cap}层；后续投票等未核实机制不自动执行。目标超过安全上限时仅运行到安全上限。"
-        data["rules"][3]=f"当前阶段奖励档位：{rewards}层。只领服务器标记为可领取且已达到的奖励，核对奖励入包与无消耗。第14层以上仅离线验证，尚未在线验收。"
+        data["rules"][1]=f"当前官方上限{maximum}层，按已核实的免费协议与战力自动挑战最多{cap}层；投票是选择下期妖王，不影响当期通关，本任务不投票。目标超过安全上限时仅运行到安全上限。"
+        data["rules"][3]=f"当前阶段奖励档位：{rewards}层。只领服务器标记为可领取且已达到的奖励，核对奖励入包与无消耗。官方客户端协议已确认，14–30层仅离线验证，尚未在线验收。"
         option=next(o for o in data["options"] if o["key"]=="target_layer")
         existing={c["value"]:c for c in option["choices"]}
         # Never remove any old valid target on a configuration refresh: the
@@ -2136,10 +2146,10 @@ def task_view(task_key):
         for i in range(1,max(30,maximum)+1):
             key=str(i)
             row=existing.get(key,{"value":key,"label":f"到第 {i} 层","description":""})
-            row["label"]=f"到第 {i} 层"+("（遇机制停止）" if i>cap else "")
+            row["label"]=_rebirth_label(i,limits.get("floor_names",{}).get(key,""))+("（遇机制停止）" if i>cap else "")
             row["description"]=("本期安全执行上限%d层，保存目标不变"%cap if i>cap else "战力不足时提前停止")
             existing[key]=row
-        option["choices"]=[existing["13"]]+[existing[str(i)] for i in range(1,max(30,maximum)+1) if i!=13]
+        option["choices"]=[existing[str(i)] for i in range(1,max(30,maximum)+1)]
         option["help"]=f"当前官方{maximum}层；最多自动挑战{cap}层。已保存目标不随配置刷新改变。"
         return data
     if task_key in BOSS_KEYS:
