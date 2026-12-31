@@ -1,14 +1,14 @@
 {
-  "tag_name": "v1.0-build11045",
+  "tag_name": "v1.0-build11047",
   "draft": false,
   "prerelease": false,
-  "body": "v1.0 补丁：新增按角色显示的仙晶任务领奖和许愿池可选执行方式；改善日常单项中止后的安全恢复及背包仓库合并。原方案不变。",
-  "published_at": "2026-12-31T19:47:32Z",
+  "body": "v1.0 补丁：修复轮回试炼字符串关卡编号误判，结算等待支持手动输入0–174秒；存档1真实验证0秒通关并确认点券、元宝不变。旧方案保留。",
+  "published_at": "2026-12-31T20:07:27Z",
   "assets": [
     {
       "name": "Lanyue-Android.apk",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11045/Lanyue-Android.apk",
-      "digest": "sha256:afd41e8d6f5f7e9022ecdb76ed97cbe8bb60aa297a26ea01f31fee38db890dd5",
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11047/Lanyue-Android.apk",
+      "digest": "sha256:363640a367bd33c74c90c270a4e40fe143e84de266a13e5a17aaffa08628d86a",
       "size": 36508935
     }
   ]

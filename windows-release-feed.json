@@ -1,21 +1,21 @@
 {
-  "tag_name": "v1.0-build11044",
+  "tag_name": "v1.0-build11046",
   "draft": false,
   "prerelease": false,
-  "body": "v1.0 补丁：新增按角色显示的仙晶任务领奖和许愿池可选执行方式；改善日常单项中止后的安全恢复及背包仓库合并。原方案不变。",
-  "published_at": "2026-12-31T19:47:24Z",
+  "body": "v1.0 补丁：修复轮回试炼字符串关卡编号误判，结算等待支持手动输入0–174秒；存档1真实验证0秒通关并确认点券、元宝不变。旧方案保留。",
+  "published_at": "2026-12-31T20:07:24Z",
   "assets": [
     {
       "name": "Lanyue-Windows-portable.zip",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11044/Lanyue-Windows-portable.zip",
-      "digest": "sha256:2bf2a9e01b6c85afcb2ba66b4f8559377b824847d9e581b787a4fb4e0601fd27",
-      "size": 34769937
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11046/Lanyue-Windows-portable.zip",
+      "digest": "sha256:0c8d4b5786d060e88f376ef5bea857eed57dbdd07c86ff4b512872f4c49b2593",
+      "size": 34770906
     },
     {
       "name": "Lanyue-Windows-update.zip",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11044/Lanyue-Windows-update.zip",
-      "digest": "sha256:32d8fc6c5cf12270eb79272390e3c4dd8cd3d5012d66893ff9b3859fc20dd4ce",
-      "size": 15357435
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11046/Lanyue-Windows-update.zip",
+      "digest": "sha256:fa83ff9715e36af7ee9d1eeefcc6b7338d75f333aff108ebd5d6acfc96863e97",
+      "size": 15358404
     }
   ]
 }
