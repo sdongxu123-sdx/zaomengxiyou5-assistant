@@ -133,6 +133,43 @@ class TestPolicy(unittest.TestCase):
             self.assertEqual(len(box["requests"]),20)
         self.assertEqual([r for r,_ in box["requests"]],["scene.rebirthTowerHandler.openChallenge","scene.rebirthTowerHandler.endChallenge"]*10)
 
+    def test_custom_wait_and_serialized_dungeon_id_reach_actual_runner(self):
+        p=policy.from_tables(*fixture())
+        box={"info":info(20)}
+        requests=[]; waits=[]
+        def request(route,args):
+            requests.append(route)
+            if route.endswith("openChallenge"):
+                return {"code":200,"dungeonId":"1800121","needReport":False,"isOnline":False}
+            if route.endswith("endChallenge"):
+                box["info"]=info(21)
+                return {"code":200,"rebirthTower":{"cur":21,"actId":101,"score":210000}}
+            raise AssertionError(route)
+        with mock.patch.object(avail,"require_open"),mock.patch.object(rt,"wallet",return_value={"ticket":0,"yuanbao":0}),mock.patch.object(rt,"combat_power",return_value={"index":0,"value":1720000}):
+            result=rt.run(None,box["info"],lambda:copy.deepcopy(box["info"]),request,wait=47,sleep=waits.append,log=lambda _:None,max_layer=21,policy=p)
+        self.assertEqual(result["cur"],21)
+        self.assertEqual(waits,[47])
+        self.assertEqual(requests,["scene.rebirthTowerHandler.openChallenge","scene.rebirthTowerHandler.endChallenge"])
+
+    def test_changed_progress_must_match_server_selected_next_floor(self):
+        p=policy.from_tables(*fixture())
+        box={"info":info(20)}
+        requests=[];waits=[]
+        def request(route,args):
+            requests.append(route)
+            if route.endswith("openChallenge"):
+                box["info"]=info(21)
+                return {"code":200,"dungeonId":1800122,"needReport":False,"isOnline":False}
+            if route.endswith("endChallenge"):
+                box["info"]=info(22)
+                return {"code":200,"rebirthTower":{"cur":22,"actId":101,"score":220000}}
+            raise AssertionError(route)
+        with mock.patch.object(avail,"require_open"),mock.patch.object(rt,"wallet",return_value={"ticket":0,"yuanbao":0}),mock.patch.object(rt,"combat_power",return_value={"index":0,"value":1720000}):
+            result=rt.run(None,box["info"],lambda:copy.deepcopy(box["info"]),request,wait=73,sleep=waits.append,log=lambda _:None,max_layer=22,policy=p)
+        self.assertEqual(result["cur"],22)
+        self.assertEqual(waits,[73])
+        self.assertEqual(requests,["scene.rebirthTowerHandler.openChallenge","scene.rebirthTowerHandler.endChallenge"])
+
     def test_protects_21_against_battle_report_online_unknown_or_wrong_stage(self):
         p=policy.from_tables(*fixture())
         base={"code":200,"dungeonId":1800121,"needReport":False,"isOnline":False}

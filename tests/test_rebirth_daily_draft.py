@@ -56,6 +56,22 @@ class RebirthDraftTests(unittest.TestCase):
         self.assertIn(key,configured["daily_plan"])
         self.assertEqual(configured["task_options"][key]["target_layer"],"13")
 
+    def test_custom_wait_persists_and_reaches_execution_config(self):
+        key="RUN_REBIRTH_TRIAL"
+        for legacy in ("10","15","20","30"):
+            self.assertEqual(normalize_options(key,{"wait":legacy})["wait"],int(legacy))
+        before=self.b.bootstrap()
+        draft=normalize_options(key,{"mode":"run_only","target_layer":"13","wait":47})
+        after=self.save(before,before["daily_plan"]+[key],{key:draft})
+        self.assertEqual(after["task_options"][key]["wait"],47)
+        self.assertEqual(self.b.engine.validate([key],{key:draft})["REBIRTH_TRIAL_WAIT"],47)
+        packed=export_plan([key],{key:draft},self.keys)
+        imported=import_plan(packed["code"],self.keys)
+        self.assertIn(key,imported["plan"])
+        for invalid in (9,175,True,10.5,"x",""):
+            with self.subTest(wait=invalid),self.assertRaises(ValueError):
+                normalize_options(key,{"wait":invalid})
+
     def test_claim_only_does_not_require_a_target(self):
         before=self.b.bootstrap()
         key="RUN_REBIRTH_TRIAL"

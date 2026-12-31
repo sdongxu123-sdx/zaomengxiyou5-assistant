@@ -89,7 +89,7 @@ def run(flow,initial,refresh,request,wait=10,sleep=time.sleep,log=print,max_laye
     target=min(max_layer,policy["challenge_max"])
     from activity_availability import require_open
     require_open("RUN_REBIRTH_TRIAL")
-    if not 10<=wait<=3600:raise ValueError("间隔须为10～3600秒")
+    if type(wait) is not int or not 10<=wait<=174:raise ValueError("结算等待须为10～174秒的整数")
     current=state(initial);current["score_source"]="query";_assert_period(current,policy)
     before=wallet(flow)
     if target<max_layer:
@@ -108,11 +108,34 @@ def run(flow,initial,refresh,request,wait=10,sleep=time.sleep,log=print,max_laye
             log("[轮回试炼] 出战%sP战力%g不足第%s层要求%g，已停在%s层，未创建下一关。"
                 %(actor["index"]+1,actor["value"],expected,need,fresh["cur"]))
             return current
+        expected_identity=(fresh_info.get("uid"),fresh_info.get("_id") or fresh_info.get("rid"))
         opened=checked(request("scene.rebirthTowerHandler.openChallenge",{"rnd":random.random()}))
         _not_consumed(opened)
-        did=opened.get("dungeonId")
-        if type(did) is not int or did!=policy["floors"][expected]["mid"]:
-            raise RuntimeError("开局层数与官方配置不符，未结算；请核对游戏")
+        raw_did=opened.get("dungeonId")
+        # A serialized decimal ID and the identical integer identify the same
+        # official dungeon; do not coerce booleans, floats or arbitrary text.
+        did=int(raw_did) if isinstance(raw_did,str) and len(raw_did)==7 and raw_did.isascii() and raw_did.isdecimal() else raw_did
+        if type(did) is not int:
+            raise RuntimeError("开局回包缺少有效关卡编号（字段类型：%s），未结算；请核对游戏"%type(raw_did).__name__)
+        if did!=policy["floors"][expected]["mid"]:
+            # The server chooses the next dungeon. A readback may establish
+            # that progress changed between the preflight and opening; never
+            # blindly settle the returned dungeon or issue another open.
+            old_expected=expected
+            reread_info=refresh();reread=state(reread_info)
+            _assert_period(reread,policy)
+            candidate=reread["cur"]+1
+            same_identity=(expected_identity[0] is not None and (reread_info.get("uid"),reread_info.get("_id") or reread_info.get("rid"))==expected_identity)
+            if (not same_identity or reread["cur"]<fresh["cur"] or candidate>target
+                    or policy["floors"].get(candidate,{}).get("mid")!=did
+                    or wallet(flow)!=before):
+                raise RuntimeError("开局关卡不一致：原目标第%d层（%d），服务器关卡%d，回读已通第%d层；未结算、不重开"
+                    %(old_expected,policy["floors"][old_expected]["mid"],did,reread["cur"]))
+            actor=combat_power(flow,reread_info)
+            if actor["value"]<required_power(candidate,policy):
+                raise RuntimeError("开局后回读第%d层战力不足，未结算、不重开"%candidate)
+            fresh=reread;expected=candidate
+            log("[轮回试炼] 已回读确认本期实际下一关为第%d层（%d），不重复开局"%(expected,did))
         # The current official client defaults needReport to true when
         # absent. Never manufacture actual battle frames/cg for that path.
         # isOnline defaults to false in the client's typed Boolean; forbid
@@ -124,6 +147,7 @@ def run(flow,initial,refresh,request,wait=10,sleep=time.sleep,log=print,max_laye
             raise RuntimeError("本关需要录像、联机战斗或回包未明确确认；已进场未结算，请手动核对")
         if wallet(flow)!=before:
             raise RuntimeError("开局后点券或元宝变化，未结算")
+        log("[轮回试炼] 第%d层等待%d秒后结算"%(expected,wait))
         sleep(wait)
         if stop_requested():
             raise RuntimeError("已停止；当前开局结果待核对，未提交结算")
@@ -146,7 +170,7 @@ def run(flow,initial,refresh,request,wait=10,sleep=time.sleep,log=print,max_laye
 
 def main():
     from teacher_trial import connect,enter
-    p=argparse.ArgumentParser();p.add_argument('--action',choices=['query','run','reward'],default='query');p.add_argument('--account');p.add_argument('--slot',type=int);p.add_argument('--act-id',type=int);p.add_argument('--wait',type=float,default=10);p.add_argument('--max-layer',type=int,default=MAX_LAYER);args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--action',choices=['query','run','reward'],default='query');p.add_argument('--account');p.add_argument('--slot',type=int);p.add_argument('--act-id',type=int);p.add_argument('--wait',type=int,default=10);p.add_argument('--max-layer',type=int,default=MAX_LAYER);args=p.parse_args()
     from activity_availability import require_open
     if args.action=='run' and (type(args.max_layer) is not int or not 1<=args.max_layer<=99):p.error('请选择目标层数 --max-layer')
     if args.action!='query':require_open('RUN_REBIRTH_TRIAL' if args.action=='run' else 'RUN_REBIRTH_REWARD')

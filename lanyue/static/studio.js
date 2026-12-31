@@ -4950,6 +4950,9 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       const value=o.type==='multi'?(input.checked?[...v[o.key],input.value]:v[o.key].filter(x=>x!==input.value)):
         o.type==='toggle'?input.checked:o.type==='number'?input.valueAsNumber:
         o.choices?o.choices.find(c=>String(c.value)===input.value).value:input.value.trim();
+      if(t.key==='RUN_REBIRTH_TRIAL'&&o.key==='wait'&&(!Number.isInteger(value)||value<o.min||value>o.max)){
+        input.value=v[o.key];showToast(`请输入 ${o.min}–${o.max} 秒的整数，已恢复原值`);return;
+      }
       v[o.key]=value;
       if(t.key==='RUN_ELITE_FREE'&&o.key==='stage'&&(value==='auto'||(v.end!=='same'&&Number(v.end)<Number(value))))v.end='same';
       if(m){
