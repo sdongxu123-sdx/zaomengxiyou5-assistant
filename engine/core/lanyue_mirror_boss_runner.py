@@ -255,9 +255,19 @@ def _inventory(info, flow=None):
     return totals, {kind: maximum[kind] - occupied[kind] for kind in (0, 1)}
 
 
-def _has_room(stage, inventory, free):
+def _room_shortages(stage, inventory, free):
     missing = Counter(stage["classes"][pid] for pid in stage["rewards"] if inventory[pid] == 0)
-    return all(missing[kind] <= free[kind] for kind in (0, 1))
+    return tuple((kind, missing[kind], free[kind]) for kind in (0, 1) if missing[kind] > free[kind])
+
+
+def _has_room(stage, inventory, free):
+    return not _room_shortages(stage, inventory, free)
+
+
+def _room_reason(stage, inventory, free):
+    names = {0: "普通物品", 1: "消耗品"}
+    return "背包空间不足：" + "；".join("%s栏需预留%d格，现余%d格" % (names[kind], need, slots)
+                                          for kind, need, slots in _room_shortages(stage, inventory, free))
 
 
 def _gain(drop, flow=None):
@@ -357,7 +367,7 @@ def run(flow, info, record_index, boss, difficulty, rounds=1, *, sleep=time.slee
         return {"completed": 0, "gained": {}}
     before_inventory, free_slots = _inventory(current, flow)
     if not _has_room(chosen, before_inventory, free_slots):
-        print("[%s] 背包对应栏格不足以保留本期全部活动掉落，跳过，不自动出售" % title)
+        print("[%s] %s；未发送开局请求，请清理对应栏后单独执行，不自动出售" % (title, _room_reason(chosen, before_inventory, free_slots)))
         return {"completed": 0, "gained": {}}
     baseline_wallet = _wallet(flow)
     total_gained = Counter()
@@ -367,7 +377,7 @@ def run(flow, info, record_index, boss, difficulty, rounds=1, *, sleep=time.slee
         if used >= maximum:
             break
         if not _has_room(chosen, before_inventory, free_slots):
-            print("[%s] 背包空间不足，保留剩余免费次数" % title)
+            print("[%s] %s；保留剩余免费次数，不自动出售" % (title, _room_reason(chosen, before_inventory, free_slots)))
             break
         require_open(target_key)
         _same_wallet(flow, baseline_wallet, "开局前")

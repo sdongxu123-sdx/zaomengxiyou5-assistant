@@ -239,7 +239,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     if(!t)return '';
     if(['RUN_FAIRY_REWARD','RUN_FAIRY_FEED','RUN_PET_COLLECT'].includes(t.key))return 'pets';
     if(['RUN_TIME_ENERGY','RUN_WISH_POOL_REWARD','RUN_RELIC_TREASURE','RUN_STOVE'].includes(t.key))return 'resource-tasks';
-    if(['RUN_VIP_GIFT','RUN_MONTHCARD_REWARD','RUN_WEEKEND_ONLINE','RUN_WEEKEND_BUFF','RUN_LIVENESS'].includes(t.key))return 'benefits';
+    if(['RUN_VIP_GIFT','RUN_MONTHCARD_REWARD','RUN_WEEKEND_ONLINE','RUN_WEEKEND_BUFF','RUN_XIANJING_CLAIM','RUN_LIVENESS'].includes(t.key))return 'benefits';
     if(['RUN_ARENA','RUN_ARENA_SIGNUP','RUN_ARENA_REWARD'].includes(t.key))return 'arena';
     if(['RUN_PET_ARENA','RUN_PET_ARENA_SIGNUP','RUN_PET_ARENA_REWARD'].includes(t.key))return 'pet-arena';
     return ['daily-1','daily-2'].includes(t.group_id)?'daily':t.group_id;
@@ -1193,7 +1193,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   ].map((key,index)=>[key,index]));
   const dailyEnd=['RUN_ELITE_FREE','RUN_ADVANCED_ELITE','RUN_PET_COLLECT'];
   // 纯领奖/礼包在挑战之后、每周一次项目之前；混合挑战与派遣保留原顺序。
-  const rewardOrder=['RUN_WISH_POOL_REWARD','RUN_VIP_GIFT','RUN_MONTHCARD_REWARD','RUN_NOVICE_GIFT','RUN_PERMANENT_FASHION','RUN_FASHION_ONLINE','RUN_WEEKEND_ONLINE','RUN_THANKSGIVING_LOGIN','RUN_RELIC_TREASURE','RUN_CELEBRATION','RUN_LIVENESS'];
+  const rewardOrder=['RUN_WISH_POOL_REWARD','RUN_VIP_GIFT','RUN_MONTHCARD_REWARD','RUN_NOVICE_GIFT','RUN_PERMANENT_FASHION','RUN_FASHION_ONLINE','RUN_WEEKEND_ONLINE','RUN_THANKSGIVING_LOGIN','RUN_RELIC_TREASURE','RUN_CELEBRATION','RUN_XIANJING_CLAIM','RUN_LIVENESS'];
   const lowPriority=new Set(['RUN_ARENA_SIGNUP','RUN_PET_ARENA_SIGNUP','RUN_ARENA_REWARD','RUN_PET_ARENA_REWARD','RUN_NIGHTMARE_SKY','RUN_STAR_MAZE','RUN_FREE_MAZE']);
   const dailyRank=t=>routineOrder.get(t.key)??routineOrder.size;
   const onDailyTab=(t,tab)=>tab==='all'?true:tab==='queue'?desk.plan.has(t.key)&&!blocked(t.key):dailyTabOf(t)===tab||(tab==='limited'&&t.key==='RUN_RIVER_ROB')||(tab==='routine'&&(liveEvent(t)||dailyExtras.has(t.key)));
@@ -1222,13 +1222,25 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     RUN_ACT_GM:'GM切磋',RUN_ACT_XBAJIE:'邪·八戒',RUN_ACT_XBAILONG:'邪·白龙',RUN_ACT_XTANG:'邪·唐僧',RUN_ACT_XLONG:'邪·龙女',RUN_NINE_TOWER:'九宫玄塔',RUN_SKY:'天树王',
     RUN_PET_PVE_FIRST:'万兽秘境首通',RUN_PET_PVE_DAILY:'万兽秘境',RUN_STAR_MAZE:'星斗幻境',
     RUN_CLOUD_LADDER:'登云梯',RUN_BEAST_INVASION:'凶兽入侵',RUN_ANCIENT_FORMULA:'炼制丹方',
-    RUN_RELIC_TREASURE:'遗迹寻宝',RUN_WANXIANG:'万象古树',RUN_FREE_MAZE:'造梦迷宫',RUN_LIVENESS:'每日活跃',
+    RUN_XIANJING_CLAIM:'仙晶任务',RUN_RELIC_TREASURE:'遗迹寻宝',RUN_WANXIANG:'万象古树',RUN_FREE_MAZE:'造梦迷宫',RUN_LIVENESS:'每日活跃',
     RUN_CELEBRATION:'盛典奖励',RUN_ARENA_SIGNUP:'竞技场报名',RUN_PET_ARENA_SIGNUP:'斗宠大会报名',
-    RUN_ARENA_REWARD:'竞技场领奖',RUN_PET_ARENA_REWARD:'斗宠大会领奖',RUN_WISH_POOL_REWARD:'许愿池领奖',
+    RUN_ARENA_REWARD:'竞技场领奖',RUN_PET_ARENA_REWARD:'斗宠大会领奖',RUN_WISH_POOL_REWARD:'许愿池',
     RUN_HALO_SOLO:'十绝阵',RUN_ELITE_FREE:'精英副本',RUN_ADVANCED_ELITE:'绝煞副本',RUN_NIGHTMARE_FREE:'噩梦副本',RUN_TIME_ENERGY:'时光之舟',
     RUN_FAIRY_FEED:'幻兽灵魂喂养',RUN_PET_COLLECT:'灵宠采集',RUN_FUN_CARD_CAVE:'藏宝洞'
   };
-  const shortTaskName=t=>t?.display_name||(t?.key==='RUN_CELEBRATION'?eventWindow(t.key)?.name||String(t.label).split(' · ')[0]:'')||DAILY_NAMES[t?.key]||String(t?.label||'').split(' · ')[0];
+  function xianjingDisplay(t){
+    if(t?.key!=='RUN_XIANJING_CLAIM')return '';
+    const profile=activeProfile(),snap=auth.saves;
+    if(snap&&profile&&snap.active_slot===profile.slot){
+      const row=snap.slots?.find(x=>x.index===profile.slot&&x.status===1);
+      const members=[row?.p1,row?.p2].filter(Boolean);
+      const names=new Set(members.map(m=>m.activity_name||'仙晶任务'));
+      if(names.size===1)return [...names][0];
+      if(members.length)return '仙晶任务';
+    }
+    return t.display_name||'仙晶任务';
+  }
+  const shortTaskName=t=>xianjingDisplay(t)||t?.display_name||(t?.key==='RUN_CELEBRATION'?eventWindow(t.key)?.name||String(t.label).split(' · ')[0]:'')||DAILY_NAMES[t?.key]||String(t?.label||'').split(' · ')[0];
   function taskGlyph(t){
     if(['RUN_VIP_GIFT','RUN_MONTHCARD_REWARD','RUN_RELIC_TREASURE'].includes(t.key))return ['gift','gold'];
     if(t.key==='RUN_LIVENESS')return ['calendar','blue'];
@@ -1377,8 +1389,8 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     RUN_WEEKEND_BUFF:'领取掉宝、灵魂与经验加成',RUN_WEEKEND_ONLINE:'领取已达标的在线礼包',
     RUN_DEVOTE:'已加入联盟时提交贡献',RUN_VIP_GIFT:'领取每日免费礼包',RUN_MONTHCARD_REWARD:'领取已开通的月卡奖励',
     RUN_APPRENTICE_LEARN:'向师父学艺 1 次',RUN_APPRENTICE_TEACH:'给徒弟授课 1 次',RUN_STOVE:'VIP6 起免费聚灵 1 次',
-    RUN_LIVENESS:'领取任务与活跃度奖励',RUN_SHANFA_LIKE:'免费点赞 1 次',RUN_PET_PVE_FIRST:'挑战尚未通关的关卡',
-    RUN_WISH_POOL_REWARD:'仅领取上期奖励',RUN_GROWTH_BUFF:'领取 2 小时双倍加成',RUN_ARENA_SIGNUP:'仅报名本周竞技场',
+    RUN_XIANJING_CLAIM:'领取已完成普通任务与可领奖励',RUN_LIVENESS:'领取任务与活跃度奖励',RUN_SHANFA_LIKE:'免费点赞 1 次',RUN_PET_PVE_FIRST:'挑战尚未通关的关卡',
+    RUN_WISH_POOL_REWARD:'读取上期结果及领取奖励，选中许愿模式才消耗灵魂',RUN_GROWTH_BUFF:'领取 2 小时双倍加成',RUN_ARENA_SIGNUP:'仅报名本周竞技场',
     RUN_PET_ARENA_SIGNUP:'仅报名本周斗宠大会',RUN_FUN_MONSTER_CARD:'免费抽取妖王帖',RUN_RELIC_TREASURE:'领取已完成的日常奖励'
   };
   function bossNote(t,v){
@@ -1428,7 +1440,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     const closed=blocked(t.key);
     const key=esc(t.key), v=values(t), on=desk.plan.has(t.key);
     const listMode=t.key==='RUN_ELITE_FREE'&&v.mode==='sweep'&&String(v.sweep_list||'').trim();
-    const opts=fields(t,v).filter(o=>!fixed(t,o)), count=listMode?null:opts.find(countField);
+    const opts=fields(t,v).filter(o=>!fixed(t,o)), count=listMode?null:(t.key==='RUN_WISH_POOL_REWARD'?opts.find(o=>o.key==='wish_count'):opts.find(countField));
     const main=['RUN_ELITE_FREE','RUN_ADVANCED_ELITE'].includes(t.key)?opts.find(o=>o.key==='mode'):opts.find(o=>o!==count && o.choices && o.type!=='multi');
     const other=opts.filter(o=>o!==count && o!==main);
     const rec=receipt(runtime.boot), row=rec?.tasks?.find(a=>a.key===t.key);
@@ -2357,6 +2369,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   function resetView(b,old){
     const changed=scopeId(b)!==scopeId(old);
     if(changed){
+      packing='';packKind='全部';
       desk.query='';extra.filter='';desk.logQuery='';desk.logKind='all';
       Object.assign(refView,{draft:null,preference:null,waitOpen:false,start:0,end:0,missing:false,common:'RUN_FOREST',dungeonKind:'elite',dungeonMid:30010,
         bagKind:'全部',store:'warehouse',bagFind:'',bagLock:false,page:[0,0]});
@@ -3400,8 +3413,8 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     for(const r of rows){
       if(r.location!==src||!/^[1-9]\d*$/.test(r.id)||by(src,r.id).length!==1)continue;
       const arr=by(dst,r.id),b=arr[0];
-      if(arr.length!==1||r.kind!==b.kind||packKind!=='全部'&&r.kind!==packKind)continue;
-      if([r,b].some(x=>x.locked!==false||!Number.isSafeInteger(x.count)||x.count<=0))continue;
+      if(arr.length!==1||!['材料','消耗品'].includes(r.kind)||r.kind!==b.kind||packKind!=='全部'&&r.kind!==packKind)continue;
+      if([r,b].some(x=>x.locked!==false||x.bound||x.extracted||!Number.isSafeInteger(x.count)||x.count<=0||x.count>2147483647))continue;
       result.push([String(r.id),r.count,b.count,r.name]);
     }
     return result.sort((a,b)=>a[0]<b[0]?-1:1);
@@ -3412,7 +3425,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     const list=matchesBoth(d,packing);
     const title=packName(packing),direction=packing==='toStore'?'背包 → 个人仓库':'个人仓库 → 背包';
     return card('layers',title,`<div class="pack-list"><strong>${direction} · ${packKind}</strong>
-      <p>仅转移两边都有且明确未锁的物品，按所选分类全部匹配，不受搜索和分页影响。超级仓库不参与。</p>
+      <p>仅整理两边同种、未锁定且未绑定或提炼的道具，按所选分类匹配，不受搜索和分页影响。超级仓库不参与。</p>
       ${list.map(([id,n,m,name])=>`<div><span>${esc(name)}</span><b>× ${n}</b><span>${m} → ${m+n}</span></div>`).join('')||(d?'没有可合并的同种物品':busy?'正在读取…':esc(v?.message||'请读取库存'))}</div>`,
       btn('data-pack-back','返回','arrowLeft','outline sm',busy)+btn('data-native-do="read"','刷新','refresh','outline sm',busy),
       msg(v?.message||(busy?'读取中…':'读取当前存档后可核对同物清单。'))+(v?.busy?'':btn('data-native-do="'+packing+'"',title+' · '+list.length+' 组','layers','primary',!canEdit()||!list.length||busy)),
@@ -3579,7 +3592,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       ['wash_free','stove_recipes','fashion_online']);
   }
   function renderTaskCenter(){
-    const list=desk.tasks.filter(t=>t.key==='RUN_ACCEPT_DAILY_TASKS'||t.key==='RUN_LIVENESS'||growthTask(t));
+    const list=desk.tasks.filter(t=>t.key==='RUN_ACCEPT_DAILY_TASKS'||t.key==='RUN_XIANJING_CLAIM'||t.key==='RUN_LIVENESS'||growthTask(t));
     return renderCollection('checkCircle','任务管理',list,['role_records','liveness_status','activity_calendar'],btn('data-route="logs"','运行记录','history','outline sm'));
   }
   let seenQuota='';
@@ -3702,7 +3715,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.0 · 11042';
+    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.0 · 11044';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(softwareUpdate.error?'<p role="status" style="color:var(--muted);font-size:13px;line-height:1.6">'+esc(softwareUpdate.error)+'</p>':'')+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');
@@ -4076,7 +4089,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     }
     if(['bag','brawl','union','caveShop','fashion'].includes(k))fields+=`<small>二级密码：${runtime.boot?.secondary?.enabled?'已启用':'未启用'} · <button type="button" data-section="settings" class="ot-link">游戏与配置</button></small>`;
     const can=(k!=='feed'||cmd==='both'||!!pick)&&!['caveShop','fashion'].includes(k)&&!!d&&(k!=='collect'||(cmd==='cycle'&&d.rows.some(r=>r.due)))&&!run&&canEdit()&&(k!=='brawl'||!!pick)&&(k!=='union'||!!pick&&!unionTerms(d,pick,cmd,1).error)&&(cmd!=='claim'||d.claim)&&(cmd!=='refresh'||d.free>0);
-    const linked={market:['RUN_FUN_BLACK_MARKET','黑市灵魂购买及免费刷新（消耗灵魂，不买点券商品）'],wish:['RUN_WISH_POOL_REWARD','仅领取上期奖励，不自动许愿']}[k];
+    const linked={market:['RUN_FUN_BLACK_MARKET','黑市灵魂购买及免费刷新（消耗灵魂，不买点券商品）'],wish:['RUN_WISH_POOL_REWARD','上期领奖；按选项决定是否使用已有灵魂许愿']}[k];
     const addPlan=linked&&findTask(linked[0])?`<label class="run-summary"><input type="checkbox" data-task-toggle="${linked[0]}" ${checked(desk.plan.has(linked[0]))} ${disabled(selectionLocked()||!canEdit()||run)} title="${selectionLocked()?'勾选已锁定，请在一键日常解锁':''}">加入一键日常 · ${linked[1]}</label>`:'';
     if(k==='collect'&&cmd==='album'&&d){
       const filters=d.album?`<div class="ot-top">
@@ -5476,7 +5489,11 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       delete input.dataset.resetAll;
       return;
     }
-    if(target.closest('[data-pack-back]')){packing='';renderApp();return;}
+    if(target.closest('[data-pack-back]')){
+      packing='';renderApp();
+      if(canEdit()&&hasTool('bag_warehouse')&&!queryBusy()&&!dirty()&&!auto.promise)void syncDaily('/api/queries','POST',{id:'bag_warehouse',scope:scopeId(runtime.boot)});
+      return;
+    }
     const pack=target.closest('[data-pack]');
     if(pack&&state.route==='bag'){
       if(!canEdit()||dirty()||auto.promise){showToast('请等待方案保存完成');return;}

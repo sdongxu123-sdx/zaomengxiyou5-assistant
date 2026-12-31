@@ -1506,6 +1506,9 @@ class ReadOnlyQueryRunner:
                     if level is not None and (isinstance(level, bool) or not isinstance(level, int) or not 0 <= level <= 100000):
                         raise ReadOnlyQueryError("存档角色等级无效，结果未采用。")
                     members[part] = {"name": name.strip(), "level": level}
+                    title=member.get("activity_name")
+                    if title in ("斗战胜佛","旃檀功德佛","瞬影天龙","显圣真君","净坛使者","金身罗汉","八部天龙","九尾圣狐"):
+                        members[part]["activity_name"]=title
                 clean.append({"index": index, "status": status, "p1": members["p1"], "p2": members["p2"]})
             clean.sort(key=lambda row: row["index"])
             rows = []

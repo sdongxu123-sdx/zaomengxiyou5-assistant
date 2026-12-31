@@ -411,7 +411,8 @@ class Workbench:
             try:
                 from my_daily_catalog import log_task_name
                 for task in catalog.get("tasks",()):
-                    task["display_name"] = log_task_name(task["key"],task["label"],windows)
+                    task["display_name"] = (self._xianjing_title(scope) if task["key"]=="RUN_XIANJING_CLAIM"
+                                            else log_task_name(task["key"],task["label"],windows))
             except (ImportError, OSError, RuntimeError):
                 pass  # The existing catalog names remain available.
         daily_plan, periods = (self._daily_events(state,windows,set(status.get("real_tasks") or []))
@@ -641,6 +642,9 @@ class Workbench:
         if self.login_center.busy:
             raise ConflictError("账号登录验证正在进行，请先完成或取消登录。")
 
+    def _xianjing_title(self, scope):
+        return getattr(self, "_xianjing_titles", {}).get(scope, "仙晶任务")
+
     def _role_snapshot_locked(self):
         runner = getattr(self, "query_runner", None)
         if runner is None:
@@ -655,6 +659,17 @@ class Workbench:
         if (not isinstance(active, int) or isinstance(active, bool) or not 0 <= active <= 7
                 or not isinstance(slots, list) or not 1 <= len(slots) <= 8):
             raise EngineNotReady("账号存档槽位快照格式无效，未切换本机槽位。")
+        scope=self.storage.snapshot().get("scope_key")
+        if isinstance(scope,str) and ":" in scope:
+            owner=scope.rsplit(":",1)[0]
+            titles=getattr(self,"_xianjing_titles",{})
+            for row in slots:
+                if not isinstance(row,dict) or type(row.get("index")) is not int or not 0<=row["index"]<=7:continue
+                members=[row.get(k) for k in ("p1","p2") if isinstance(row.get(k),dict)]
+                names={m.get("activity_name") or "仙晶任务" for m in members}
+                title=next(iter(names)) if row.get("status")==1 and len(names)==1 else "仙晶任务"
+                titles[owner+":"+str(row["index"])]=title
+            self._xianjing_titles=titles
         return data
 
     def read_role_saves(self):
@@ -2586,7 +2601,8 @@ class Workbench:
                     "summary": summary, "options": copy.deepcopy(options),
                 })
                 tasks.append({
-                    "key": key, "label": display_name(key, task["label"], windows),
+                    "key": key, "label": (self._xianjing_title(state.get("scope_key")) if key=="RUN_XIANJING_CLAIM"
+                                           else display_name(key, task["label"], windows)),
                     "summary": summary, "options": copy.deepcopy(options),
                     "status": "pending",
                 })
@@ -2783,7 +2799,15 @@ class Workbench:
                 return
             kind = event.get("type")
             with self._lock:
-                if kind == "quota" and event.get("key") in plan:
+                if kind == "xianjing_title" and event.get("title") in ("斗战胜佛","旃檀功德佛","瞬影天龙","显圣真君","净坛使者","金身罗汉","八部天龙","九尾圣狐","仙晶任务"):
+                    scope=record.get("routine_scope")
+                    if scope:
+                        titles=getattr(self,"_xianjing_titles",{})
+                        titles[scope]=event["title"]
+                        self._xianjing_titles=titles
+                        for row in record.get("tasks",[]):
+                            if row.get("key")=="RUN_XIANJING_CLAIM":row["label"]=event["title"]
+                elif kind == "quota" and event.get("key") in plan:
                     shortages[event["key"]] = event
                 elif kind == "log":
                     text = str(event.get("text") or "").strip()

@@ -7,7 +7,7 @@ FATAL_EXIT = 20
 PREPARE = ('RUN_FLUSHOU', 'RUN_GROWTH_BUFF', 'RUN_WEEKEND_BUFF', 'RUN_GROWTH_ACCEPTALL', 'RUN_ACCEPT_DAILY_TASKS')
 FINISH = ('RUN_CELEBRATION', 'RUN_WEEKEND_ONLINE', 'RUN_WHITE_DRAGON',
           'RUN_CELEBRATION_ONLINE', 'RUN_PERMANENT_FASHION', 'RUN_FASHION_ONLINE',
-          'RUN_RELIC_TREASURE', 'RUN_LIVENESS')  # 遗迹在其他任务后，活跃领奖仍最后；在线时长类置底（15/20分钟），活跃奖励仍最后领取
+          'RUN_RELIC_TREASURE', 'RUN_XIANJING_CLAIM', 'RUN_LIVENESS')  # 遗迹在其他任务后，活跃领奖仍最后；在线时长类置底（15/20分钟），活跃奖励仍最后领取
 
 UNKNOWN_RESULT = ('无法确认','无法核对','无法读取','缺少','缺失','格式异常','格式不明','格式无效',
     '格式畸形','字段异常','配置无效','设置无效','不在支持列表','尚未核对','尚未确认',
@@ -83,6 +83,9 @@ class BatchFatal(RuntimeError):
 class TaskLocalStop(RuntimeError):
     pass
 
+class TaskRecoveryStop(TaskLocalStop):
+    """This task stopped; before the next task a fresh read-only connection must verify its checkpoint."""
+
 
 def ordered_tasks(keys):
     keys = list(dict.fromkeys(keys))
@@ -98,17 +101,46 @@ def load_shops():
 
 
 class TaskFlow(FreeDailyFlow):
-    def __init__(self, flow, shops, uid):
+    def __init__(self, flow, shops, uid, *, recovery_enabled=False):
         super().__init__(flow, shops)
+        self.recovery_enabled = recovery_enabled
         self.uid = str(uid)
         self.rid = None
         self.begin_task()
 
     @property
     def batch_halted(self):
-        return self.halted and self.halt_scope != 'task'
+        return self.halted and self.halt_scope not in ('task','recover')
+
+    @property
+    def recover_required(self):
+        return self.halted and self.halt_scope == 'recover'
+
+    @staticmethod
+    def wallet_values(reply):
+        user=reply.get('user') if isinstance(reply,dict) and reply.get('code',200)==200 and not reply.get('error') else None
+        if not isinstance(user,dict):return None
+        fields=tuple(user.get(key) for key in ('ticket','yuanbao'))
+        return fields if all(type(x) is int and x>=0 for x in fields) else None
+
+    def checkpoint(self):
+        # Best-effort read-only checkpoint, never a game write. A missing
+        # checkpoint leaves the original fail-closed behavior in place.
+        if not self.recovery_enabled or self.checkpoint_attempted:return self.wallet_checkpoint
+        self.checkpoint_attempted=True
+        ne,ns=len(self.errors),len(self.skips)
+        try:
+            values=self.wallet_values(self.request('connector.roleHandler.getUserInfo',{}))
+            if values is not None:self.wallet_checkpoint=values
+        except BatchFatal:raise
+        except Exception:pass
+        finally:
+            del self.errors[ne:];del self.skips[ns:]
+        return self.wallet_checkpoint
 
     def begin_task(self):
+        if getattr(self,'halt_scope',None)=='recover':
+            raise BatchFatal('上一项恢复尚未完成')
         if getattr(self,'halt_scope',None)=='task':
             self.halted=False
         self.halt_scope = 'batch' if self.halted else None
@@ -118,6 +150,8 @@ class TaskFlow(FreeDailyFlow):
         self.writes = 0
         self.write_attempts = 0
         self.local_status = 'failed'
+        self.wallet_checkpoint = None
+        self.checkpoint_attempted = False
 
     def before_transport(self,readonly):
         if not readonly:self.write_attempts += 1
@@ -127,6 +161,8 @@ class TaskFlow(FreeDailyFlow):
         # authorizing any more requests inside it.
         if self.batch_halted:
             raise BatchFatal(self.halt_reason or str(message))
+        if self.recover_required:
+            raise TaskRecoveryStop(self.halt_reason or str(message))
         self.halt_scope='task'
         self.local_status=status
         self.halt_reason=str(message)
@@ -142,11 +178,23 @@ class TaskFlow(FreeDailyFlow):
         self.halted=True
         raise BatchFatal('[我的日常] '+str(message)+'；已停止整批请求')
 
-    def deny(self,message):
-        # A pre-write validation failure is local. After a mutation has gone
-        # to the server, do not assume it was safely settled.
-        if self.write_attempts or self.batch_halted:
+    def deny_recover(self,message):
+        # No replay: discard this connection and resume only after a fresh
+        # entry verifies the same save and its paid-currency checkpoint.
+        if self.batch_halted or not self.recovery_enabled or self.wallet_checkpoint is None or not self.rid:
             self.deny_global(message)
+        self.halt_scope='recover'
+        self.halt_reason=str(message)
+        self.halted=True
+        raise TaskRecoveryStop('[我的日常] '+str(message)+'；已停止本项请求，待重新核对存档和余额')
+
+    def deny(self,message):
+        if self.batch_halted:
+            self.deny_global(self.halt_reason or message)
+        if self.recover_required:
+            raise TaskRecoveryStop(self.halt_reason or str(message))
+        if self.write_attempts:
+            self.deny_recover(message)
         self.deny_task(message)
 
     def disconnect(self):
@@ -160,21 +208,23 @@ class TaskFlow(FreeDailyFlow):
         readonly = is_readonly_route(route)
         if self.halted:
             if self.batch_halted:raise BatchFatal((self.halt_reason or '上一请求未确认，停止整批')+'；禁止继续请求')
+            if self.recover_required:raise TaskRecoveryStop((self.halt_reason or '本项待重新核对')+'；禁止继续请求')
             raise TaskLocalStop(self.halt_reason or '本项已停止，禁止继续请求')
         try:
             reply = super().request(route, params, *args, **kwargs)
-        except TaskLocalStop:
+        except (TaskLocalStop,BatchFatal):
             raise
         except Exception as exc:
             if self.halted:
-                self.halt_scope='batch'
-                self.halt_reason=str(exc)
-                raise BatchFatal(str(exc)) from exc
+                # Raw write response was lost. Do not replay it, but a new
+                # authenticated read-only checkpoint can isolate this task.
+                self.halted=False
+                self.deny_recover('本项请求返回中断：'+str(exc))
             self.errors.append(str(exc))
             raise
         if not isinstance(reply, dict):
             if not readonly:
-                self.deny_global('变更请求返回格式不明：' + route)
+                self.deny_recover('变更请求返回格式不明：' + route)
             self.errors.append('查询回包无效：' + route)
             raise RuntimeError('查询回包无效：' + route)
         if reply.get('error') or reply.get('code', 200) not in (None, 200):
@@ -202,6 +252,12 @@ class TaskFlow(FreeDailyFlow):
             if str(info.get('uid')) != self.uid or not rid or (self.rid is not None and self.rid != rid):
                 self.deny_global('账号或实际存档已变化')
             self.rid = rid
+        if route=='connector.roleHandler.getUserInfo' and self.wallet_checkpoint is not None:
+            values=self.wallet_values(reply)
+            if values is not None:
+                if any(a<b for a,b in zip(values,self.wallet_checkpoint)):
+                    self.deny_global('检测到点券或元宝扣减，停止整批并请核对')
+                self.wallet_checkpoint=values
         return reply
 
 

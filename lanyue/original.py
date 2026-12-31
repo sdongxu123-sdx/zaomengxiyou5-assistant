@@ -170,10 +170,10 @@ def matching(rows,source,target,kind):
     result=[]
     for key,src in sides[source].items():
         dst=sides[target].get(key,[])
-        if len(src)!=1 or len(dst)!=1 or not key.isdecimal() or str(int(key))!=key:continue
+        if len(src)!=1 or len(dst)!=1 or not key.isascii() or not key.isdecimal() or key.startswith("0"):continue
         a,b=src[0],dst[0]
-        if a["kind"]!=b["kind"] or kind not in ("全部",a["kind"]):continue
-        if any(x["locked"] is not False or x["count"]<=0 for x in (a,b)):continue
+        if a["kind"] not in ("材料","消耗品") or a["kind"]!=b["kind"] or kind not in ("全部",a["kind"]):continue
+        if any(x["locked"] is not False or x.get("bound") or x.get("extracted") or type(x["count"]) is not int or not 0<x["count"]<=2147483647 for x in (a,b)):continue
         result.append([key,a["count"],b["count"]])
     return sorted(result)
 
@@ -523,7 +523,7 @@ def run(job):
         if page=="bag":
             import bag_warehouse as bag
             st=bag.state(info,wallet())
-            rows=[{k:r.get(k) for k in ("id","name","location","count","price","kind","sellable","locked")} for r in st["rows"]]
+            rows=[{k:r.get(k) for k in ("id","name","location","count","price","kind","sellable","locked","bound","extracted")} for r in st["rows"]]
             for r in st["runes"]:
                 rows.append(dict(id=str(r["entityId"]),name=r.get("name") or "灵符",location="rune",
                     kind="灵符",count=1,locked=r.get("locked"),detail=str(r.get("attrs") or r.get("power") or r.get("level") or "")[:130]))
@@ -631,13 +631,29 @@ def run(job):
                 need(kind in ("全部","材料","消耗品"))
                 plan=matching(data["rows"],src,dst,kind)
                 need(plan and plan==p.get("items")==matching(old["rows"],src,dst,kind),"同物清单已变，请刷新。")
-                for i,(key,count,existing) in enumerate(plan):
-                    now=bag.state(info,user)["rows"]
-                    need([key,count,existing] in matching(now,src,dst,kind) and profile()[2]==scope,
-                         f"前 {i} 组已核对，库存或角色已变，停止。")
-                    emit(progress=f"同物整理 {i+1}/{len(plan)}")
-                    r,info,user=bag.move(flow,info,user,src,dst,int(key),count,pin,refresh)
-                    need(r["verified"],f"前 {i} 组已核对，第 {i+1} 组未确认，停止。请刷新核对，勿重复提交。")
+                try:
+                    exact=bag.exact_merge_plan(info,src,dst)
+                except ValueError:
+                    raise Notice("库存明细格式异常，请重新读取，未转移。") from None
+                # Official one-key merge is all-or-nothing in scope. Do not
+                # submit it when a category/locked/ambiguous item was excluded.
+                if exact==plan:
+                    need(profile()[2]==scope,"角色已切换，请重新读取。")
+                    emit(progress=f"正在合并并核对 {len(plan)} 组同物…")
+                    r,info,user=bag.merge_confirmed(flow,info,user,src,dst,plan,pin,refresh)
+                    need(r["verified"],r.get("reason") or "合并未确认，请刷新核对，勿重复提交。")
+                else:
+                    for i,(key,count,existing) in enumerate(plan):
+                        now=bag.state(info,user)["rows"]
+                        need([key,count,existing] in matching(now,src,dst,kind) and profile()[2]==scope,
+                             f"前 {i} 组已核对，库存或角色已变，停止。")
+                        emit(progress=f"同物整理 {i+1}/{len(plan)}")
+                        try:
+                            r,info,user=bag.move(flow,info,user,src,dst,int(key),count,pin,refresh)
+                        except Exception:
+                            raise Notice(f"前 {i} 组已核对，第 {i+1} 组结果未确认，请刷新核对，勿重发。") from None
+                        if r.get("needs_password"):raise Notice(f"前 {i} 组已核对，服务器要求二级密码，后续未执行。")
+                        need(r["verified"],f"前 {i} 组已核对，第 {i+1} 组未确认，停止。请刷新核对，勿重复提交。")
                 message=f"已核对转移 {len(plan)} 组，共 {sum(x[1] for x in plan)} 件"
             elif cmd=="runes":
                 ids=p.get("runes")

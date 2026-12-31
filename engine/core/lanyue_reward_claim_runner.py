@@ -6,6 +6,7 @@
 """
 from lanyue_reward_names import format_items, reward_name
 import copy
+import re
 from collections import Counter
 
 
@@ -214,12 +215,76 @@ def claim_pet_arena(flow, info, record_index):
     return _claim_arena_family(flow, info, record_index, "pet_arena")
 
 
-def _wish_records(info, flow):
+def _wish_records(info, flow, *, missing_ok=False):
     weekly = info.get("everyWeekSetting")
+    if missing_ok and isinstance(weekly, dict) and "wish" not in weekly:
+        return {}
     records = weekly.get("wish") if isinstance(weekly, dict) else None
     if not isinstance(records, dict):
         _fail(flow, "许愿池往期记录缺失或格式异常，停止且不重发")
     return records
+
+
+def _print_previous_results(info, pool, last_key, node):
+    """Display only clearly identified official prize/guarantee outcome for
+    the current character. The server claim marker is still the write gate."""
+    if not isinstance(node, dict) or not isinstance(node.get("pos"), dict) or not node["pos"]:
+        return
+    last = pool.get("last")
+    rid = info.get("_id") or info.get("rid")
+    if not isinstance(last, dict) or not rid:
+        return
+    try:
+        import json
+        from game_version import config_table_path
+        table = json.loads(config_table_path("Wish").read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError, TypeError):
+        return
+    for pos in node["pos"]:
+        cell=last.get(str(pos))
+        if not isinstance(cell,dict) or not isinstance(cell.get("rewardUser"),dict):
+            continue
+        wid=cell.get("id")
+        row=table.get(str(wid)) if isinstance(table,dict) else None
+        if not isinstance(row,dict) or str(row.get("id"))!=str(wid) or str(row.get("wishPos"))!=str(pos):
+            continue
+        won=str(rid) in cell["rewardUser"]
+        prefix="reward" if won else "base"
+        kind,pid=row.get(prefix+"_type"),row.get(prefix+"_subType")
+        item=reward_name(kind,pid)
+        if kind=="feather":
+            item={160000002:"蓝色羽毛",160000003:"紫色羽毛"}.get(pid,item)
+        print("[许愿池] 上期%s：%s · %s" % (row.get("name") or "格位"+str(pos),"中奖" if won else "保底",item),flush=True)
+
+
+def _wish_refusal(reply):
+    # Non-200 and explicit business text only. Do not use transport errors,
+    # generic server faults or unknown/malformed payment responses as no-op.
+    if not isinstance(reply, dict) or type(reply.get("code")) is not int or reply["code"] == 200:
+        return None
+    if any(reply.get(k) not in (None, []) for k in ("consume", "give", "drops")):
+        return None
+    text = reply.get("error") or reply.get("msg")
+    if not isinstance(text, str):
+        return None
+    text = text.strip().rstrip("！!。")
+    if re.fullmatch(r"(?:普通|普通物品|物品|消耗品|道具)?背包(?:空间不足|空位不足|容量不足|已满|不足)", text):
+        return ("bag", text)
+    if text in ("奖励已领取", "已领取奖励", "已领取", "上期奖励已领取", "已领过奖励", "许愿奖励已领取", "已经领取奖励"):
+        return ("claimed", text)
+    if text in ("没有奖励可领取", "没有可领取的奖励", "无奖励可领取", "上期没有可领取的许愿奖励",
+                "上一期没有可领取的许愿奖励", "上期未许愿", "未参与上期许愿", "未参与许愿"):
+        return ("none", text)
+    if text in ("未到领奖时间", "还未到领奖时间", "当前不在领奖时间", "不在领奖时间", "尚未开放领奖"):
+        return ("waiting", text)
+    return None
+
+
+def _wish_local(flow, message, status="failed"):
+    deny = getattr(flow, "deny_task", None)
+    if callable(deny):
+        deny(message, status=status)
+    raise RuntimeError("[许愿池] " + message)
 
 
 def claim_wish(flow, info, record_index):
@@ -232,27 +297,34 @@ def claim_wish(flow, info, record_index):
     pool = _read(flow, "scene.activityHandler.getWishPoolInfo", {},
                  "无法读取许愿池期次，未发送领奖")
     last_key = pool.get("lastKey")
-    if not isinstance(last_key, str) or not last_key:
-        print("[许愿池] 服务端未返回上期期次，跳过且未发送领奖")
+    if last_key == "" and isinstance(pool.get("curKey"), str) and pool["curKey"]:
+        print("[许愿池] 服务器确认当前没有可领取的上期期次，跳过且未发送领奖")
         return {"status": "no_previous_period"}
-    records = _wish_records(info, flow)
+    if not isinstance(last_key, str) or not last_key:
+        _fail(flow, "许愿池上期期次缺失或格式异常，未发送领奖")
+    records = _wish_records(info, flow, missing_ok=True)
     node = records.get(last_key)
+    _print_previous_results(info, pool, last_key, node)
     if node is None:
         print("[许愿池] 本存档未参与上期 %s，跳过且未发送领奖" % last_key)
         return {"status": "not_participated"}
     if not isinstance(node, dict):
         _fail(flow, "上期许愿记录格式异常，停止且不重发")
     if "reward" in node:
-        print("[许愿池] 上期 %s 已记录领奖，跳过且未发送" % last_key)
+        print("[许愿池] 上期 %s 已领取奖励（存档已记录），跳过且未发送" % last_key)
         return {"status": "already_claimed"}
     slots = node.get("pos")
     if not isinstance(slots, dict):
         _fail(flow, "上期许愿格位记录格式异常，停止且不重发")
     if not slots:
-        print("[许愿池] 上期没有已许愿格位，跳过且未发送领奖")
+        print("[许愿池] 上期没有可领取的奖励：本存档未参与上期任何格位，跳过且未发送领奖")
         return {"status": "not_participated"}
 
     baseline = _wallet(flow)
+    identity = (info.get("uid"), info.get("_id") or info.get("rid"))
+    before_records = copy.deepcopy(records)
+    before_bag = copy.deepcopy(info.get("bag"))
+    before_feather = copy.deepcopy(info.get("feather"))
     try:
         reply = flow.request("scene.activityHandler.getWishReward", {})
     except Exception:
@@ -260,7 +332,33 @@ def claim_wish(flow, info, record_index):
             raise
         _fail(flow, "许愿池领奖结果不明，停止且不重发；请重新查询往期记录")
     if not _ok(reply):
-        _fail(flow, "许愿池领奖回包未确认成功，停止且不重发")
+        refusal = _wish_refusal(reply)
+        if refusal:
+            kind, reason = refusal
+            _same_wallet(flow, baseline, "许愿池领奖拒绝")
+            _refresh(flow, info, record_index)
+            current_pool = _read(flow, "scene.activityHandler.getWishPoolInfo", {},
+                                 "无法重新确认上期期次，停止且不重发")
+            if (not all(identity) or (info.get("uid"), info.get("_id") or info.get("rid")) != identity
+                    or current_pool.get("lastKey") != last_key or current_pool.get("curKey") != pool.get("curKey")
+                    or not isinstance(before_bag, dict) or info.get("bag") != before_bag
+                    or info.get("feather") != before_feather):
+                _fail(flow, "许愿池领奖被拒绝，但存档、期次或背包变化未确认，停止且不重发")
+            current_records = _wish_records(info, flow)
+            fresh = current_records.get(last_key)
+            if kind == "claimed" and isinstance(fresh, dict) and "reward" in fresh:
+                before_with_marker = copy.deepcopy(before_records)
+                before_with_marker[last_key]["reward"] = fresh["reward"]
+                if current_records == before_with_marker:
+                    _wish_local(flow, "服务器确认上期已领取奖励；钱包与存档均核对，不重发", "skipped")
+            if current_records != before_records:
+                _fail(flow, "许愿池领奖被拒绝后往期记录变化不明，停止且不重发")
+            if kind == "waiting":
+                _wish_local(flow, "服务器明确拒绝：%s；期次、往期记录、背包和钱包未变，本次跳过，不重发" % reason, "skipped")
+            _wish_local(flow, "服务器明确拒绝：%s；期次、往期记录、背包及钱包均未变，停止本项，不重发" % reason)
+        code = reply.get("code") if isinstance(reply, dict) else None
+        detail = "（服务端状态码%d，具体原因未确认）" % code if type(code) is int else "（回包状态缺失或异常）"
+        _fail(flow, "许愿池领奖回包未确认成功" + detail + "，停止且不重发")
     _no_consume(flow, reply, "许愿池领奖出现非预期消耗，停止且不重发")
     _same_wallet(flow, baseline, "许愿池领奖")
     _refresh(flow, info, record_index)

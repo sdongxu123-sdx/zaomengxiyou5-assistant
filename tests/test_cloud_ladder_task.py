@@ -118,7 +118,7 @@ def run_ladder(flow, **overrides):
 
 class LadderCatalogPolicyTests(unittest.TestCase):
     def test_catalog_exposes_bounded_free_choices_and_whitelists_existing_key(self):
-        self.assertEqual(len(REAL_TASK_KEYS), 77)
+        self.assertEqual(len(REAL_TASK_KEYS), 78)
         self.assertEqual(REAL_TASK_KEYS[-32:-9], ("RUN_ELITE_STONE", "RUN_ACT_GM", "RUN_ACT_XTANG", "RUN_ACT_XLONG", "RUN_ACT_XBAJIE", "RUN_ACT_XBAILONG", "RUN_RELIC_TREASURE", "RUN_CLOUD_LADDER", "RUN_ANCIENT_FORMULA", "RUN_BEAST_INVASION", "RUN_PET_TOWER", "RUN_LIVENESS", "RUN_ARENA", "RUN_PET_ARENA", "RUN_ACCEPT_DAILY_TASKS", "RUN_GROWTH_DAN", "RUN_GROWTH_HALO", "RUN_WHITE_DRAGON", "RUN_CELEBRATION", "RUN_TIME_ENERGY", "RUN_LANDING_NEW", "RUN_FAIRY_FEED", "RUN_PET_COLLECT"))
         task = TASKS["RUN_CLOUD_LADDER"]
         self.assertEqual(default_options("RUN_CLOUD_LADDER"), {"mode": "claim", "rolls": "12", "roll_ms": 1200})

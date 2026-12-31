@@ -34,7 +34,15 @@ def _member(value):
     name = _text(value.get("name"), 40)
     if not name:
         return None
-    return {"name": name, "level": _level(value.get("level"))}
+    member={"name": name, "level": _level(value.get("level"))}
+    # Only export the locally verified official activity name, not the
+    # raw character ID, private entity identifiers or unrelated record data.
+    try:
+        from lanyue_xianjing_runner import title_for_role_id
+        title=title_for_role_id(value.get("charId"))
+        if title and title!="仙晶任务":member["activity_name"]=title
+    except (ImportError, OSError, ValueError, TypeError):pass
+    return member
 
 
 def collect(raw):

@@ -85,7 +85,7 @@ class RedactionAndValidationTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, data_dir, True)
         engine = make_engine(data_dir)
         options = {key: default_options(key) for key in TASK_IDS_SUPPORTED()}
-        self.assertEqual(len(REAL_TASK_KEYS), 77)
+        self.assertEqual(len(REAL_TASK_KEYS), 78)
         self.assertEqual(len(set(REAL_TASK_KEYS)), 77)
         for key in REAL_TASK_KEYS:
             with self.subTest(single=key):

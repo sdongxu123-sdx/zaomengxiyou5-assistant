@@ -65,7 +65,7 @@ class StandaloneProductTests(unittest.TestCase):
         self.assertTrue(set(catalog["original_default_plan"]) <= set(allowed))
         self.assertEqual(catalog["source_task_count"], 88)
         # Contract only: this does not claim those tasks are runnable on a real account.
-        self.assertEqual(len(TASKS), 101)
+        self.assertEqual(len(TASKS), 102)
 
     def test_real_only_bootstrap_drops_saved_unadapted_tasks(self):
         Storage(self.data).replace_plan(["RUN_VIP_GIFT", "RUN_WHITE_DRAGON", "RUN_FOREST"])

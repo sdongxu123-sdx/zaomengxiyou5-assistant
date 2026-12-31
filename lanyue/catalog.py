@@ -1217,6 +1217,33 @@ for _reward_key, _reward_label, _reward_summary, _reward_rules in [
         "summary": (lambda o, text=_reward_summary: text),
     })
 
+# 许愿池：保留历史任务键和原方案只领奖默认，显式选许愿策略才消耗灵魂。
+TASKS["RUN_WISH_POOL_REWARD"].update({
+    "label": "许愿池", "original_name": "许愿池",
+    "note": "读取并领取上期结果；选中许愿模式才按官方价格消耗已有灵魂，不购买点券",
+    "short_summary": "上期领奖；可选下期许愿（消耗已有灵魂）",
+    "rules": [
+        "读取上期结果和当前期次、已经许愿的池位；只在服务器明确可领奖时提交领奖并回读。已领或没有奖励时不重领。",
+        "默认仅领上期奖励，旧方案不会自动改成许愿。选择排序或随机模式时，才按现有灵魂和官方配置价格许愿。",
+        "每次许愿花费根据已许愿次数翻倍；每池最多1次为默认许愿次数，选按等级上限时可能明显消耗灵魂。禁止点券、元宝购买，不重开或重复提交同一请求。",
+        "每次核对当前期次、池位、灵魂变化和点券元宝余额；明确拒绝停止本项，无法安全核对不重发。",
+    ],
+    "options": [
+        _choice("mode", "执行方式", "claim", _choices(
+            ("claim","仅领取上期奖励","不许愿，不消耗灵魂。","默认"),
+            ("ranked","领奖后按奖励价值许愿","按已核实的奖励排序，使用已有灵魂。"),
+            ("random","领奖后随机许愿","优先已有布局，最多3个池，消耗已有灵魂。"),
+        ), "仅选后两项时才许愿，灵魂价格随次数翻倍。"),
+        _choice("wish_count", "每池许愿次数", "1", _choices(
+            ("1","每池最多1次","按官方当次价格消耗灵魂。","默认"),
+            ("max","按等级上限","可能消耗较多已有灵魂，实际可用次数和余额以服务器为准。"),
+        ), "许愿不是免费操作，请核对灵魂消耗。", visible_if=[{"key":"mode","in":["ranked","random"]}]),
+    ],
+    "summary": lambda o: ("只领取上期奖励" if o.get("mode","claim")=="claim" else
+                           ("领奖后按奖励价值许愿" if o.get("mode")=="ranked" else "领奖后随机许愿")
+                           + (" · 每池最多1次" if o.get("wish_count","1")=="1" else " · 按等级上限") + " · 消耗灵魂"),
+})
+
 TASKS["RUN_WHITE_DRAGON"].update({
     "label": "八部天龙 · 已达标单物品任务领奖", "original_name": "八部天龙 · 已达标单物品任务领奖",
     "note": "官方当期开放的八项单物品任务 · 仅领服务器标记已达标 · 逐项核对奖励实际入包 · 不补做不购买",
@@ -1924,6 +1951,26 @@ _TASKS.append(_EVENT_CHRISTMAS)
 _TASKS.append(_EVENT_REBIRTH)
 for _new_key in ("RUN_ACT_CHRISTMAS", "RUN_REBIRTH_TRIAL"):
     next(g for g in _GROUPS if g["id"]=="limited-events")["tasks"].append(_new_key)
+_XIANJING = {
+    "key": "RUN_XIANJING_CLAIM", "label": "仙晶任务", "original_name": "仙晶任务",
+    "note": "按当前角色活动名称识别，只领已完成普通任务与可领奖励",
+    "short_summary": "只领已完成任务和已解锁普通奖励，不购买",
+    "rules": [
+        "使用当前官方 WhiteDragonHelper、Role 与 Activity 表核对对应角色活动，当前存档须确认开放。角色不明确时显示仙晶任务；不同双角色共用存档只领取共同任务。",
+        "依 WhiteDragonTask 表，仅领取服务端已标记可领的每日完成任务、等级、主线星数、战力普通奖励，按官方清单核对物品与装备实际入包。每日任务按服务器重置，不补做、不接取。",
+        "背包或装备栏空间不足时保留不领；领取前后检查钱包与活动状态，异常停止不重发。至尊和特殊奖励如未确认解锁或无法独立核对则保留，不进入超值折扣、商店，不购买或解锁。",
+    ],
+    "group": "日常任务2", "group_id": "daily-2", "paid": False,
+    "options": [], "summary": lambda values: "领取已完成普通任务与可领奖励",
+    "original_note": "按当前角色领取仙晶任务", "original_default": False,
+}
+TASKS[_XIANJING["key"]] = _XIANJING
+_TASKS.append(_XIANJING)
+_group = next(g for g in _GROUPS if g["id"]=="daily-2")
+if "RUN_LIVENESS" in _group["tasks"]:
+    _group["tasks"].insert(_group["tasks"].index("RUN_LIVENESS"), _XIANJING["key"])
+else:
+    _group["tasks"].append(_XIANJING["key"])
 TASK_IDS = tuple(TASKS)
 
 

@@ -57,7 +57,7 @@ class AdvancedEliteTests(unittest.TestCase):
         self.assertEqual(a._policy()["sweep_power"],2212000)
     def test_catalog_config_and_independence(self):
         key="RUN_ADVANCED_ELITE";self.assertIn(key,REAL_TASK_KEYS)
-        self.assertEqual(len(REAL_TASK_KEYS),77)
+        self.assertEqual(len(REAL_TASK_KEYS),78)
         e=object.__new__(LegacyEngine)
         ordinary=e.validate(["RUN_ELITE_FREE"],{"RUN_ELITE_FREE":normalize_options("RUN_ELITE_FREE",{})})
         self.assertNotIn("ADVANCED_ELITE_MODE",ordinary)

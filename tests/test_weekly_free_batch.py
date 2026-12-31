@@ -324,8 +324,8 @@ class WeeklyCatalogPolicyTests(unittest.TestCase):
 
     def test_catalog_and_round_choices(self):
         self.assertEqual(catalog.VERSION, "1.0")
-        self.assertEqual(len(TASKS), 101)
-        self.assertEqual(len(REAL_TASK_KEYS), 77)
+        self.assertEqual(len(TASKS), 102)
+        self.assertEqual(len(REAL_TASK_KEYS), 78)
         self.assertEqual(list(REAL_TASK_KEYS[REAL_TASK_KEYS.index("RUN_WISH_POOL_REWARD") + 1:][:2]), [TOWER, MAN])
         rows = {t["key"]: t for t in public_catalog()["tasks"]}
         for key, label, original, summary in (

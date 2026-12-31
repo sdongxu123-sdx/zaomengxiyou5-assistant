@@ -53,6 +53,8 @@ def _display_log(value, current_task=""):
     generic="；已跳过本项，继续后续任务"
     if generic in text and "已停止整批请求" in text:
         text=text.replace(generic,"；请核对后再继续")
+    elif generic in text and "待重新核对" in text:
+        text=text.replace(generic,"；核对后决定是否继续")
     elif generic in text and "已停止本项请求" in text:
         text=text.replace(generic,"；其他任务继续")
         if "本次无可用次数" in text:
@@ -210,6 +212,10 @@ class _ProtocolWriter:
 
     def _line(self, value):
         raw = str(value).strip()
+        if raw.startswith("__XIANJING_ACTIVITY_TITLE__"):
+            title=raw.removeprefix("__XIANJING_ACTIVITY_TITLE__")
+            if title in ("斗战胜佛","旃檀功德佛","瞬影天龙","显圣真君","净坛使者","金身罗汉","八部天龙","九尾圣狐","仙晶任务"):self.session.emit({"type":"xianjing_title","title":title})
+            return
         if raw.startswith("[我的日常] 执行："):
             self.current_task = raw.split("执行：",1)[1].strip()
         text = _display_log(raw, self.current_task)

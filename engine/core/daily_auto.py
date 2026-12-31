@@ -101,6 +101,8 @@ RUN_PET_ARENA_SIGNUP = False
 RUN_MONTHCARD_REWARD = False
 RUN_SHANFA_LIKE = False
 RUN_WISH_POOL_REWARD = False
+WISH_POOL_DAILY_MODE = "claim"
+WISH_POOL_DAILY_COUNT = "1"
 RUN_WISH_POOL_RANDOM = False
 WISH_POOL_MODE = 'manual'
 WISH_POOL_PLAN = None
@@ -237,6 +239,7 @@ FREE_MAZE_FINGERPRINT = ''
 FREE_MAZE_WAIT = 30
 FREE_MAZE_MODE = "high"   # high=高挑战次数/高通关率，low=高挑战次数/低通关率
 RUN_LIVENESS = True
+RUN_XIANJING_CLAIM = False
 RUN_PERMANENT_FASHION = True
 RUN_WHITE_DRAGON = True
 RUN_GROWTH_BUFF = True       # 成长挑战：每日登录领取2小时双倍buff（掉宝100%+灵魂100%+经验100%）
@@ -4204,7 +4207,8 @@ def main():
         if RUN_PET_ARENA_REWARD:
             _step('斗宠上届领奖', claim_pet_arena, flow, info, RECORD_INDEX)
         if RUN_WISH_POOL_REWARD:
-            _step('许愿池上期领奖', claim_wish, flow, info, RECORD_INDEX)
+            from lanyue_wish_daily_runner import run_wish_daily
+            _step('许愿池', run_wish_daily, flow, info, RECORD_INDEX, mode=WISH_POOL_DAILY_MODE, count=WISH_POOL_DAILY_COUNT)
     if RUN_DRAGON_TREASURE_TASKS:
         _step('龙宫寻宝', claim_dragon_treasure_tasks, flow, info)
     if RUN_PERMANENT_FASHION:
@@ -4219,6 +4223,9 @@ def main():
             return buy_fashion_shop(flow, info,
                                     {int(k): int(v) for k, v in _shop_qty.items() if int(v) > 0} or None)
         _step('时装商店', _fashion_shop)
+    if RUN_XIANJING_CLAIM:
+        from lanyue_xianjing_runner import run as claim_xianjing, activity_title
+        _step(activity_title(info), claim_xianjing, flow, info, RECORD_INDEX)
     if RUN_LIVENESS:
         def _liveness():
             fresh = flow.request('connector.entryHandler.entry', {'index': RECORD_INDEX, 'userAgent': flow.user_agent})

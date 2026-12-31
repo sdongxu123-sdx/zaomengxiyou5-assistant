@@ -201,7 +201,7 @@ def run_fake(flow, task="all", material="exchange", slot=0, sleeps=None, policy=
 class AlchemyCatalogPolicyTests(unittest.TestCase):
     def test_catalog_and_engine_expose_validated_options(self):
         self.assertEqual(catalog.VERSION, "1.0")
-        self.assertEqual(len(REAL_TASK_KEYS), 77)
+        self.assertEqual(len(REAL_TASK_KEYS), 78)
         self.assertEqual(REAL_TASK_KEYS[-17], KEY)
         self.assertEqual(REAL_TASK_KEYS[-16], "RUN_GROWTH_HALO")
         self.assertEqual(REAL_TASK_KEYS[-15], "RUN_WHITE_DRAGON")

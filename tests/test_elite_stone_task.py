@@ -180,8 +180,8 @@ def run_stone(flow, rounds=1):
 
 class EliteStoneCatalogPolicyTests(unittest.TestCase):
     def test_catalog_replaces_old_sell_strategy_and_keeps_directory_size(self):
-        self.assertEqual(len(TASKS), 101)
-        self.assertEqual(len(REAL_TASK_KEYS), 77)
+        self.assertEqual(len(TASKS), 102)
+        self.assertEqual(len(REAL_TASK_KEYS), 78)
         self.assertEqual(REAL_TASK_KEYS[-24:-9],
                          ("RUN_ANCIENT_FORMULA", "RUN_BEAST_INVASION", "RUN_PET_TOWER", "RUN_LIVENESS", "RUN_ARENA", "RUN_PET_ARENA", "RUN_ACCEPT_DAILY_TASKS", "RUN_GROWTH_DAN", "RUN_GROWTH_HALO", "RUN_WHITE_DRAGON", "RUN_CELEBRATION", "RUN_TIME_ENERGY", "RUN_LANDING_NEW", "RUN_FAIRY_FEED", "RUN_PET_COLLECT"))
         self.assertIn(KEY, REAL_TASK_KEYS)

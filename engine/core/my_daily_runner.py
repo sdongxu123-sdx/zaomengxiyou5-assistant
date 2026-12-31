@@ -5,7 +5,7 @@ import contextlib
 import sys
 from datetime import datetime
 from pathlib import Path
-from my_daily_execution import TaskFlow, BatchFatal, TaskLocalStop, FATAL_EXIT, load_shops, run_tasks, classify_task_output
+from my_daily_execution import TaskFlow, BatchFatal, TaskLocalStop, TaskRecoveryStop, FATAL_EXIT, load_shops, run_tasks, classify_task_output
 
 
 def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_errors=None):
@@ -32,6 +32,8 @@ def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_
     source_login = login or original_login
     guard = None
     bound_rid = None
+    running_key = None
+    reported_role_title = None
     identity = (str(da.UID), int(da.RECORD_INDEX))
 
     def save(report):
@@ -39,7 +41,7 @@ def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_
         path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')
 
     def shared_login(*args, **kwargs):
-        nonlocal guard, bound_rid
+        nonlocal guard, bound_rid, reported_role_title
         if (str(da.UID), int(da.RECORD_INDEX)) != identity:
             raise BatchFatal('账号或存档设置发生变化')
         for attempt in range(2):
@@ -49,7 +51,7 @@ def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_
                     raw, _ = source_login(*args, **kwargs)
                 except (Exception, SystemExit) as exc:
                     raise BatchFatal('登录失败，未执行后续项目：' + str(exc)) from exc
-                guard = TaskFlow(raw, shops, identity[0])
+                guard = TaskFlow(raw, shops, identity[0], recovery_enabled=True)
             try:
                 reply = guard.request('connector.entryHandler.entry', {'index': identity[1], 'userAgent': guard.user_agent})
                 if reply.get('error') or reply.get('code', 200) != 200 or not isinstance(reply.get('info'), dict):
@@ -59,6 +61,17 @@ def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_
                     guard.halted = True
                     raise BatchFatal('重连后的实际存档发生变化')
                 bound_rid = current_rid
+                guard.checkpoint()
+                try:
+                    from lanyue_xianjing_runner import activity_title
+                    title=activity_title(reply['info'])
+                    if title!=reported_role_title:
+                        print('__XIANJING_ACTIVITY_TITLE__'+title,flush=True)
+                        reported_role_title=title
+                    if running_key=='RUN_XIANJING_CLAIM':
+                        labels[running_key]=title
+                        print('[我的日常] 执行：'+title,flush=True)
+                except Exception:pass
                 return guard, reply['info']
             except BatchFatal:
                 raise
@@ -82,7 +95,8 @@ def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_
             return getattr(self.stream, name)
 
     def execute(key):
-        nonlocal guard
+        nonlocal guard, running_key
+        running_key=key
         labels[key] = log_task_name(key, base_labels.get(key,key), log_windows())
         if key in plan_errors or (key in BY_KEY and key not in job_map):
             reason = plan_errors.get(key, '原页面未设置或未确认当前存档的目标')
@@ -100,16 +114,38 @@ def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_
         da.RUN_MY_DAILY_FUN = bool(da.MY_DAILY_FUN_JOBS)
         if guard is not None:
             guard.begin_task()
-        print('[我的日常] 执行：' + labels.get(key, key), flush=True)
+        if key!='RUN_XIANJING_CLAIM':print('[我的日常] 执行：' + labels.get(key, key), flush=True)
         output = TaskOutput(sys.stdout)
         try:
             with contextlib.redirect_stdout(output):
                 da.main()
-        except Exception:
-            if guard is None or guard.batch_halted or not guard.halted:
+        except BatchFatal:
+            raise
+        except Exception as exc:
+            if guard is None or guard.batch_halted:
                 raise
+            if not guard.halted:
+                if not guard.write_attempts:raise
+                try:guard.deny_recover('本项运行异常：'+str(exc))
+                except TaskRecoveryStop:pass
         if guard is not None and guard.batch_halted:
             raise BatchFatal(guard.halt_reason or '请求未确认或触发付费保护')
+        if guard is not None and guard.recover_required:
+            reason=guard.halt_reason or '本项回包未确认'
+            checkpoint=guard.wallet_checkpoint
+            print('[我的日常] '+labels.get(key,key)+'：停止本项，不重发；重新连接只读核对存档和余额。',flush=True)
+            try:guard.close()
+            except Exception:pass
+            guard=None
+            try:
+                fresh,_=shared_login()
+                after=fresh.wallet_checkpoint
+                if checkpoint is None or after is None or any(a<b for a,b in zip(after,checkpoint)):
+                    raise BatchFatal('重连后点券或元宝扣减或无法确认，停止整批')
+            except Exception as exc:
+                raise BatchFatal('无法安全恢复后续任务：'+str(exc)) from exc
+            print('[我的日常] 已核对原账号/存档与点券元宝无扣减；保留本项失败记录，继续后续任务。',flush=True)
+            return {'status':'failed','message':reason+'；已重新核对存档及余额，未重发，后续任务继续'}
         if guard is not None and guard.halted:
             reason=guard.halt_reason or '本项保护条件未满足'
             status=guard.local_status

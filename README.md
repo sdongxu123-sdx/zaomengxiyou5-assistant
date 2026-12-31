@@ -4,7 +4,7 @@
 
 懒月工作台是一款面向《造梦西游5》玩家的综合辅助工具，将日常刷取、关卡挑战、角色养成、背包管理、对战与账号存档整合到统一界面。通过可重复使用的个性化方案，减少重复操作，让游戏进度与资源管理更加直观。
 
-[Windows 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.0-build11042) · [Android 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.0-build11043) · [问题反馈](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/issues)
+[Windows 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.0-build11044) · [Android 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.0-build11045) · [问题反馈](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/issues)
 
 ## 界面预览
 
@@ -57,7 +57,7 @@
 
 - 整合此前开发阶段的日常刷取、角色养成、副本、对战、联盟、背包和资源管理等功能。
 - Windows 与 Android 双端独立运行，统一公开版本；支持软件内检查更新、方案导入和快捷存档切换。
-- 完善游戏配置和活动适配、实际奖励与日志名称、任务失败和正常跳过的判定。
+- 完善角色专属活动、许愿池、任务异常后安全继续及背包仓库合并；游戏配置与奖励名称动态适配。
 - 优化移动端布局、开场动画、运行日志筛选与 BOSS 实时战况展示。
 
 旧开发构建保留为历史备份，不再单独列入正式版本公告。

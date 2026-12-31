@@ -405,7 +405,7 @@ class TimeEnergyCatalogPolicyTests(unittest.TestCase):
         self.assertEqual(c.VERSION, "1.0")
         self.assertEqual(len(c.TASKS), 101)
         self.assertEqual(len(c._TASKS), 101)
-        self.assertEqual(len(REAL_TASK_KEYS), 77)
+        self.assertEqual(len(REAL_TASK_KEYS), 78)
         self.assertEqual(REAL_TASK_KEYS[-13], "RUN_TIME_ENERGY")
         self.assertEqual(REAL_TASK_KEYS[-12], "RUN_LANDING_NEW")
         self.assertEqual(REAL_TASK_KEYS[-11], "RUN_FAIRY_FEED")

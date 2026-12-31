@@ -139,7 +139,7 @@ def run_fake(flow, index=0, **kwargs):
 class LandingCatalogPolicyTests(unittest.TestCase):
     def test_catalog_validator_and_legacy_isolation(self):
         self.assertEqual(catalog.VERSION, "1.0")
-        self.assertEqual(len(REAL_TASK_KEYS), 77)
+        self.assertEqual(len(REAL_TASK_KEYS), 78)
         self.assertEqual(REAL_TASK_KEYS[-13:-9], ("RUN_TIME_ENERGY", KEY, "RUN_FAIRY_FEED", "RUN_PET_COLLECT"))
         t = TASKS[KEY]
         self.assertEqual(t["label"], "新成长登录有礼 · 每日免费一档领奖")

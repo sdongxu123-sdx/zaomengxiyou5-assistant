@@ -142,27 +142,33 @@ def invoke(flow, key):
 
 
 class RewardCatalogTests(unittest.TestCase):
-    def test_catalog_batch_reuses_three_real_keys_without_new_options(self):
+    def test_catalog_batch_reuses_three_real_keys_with_opt_in_wish(self):
         self.assertEqual(catalog.VERSION, "1.0")
-        self.assertEqual(len(TASKS), 101)
-        self.assertEqual(len(REAL_TASK_KEYS), 77)
+        self.assertEqual(len(TASKS), 102)
+        self.assertEqual(len(REAL_TASK_KEYS), 78)
         self.assertEqual(REAL_TASK_KEYS.index(ARENA), REAL_TASK_KEYS.index("RUN_FOREST") + 1)
         self.assertEqual(REAL_TASK_KEYS[-24:-9],
                          ("RUN_ANCIENT_FORMULA", "RUN_BEAST_INVASION", "RUN_PET_TOWER", "RUN_LIVENESS", "RUN_ARENA", "RUN_PET_ARENA", "RUN_ACCEPT_DAILY_TASKS", "RUN_GROWTH_DAN", "RUN_GROWTH_HALO", "RUN_WHITE_DRAGON", "RUN_CELEBRATION", "RUN_TIME_ENERGY", "RUN_LANDING_NEW", "RUN_FAIRY_FEED", "RUN_PET_COLLECT"))
         for key, label, summary in (
             (ARENA, "竞技场 · 仅领上届奖励", "只领上届奖励 · 不报名不挑战"),
             (PET, "斗宠大会 · 仅领上届奖励", "只领上届奖励 · 不报名不挑战"),
-            (WISH, "许愿池 · 仅领上期奖励", "只领上期奖励 · 不参与本期许愿"),
+            (WISH, "许愿池", "上期领奖；可选下期许愿（消耗已有灵魂）"),
         ):
             task = TASKS[key]
             self.assertEqual((task["label"], task["original_name"], task["short_summary"]), (label, label, summary))
             self.assertFalse(task["paid"])
-            self.assertEqual(task["options"], [])
-            self.assertEqual(normalize_options(key, {}), {})
-            self.assertEqual(summarize_options(task, {}), summary)
+            if key==WISH:
+                self.assertEqual(normalize_options(key, {}), {"mode":"claim"})
+                self.assertEqual(normalize_options(key,{"mode":"ranked","wish_count":"max"}), {"mode":"ranked","wish_count":"max"})
+                self.assertEqual(summarize_options(task, {}), "只领取上期奖励")
+                self.assertIn("消耗灵魂",summarize_options(task,{"mode":"random","wish_count":"1"}))
+            else:
+                self.assertEqual(task["options"], [])
+                self.assertEqual(normalize_options(key, {}), {})
+                self.assertEqual(summarize_options(task, {}), summary)
             self.assertIn(key, {row[0] for row in PURE_TASKS})
             rules = "\n".join(task["rules"])
-            for phrase in ("不购买", "不重发", "点券和元宝"):
+            for phrase in (("不重发", "点券元宝", "灵魂") if key==WISH else ("不购买", "不重发", "点券和元宝")):
                 self.assertIn(phrase, rules)
 
     def test_engine_accepts_batch_and_policy_only_arms_own_adapter(self):
@@ -272,6 +278,24 @@ class WishRewardTests(unittest.TestCase):
         self.assertIn("reward", flow.info["everyWeekSetting"]["wish"]["wish_prev"])
         self.assertNotIn("wish_cur", flow.info["everyWeekSetting"]["wish"])
 
+    def test_previous_result_prints_only_verified_personal_winner_or_guarantee(self):
+        from game_version import config_table_path
+        import json
+        table=json.loads(config_table_path("Wish").read_text(encoding="utf-8-sig"))
+        row=next(r for r in table.values() if r.get("wishPos")==3)
+        info={"_id":"fixture-self"}
+        node={"pos":{"3":1}}
+        for users,expected in (({"fixture-self":1},"中奖"),({"fixture-other":1},"保底")):
+            out=io.StringIO()
+            with redirect_stdout(out):
+                reward._print_previous_results(info,{"last":{"3":{"id":row["id"],"rewardUser":users}}},"fixture",node)
+            self.assertIn(expected,out.getvalue())
+            self.assertNotIn("fixture-other",out.getvalue())
+        out=io.StringIO()
+        with redirect_stdout(out):
+            reward._print_previous_results(info,{"last":{"3":{"id":row["id"]}}},"fixture",node)
+        self.assertEqual(out.getvalue(),"")
+
     def test_wish_unparticipated_already_claimed_empty_or_no_period_never_writes(self):
         cases = ("no_record", "already", "empty_pos", "no_last_key")
         expected = {"no_record": "not_participated", "already": "already_claimed",
@@ -307,6 +331,59 @@ class WishRewardTests(unittest.TestCase):
                     invoke(flow, WISH)
                 self.assertEqual(flow.writes(), 0)
                 self.assertTrue(flow.halted)
+
+    def test_confirmed_wish_rejection_is_local_only_and_readback_is_required(self):
+        from my_daily_execution import TaskLocalStop
+        for error,status in (("背包空间不足","failed"),("未到领奖时间","skipped"),("奖励已领取","skipped"),("没有可领取的奖励","failed")):
+            with self.subTest(error=error):
+                flow=FakeRewardFlow()
+                original=flow.request
+                def request(route,params):
+                    if route==CLAIM_WISH:
+                        flow.requests.append((route,copy.deepcopy(params)))
+                        if error=="奖励已领取":
+                            flow.info["everyWeekSetting"]["wish"]["wish_prev"]["reward"]={"claimed":True}
+                        return {"code":500,"error":error}
+                    return original(route,params)
+                flow.request=request
+                guard=TaskFlow(flow,{},flow.uid)
+                with self.assertRaises(TaskLocalStop):invoke(guard,WISH)
+                self.assertFalse(guard.batch_halted)
+                self.assertEqual(guard.local_status,status)
+                self.assertEqual(flow.count(CLAIM_WISH),1)
+                self.assertEqual(flow.count(POOL),2)
+                self.assertEqual(flow.count(ENTRY),2)
+                guard.begin_task()
+                self.assertEqual(guard.request(WALLET,{})["code"],200)
+
+    def test_unknown_rejection_or_changed_snapshot_keeps_global_protection(self):
+        for fault in ("generic","wallet","bag","period","record","reward"):
+            with self.subTest(fault=fault):
+                flow=FakeRewardFlow()
+                original=flow.request
+                def request(route,params):
+                    if route==CLAIM_WISH:
+                        flow.requests.append((route,copy.deepcopy(params)))
+                        if fault=="wallet":flow.wallet["ticket"]-=1
+                        if fault=="bag":flow.info["bag"]["item"]["a"]["count"]+=1
+                        if fault=="period":flow.last_key="changed"
+                        if fault=="record":flow.info["everyWeekSetting"]["wish"]["wish_prev"]["pos"]={"4":1}
+                        reply={"code":500,"error":"背包空间不足" if fault!="generic" else "fixture failure"}
+                        if fault=="reward":reply["give"]=[{"type":"item","count":1}]
+                        return reply
+                    return original(route,params)
+                flow.request=request
+                guard=TaskFlow(flow,{},flow.uid)
+                with self.assertRaises(BatchFatal):invoke(guard,WISH)
+                self.assertTrue(guard.batch_halted)
+                self.assertEqual(flow.count(CLAIM_WISH),1)
+
+    def test_wish_missing_last_key_cannot_be_misclassified_as_no_previous_period(self):
+        flow=FakeRewardFlow()
+        flow.last_key=None
+        with self.assertRaisesRegex(RuntimeError,"上期期次缺失"):
+            invoke(flow,WISH)
+        self.assertEqual(flow.count(CLAIM_WISH),0)
 
     def test_wish_postcheck_anomalies_never_retry(self):
         cases = {}

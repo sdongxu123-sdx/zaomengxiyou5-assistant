@@ -60,7 +60,7 @@ class WorkbenchCase(unittest.TestCase):
 class CatalogAndOptionTests(unittest.TestCase):
     def test_catalog_covers_all_original_switches(self):
         self.assertEqual(VERSION, "1.0")
-        self.assertEqual(len(TASK_IDS), 101)
+        self.assertEqual(len(TASK_IDS), 102)
         self.assertEqual(
             list(DEFAULT_PLAN),
             ["RUN_VIP_GIFT", "RUN_MONTHCARD_REWARD", "RUN_FLUSHOU", "RUN_DEVOTE", "RUN_FOREST", "RUN_PET_TOWER"],
@@ -206,7 +206,7 @@ class StorageAndPlanTests(WorkbenchCase):
         self.assertEqual(state["settings"], {"pace": "standard", "mode": "demo"})
         # 已停用入口（RETIRED）不再出现在 bootstrap 的 task_options；其余保留默认值。
         active = [key for key in TASK_IDS if key not in RETIRED]
-        self.assertEqual(len(active), 89)
+        self.assertEqual(len(active), 90)
         self.assertEqual(len(state["task_options"]), len(active))
         for key in active:
             from lanyue.catalog import numeric_daily_options
@@ -530,7 +530,7 @@ class HttpTests(WorkbenchCase):
         status, headers, initial = self.request("GET", "/api/bootstrap")
         self.assertEqual(status, 200)
         self.assertEqual(initial["version"], "1.0")
-        self.assertEqual(len(initial["catalog"]["tasks"]), 101)
+        self.assertEqual(len(initial["catalog"]["tasks"]), 102)
         self.assertIsNone(initial["active_run"])
         _, _, updated = self.request("PUT", "/api/plan", {"plan": ["forest", "nightmare", "halo"]})
         self.assertEqual(updated["plan"], ["RUN_FOREST", "RUN_DEMON_TOWER", "RUN_HALO"])

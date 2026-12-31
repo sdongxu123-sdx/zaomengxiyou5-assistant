@@ -207,6 +207,103 @@ def move(flow,info,user,source,target,item_id,count,password='',refresh=None):
             'needs_password':reply.get('code')==502,'verified':verified}
     return result,after_info,after_user
 
+# Official one-key merge moves *every* common item. Before using it, prove
+# its complete affected set equals the exact list the user confirmed.
+SYNC_ROUTE = "scene.recordHandler.syncBagAndWarehouse"
+SYNC_DIRECTIONS = {("bag","warehouse"):1, ("warehouse","bag"):2}
+
+def stock_totals(info):
+    """Strict read-only map for all three locations, including unrelated stacks."""
+    bag=info.get("bag")
+    if not isinstance(bag,dict):
+        raise ValueError("未读到有效库存")
+    totals={}
+    for loc,table in TABLES.items():
+        raw=bag.get(table,{})
+        if not isinstance(raw,dict):
+            raise ValueError("库存格式异常")
+        sums={}
+        for key,row in raw.items():
+            if not isinstance(row,dict):
+                raise ValueError("库存道具格式异常")
+            pid=str(row.get("id",key))
+            count=row.get("count",0)
+            if not pid.isascii() or not pid.isdecimal() or pid.startswith("0") or type(count) not in (str,int) or not str(count).isascii() or not str(count).isdecimal():
+                raise ValueError("库存编号或数量格式异常")
+            count=int(count)
+            if count:
+                sums[pid]=sums.get(pid,0)+count
+        totals[loc]=sums
+    return totals
+
+def exact_merge_plan(info, source, target):
+    if (source,target) not in SYNC_DIRECTIONS:
+        raise ValueError("合并只支持背包与个人仓库")
+    totals=stock_totals(info)
+    return sorted([[pid,qty,totals[target][pid]] for pid,qty in totals[source].items() if pid in totals[target]])
+
+def merge_confirmed(flow,info,user,source,target,plan,password="",refresh=None):
+    """Exactly one official merge request; reconcile all counts and wallet.
+    Caller supplies the previously confirmed, lock-checked complete plan."""
+    if refresh is None or type(user.get("ticket")) is not int:
+        raise ValueError("库存或点券未核实，未合并")
+    before=stock_totals(info)
+    if not plan or plan!=exact_merge_plan(info,source,target):
+        raise ValueError("官方合并范围与确认的清单不同，未发送请求")
+    # Recheck lock, type and single-stack identity here as well as in the UI bridge.
+    rows=state(info,user)["rows"]
+    from collections import Counter
+    for pid,count,existing in plan:
+        targets=[r for r in rows if r["id"]==pid and r["location"] in (source,target)]
+        if (len(targets)!=2 or Counter(r["location"] for r in targets)!={source:1,target:1}
+                or any(r["locked"] is not False or r.get("bound") or r.get("extracted") for r in targets)
+                or targets[0]["kind"]!=targets[1]["kind"]):
+            raise ValueError("同物状态存在锁定或歧义，未合并")
+    expected={loc:dict(counts) for loc,counts in before.items()}
+    for pid,count,existing in plan:
+        expected[source].pop(pid)
+        expected[target][pid]=existing+count
+    params={"operateType":SYNC_DIRECTIONS[source,target]}
+    if password:params["password"]=password
+    reply=None
+    unknown=False
+    try:
+        reply=flow.request(SYNC_ROUTE,params)
+    except Exception:
+        unknown=True
+    if isinstance(reply,dict) and reply.get("code")==502:
+        return {"verified":False,"reason":"服务器要求二级密码，本次未执行，请检查设置。"},info,user
+    try:
+        after_info=refresh()
+        wallet=flow.request("connector.roleHandler.getUserInfo",{})
+        after_user=wallet.get("user") if isinstance(wallet,dict) and wallet.get("code")==200 and not wallet.get("error") else None
+        if not isinstance(after_user,dict):
+            raise ValueError("余额回读失败")
+        actual=stock_totals(after_info)
+    except Exception:
+        return {"verified":False,"reason":"合并请求已经提交，但库存或余额回读失败。请刷新核对，不要重复提交。"},info,user
+    wallet_ok=after_user.get("ticket")==user["ticket"]
+    for key in ("yuanbao","spirit"):
+        left=user.get(key,info.get(key));right=after_user.get(key,after_info.get(key))
+        if left is not None and left!=right:wallet_ok=False
+    success=isinstance(reply,dict) and reply.get("code")==200 and not reply.get("error") and not unknown
+    moved=reply.get("moved") if success else None
+    actual_moved=[]
+    if isinstance(moved,list):
+        for row in moved:
+            if not isinstance(row,dict) or type(row.get("count")) not in (str,int) or not str(row["count"]).isascii() or not str(row["count"]).isdecimal():
+                actual_moved=None;break
+            actual_moved.append([str(row.get("id")),int(row["count"])])
+    else:actual_moved=None
+    moved_ok=actual_moved is not None and sorted(actual_moved)==[[pid,count] for pid,count,_ in plan]
+    direction_ok=success and ("operateType" not in reply or str(reply["operateType"])==str(params["operateType"]))
+    verified=success and direction_ok and moved_ok and wallet_ok and actual==expected
+    reason=("请求结果未知，已回读但不可确认，请手动核对，未重发。" if unknown else
+            "服务器未确认合并，已回读核对，未重发。" if not success else
+            "实际转移范围、数量、方向或余额与确认不符，请手动核对，未重发。" if not verified else "")
+    return {"verified":bool(verified),"reason":reason},after_info,after_user
+
+
 def sell(flow,info,user,item_id,count,password='',refresh=None):
     cfg=props().get(str(item_id),{})
     item=next((v for k,v in entries(info,'bag').items() if str(v.get('id',k))==str(item_id)),{})

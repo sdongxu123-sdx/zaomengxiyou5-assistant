@@ -112,7 +112,7 @@ def run_fake(flow, index=0, **kwargs):
 class DragonCatalogPolicyTests(unittest.TestCase):
     def test_catalog_validator_and_policy_are_exact_and_isolate_legacy(self):
         self.assertEqual(catalog.VERSION, "1.0")
-        self.assertEqual(len(REAL_TASK_KEYS), 77)
+        self.assertEqual(len(REAL_TASK_KEYS), 78)
         self.assertEqual(REAL_TASK_KEYS[-15], KEY)
         self.assertEqual(REAL_TASK_KEYS[-14], "RUN_CELEBRATION")
         self.assertEqual(REAL_TASK_KEYS[-13], "RUN_TIME_ENERGY")

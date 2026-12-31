@@ -257,7 +257,7 @@ class HaloCatalogPolicyTests(unittest.TestCase):
     def test_catalog_engine_and_required_user_choices(self):
         self.assertEqual(catalog.VERSION, "1.0")
         self.assertEqual(len(catalog.TASKS), 101)
-        self.assertEqual(len(REAL_TASK_KEYS), 77)
+        self.assertEqual(len(REAL_TASK_KEYS), 78)
         self.assertEqual(REAL_TASK_KEYS[-16], KEY)
         self.assertEqual(REAL_TASK_KEYS[-15], "RUN_WHITE_DRAGON")
         self.assertEqual(REAL_TASK_KEYS[-14], "RUN_CELEBRATION")

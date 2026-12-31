@@ -142,6 +142,7 @@ REAL_TASK_KEYS = (
     "RUN_ARENA_REWARD",
     "RUN_PET_ARENA_REWARD",
     "RUN_WISH_POOL_REWARD",
+    "RUN_XIANJING_CLAIM",
     # v0.46：周常免费 PvE 批。旧镇妖塔和蛮荒的执行器只作协议参考，
     # 产品入口固定为独立的逐次回读适配器，不购买、不切层、不邀请队友。
     "RUN_DEMON_TOWER2",
@@ -260,7 +261,7 @@ REAL_TASK_KEYS = (
 # 与 my_daily_execution.PREPARE / FINISH 的白名单子集保持一致。
 _REAL_PREPARE = ("RUN_FLUSHOU", "RUN_GROWTH_BUFF", "RUN_WEEKEND_BUFF", "RUN_GROWTH_ACCEPTALL", "RUN_ACCEPT_DAILY_TASKS")
 _REAL_FINISH = ("RUN_CELEBRATION", "RUN_WEEKEND_ONLINE", "RUN_PERMANENT_FASHION", "RUN_FASHION_ONLINE",
-                "RUN_RELIC_TREASURE", "RUN_LIVENESS")
+                "RUN_RELIC_TREASURE", "RUN_XIANJING_CLAIM", "RUN_LIVENESS")
 # 组合入口与拆分入口重叠时，真实模式要求用户显式保留其中一种。
 _REAL_EXCLUSIVE = (
     ("RUN_GROWTH_CLAIM_ONLY", "RUN_GROWTH_POINT", "一键领取已经包含积分档位领奖"),
@@ -821,6 +822,14 @@ class LegacyEngine:
                     problems.append("成长十绝阵：本次最多场数只能选全部可用奖励次数或1 至 5 场。")
                 else:
                     config["GROWTH_HALO_ROUNDS"] = 0 if rounds == "all" else int(rounds)
+            elif key == "RUN_WISH_POOL_REWARD":
+                mode=options.get("mode","claim")
+                count=options.get("wish_count","1")
+                if mode not in ("claim","ranked","random") or count not in ("1","max"):
+                    problems.append("许愿池：执行方式或许愿次数无效。")
+                else:
+                    config["WISH_POOL_DAILY_MODE"]=mode
+                    config["WISH_POOL_DAILY_COUNT"]=count if mode!="claim" else "1"
             elif key == "RUN_CELEBRATION":
                 scope = options.get("scope", "all")
                 if not isinstance(scope, str) or scope not in {"all", "tasks", "levels"}:
@@ -994,6 +1003,10 @@ class LegacyEngine:
                             or any(v is not None and (type(v) is not int or v < 0) for v in (event.get("price"),event.get("balance")))):
                         continue
                     event = {k:event.get(k) for k in ("type","key","missing","price","balance","actor","stamp")}
+                elif kind == "xianjing_title":
+                    title=event.get("title")
+                    if title not in ("斗战胜佛","旃檀功德佛","瞬影天龙","显圣真君","净坛使者","金身罗汉","八部天龙","九尾圣狐","仙晶任务"):continue
+                    event={"type":"xianjing_title","title":title}
                 elif kind == "log":
                     event = {"type": "log", "text": redact_text(event.get("text", ""))}
                 elif kind == "report":

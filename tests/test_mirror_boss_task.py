@@ -201,8 +201,8 @@ def totals(flow):
 class MirrorCatalogPolicyTests(unittest.TestCase):
     def test_catalog_exposes_two_similar_real_strategies_without_new_directory_keys(self):
         self.assertEqual(catalog.VERSION, "1.0")
-        self.assertEqual(len(TASKS), 101)
-        self.assertEqual(len(REAL_TASK_KEYS), 77)
+        self.assertEqual(len(TASKS), 102)
+        self.assertEqual(len(REAL_TASK_KEYS), 78)
         self.assertEqual(REAL_TASK_KEYS[REAL_TASK_KEYS.index("RUN_ACT_GM") + 1:REAL_TASK_KEYS.index("RUN_ACT_GM") + 3], (XT, XL))
         self.assertEqual({row[0] for row in PURE_TASKS} >= {XT, XL}, True)
         for key, title in ((XT, "邪·唐僧"), (XL, "邪·龙女")):
@@ -337,6 +337,21 @@ class MirrorBehaviorTests(unittest.TestCase):
         result, sleeps = run_mirror(flow)
         self.assertEqual(result, {"completed": 0, "gained": {}})
         self.assertFalse(any(r in WRITES for r, _ in flow.requests))
+
+    def test_full_bag_log_is_actionable_and_never_starts_battle(self):
+        from my_daily_execution import classify_task_output
+        flow=FakeMirrorFlow()
+        flow.info["bag"]["item"]={"full":{"id":"999997","count":1,"isConsume":0}}
+        flow.info["bag"].update(itemBagMax=1,consumablesBagMax=5)
+        out=io.StringIO()
+        with patch("activity_availability.require_open"), redirect_stdout(out):
+            result=mirror.run(flow,flow.info,0,"xtang","normal",policy=POLICY,sleep=lambda _:None)
+        self.assertEqual(result,{"completed":0,"gained":{}})
+        self.assertFalse(any(r in WRITES for r,_ in flow.requests))
+        classified=classify_task_output(out.getvalue(),0)
+        self.assertEqual(classified["status"],"failed")
+        self.assertIn("背包空间不足",classified["message"])
+        self.assertIn("现余0格",classified["message"])
 
     def test_invalid_arguments_send_no_requests(self):
         flow = FakeMirrorFlow()

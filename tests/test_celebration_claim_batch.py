@@ -211,8 +211,8 @@ def run_fake(flow, scope="all", **kwargs):
 class PartyCatalogPolicyTests(unittest.TestCase):
     def test_catalog_validator_and_policy_are_exact_and_isolate_legacy(self):
         self.assertEqual(catalog.VERSION, "1.0")
-        self.assertEqual(len(TASKS), 101)
-        self.assertEqual(len(REAL_TASK_KEYS), 77)
+        self.assertEqual(len(TASKS), 102)
+        self.assertEqual(len(REAL_TASK_KEYS), 78)
         self.assertEqual(REAL_TASK_KEYS[-14], KEY)
         self.assertEqual(REAL_TASK_KEYS[-13], "RUN_TIME_ENERGY")
         self.assertEqual(REAL_TASK_KEYS[-12], "RUN_LANDING_NEW")
