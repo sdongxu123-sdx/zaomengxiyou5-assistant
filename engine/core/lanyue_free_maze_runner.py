@@ -1,4 +1,5 @@
 """造梦迷宫活跃：只挑战公开高通关率迷宫，逐局回读进度，满三次后仅领一次奖。"""
+from lanyue_reward_names import format_items
 from collections import Counter
 from fractions import Fraction
 import json
@@ -328,7 +329,7 @@ def run(flow, info, record_index, rounds, *, action="auto", rank="rate", sleep=t
         reported = _reward_gains(flow, committed, policy)
         claimed = True
         if reported:
-            print("[造梦迷宫] 回读任务已领取；回包点数：" + "、".join("%s×%d" % x for x in sorted(reported.items())))
+            print("[造梦迷宫] 回读任务已领取；回包点数：" + format_items("coin", reported))
         else:
             print("[造梦迷宫] 回读任务已领取；回包未列点数明细，未核对点数余额")
     print("[造梦迷宫] 结束：本次结算%d次，奖励%s" % (completed, "已确认领取标记" if claimed else "尚未领取"))

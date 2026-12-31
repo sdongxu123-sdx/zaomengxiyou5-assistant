@@ -5,6 +5,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request,urlopen
 URL="https://raw.githubusercontent.com/sdongxu123-sdx/zaomengxiyou5-assistant/main/lanyue/static/release-announcements.json"
 LIMIT=262144
+PUBLIC_BUILD_FLOOR={"windows":11042,"android":11043}
 def validate(data):
     if not isinstance(data,dict) or data.get("schema")!=1 or not isinstance(data.get("items"),list) or len(data["items"])>150: raise ValueError("invalid bulletin")
     result=[];seen=set()
@@ -29,13 +30,14 @@ def by_version(items):
 
 def read():
     local=validate(json.loads((Path(__file__).parent/"static"/"release-announcements.json").read_text(encoding="utf8")))
+    local=[r for r in local if r["build"]>=PUBLIC_BUILD_FLOOR[r["platform"]]]
     records=by_version(local);source="local"
     try:
         with urlopen(Request(URL,headers={"User-Agent":"LanyueWorkbench-Bulletins/1","Accept":"application/json"}),timeout=6) as resp:
             if urlsplit(resp.geturl()).scheme!="https" or urlsplit(resp.geturl()).hostname!="raw.githubusercontent.com": raise ValueError("invalid redirect")
             body=resp.read(LIMIT+1)
             if len(body)>LIMIT: raise ValueError("bulletin too large")
-        remote=by_version(validate(json.loads(body)))
+        remote=by_version(r for r in validate(json.loads(body)) if r["build"]>=PUBLIC_BUILD_FLOOR[r["platform"]])
         for key,row in remote.items():
             # The curated online summary replaces stale same-version history,
             # but never discards a locally installed newer public build.

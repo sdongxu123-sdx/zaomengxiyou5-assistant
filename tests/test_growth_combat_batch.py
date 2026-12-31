@@ -221,7 +221,7 @@ def labels(flow, name):
 
 class GrowthCatalogPolicyTests(unittest.TestCase):
     def test_catalog_exposes_two_configurable_combat_entries(self):
-        self.assertEqual(catalog.VERSION, "1.1")
+        self.assertEqual(catalog.VERSION, "1.0")
         self.assertEqual(len(TASKS), 101)
         self.assertEqual(len(REAL_TASK_KEYS), 77)
         # 前面新增了藏宝洞/黑市/妖王帖等日常入口，改用相对锚点确认两项紧接在任务册之后。

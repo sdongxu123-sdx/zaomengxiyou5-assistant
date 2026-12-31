@@ -1,10 +1,10 @@
 # 造梦西游5助手 · 懒月工作台
 
-**Lanyue Workbench · Windows v1.3 / Android v1.4** · 双端独立运行
+**Lanyue Workbench · Windows / Android v1.0** · 双端独立运行
 
 懒月工作台是一款面向《造梦西游5》玩家的综合辅助工具，将日常刷取、关卡挑战、角色养成、背包管理、对战与账号存档整合到统一界面。通过可重复使用的个性化方案，减少重复操作，让游戏进度与资源管理更加直观。
 
-[Windows 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.3-build11036) · [Android 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.4-build11037) · [全部版本](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases) · [问题反馈](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/issues)
+[Windows 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.0-build11042) · [Android 下载](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/tag/v1.0-build11043) · [问题反馈](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/issues)
 
 ## 界面预览
 
@@ -53,17 +53,14 @@
 
 使用前请选择自己的账号与存档，再创建或导入日常方案。更新前结束正在执行的任务；Android 请勿先卸载。Windows 更新专用 ZIP 不用于首次安装。早期未支持应用内更新的版本请通过正式发行包升级。
 
-## 最近两次更新
+## 正式首版 v1.0 · 2027-01-01
 
-**Windows v1.3 / Android v1.4** · 2026-12-30
+- 整合此前开发阶段的日常刷取、角色养成、副本、对战、联盟、背包和资源管理等功能。
+- Windows 与 Android 双端独立运行，统一公开版本；支持软件内检查更新、方案导入和快捷存档切换。
+- 完善游戏配置和活动适配、实际奖励与日志名称、任务失败和正常跳过的判定。
+- 优化移动端布局、开场动画、运行日志筛选与 BOSS 实时战况展示。
 
-- 优化挂机对战、BOSS 实时战况与输出调节体验；压缩设置留白，改善手机端保存和执行区域与页面切换。
-
-**Windows v1.2 / Android v1.3** · 2026-12-30
-
-- 改进对战设置与日常方案防误触，优化联盟仓库、手机布局与版本管理。
-
-完整更新说明见 [版本发布记录](https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases)。
+旧开发构建保留为历史备份，不再单独列入正式版本公告。
 
 ## 开源与使用说明
 

@@ -289,7 +289,7 @@ def run_novice(flow, sleeps=None, policy=None, slot=0):
 
 class TaskbookCatalogPolicyTests(unittest.TestCase):
     def test_catalog_exposes_two_fixed_taskbook_entries_and_keeps_directory_size(self):
-        self.assertEqual(catalog.VERSION, "1.1")
+        self.assertEqual(catalog.VERSION, "1.0")
         self.assertEqual(len(TASKS), 101)
         self.assertEqual(len(REAL_TASK_KEYS), 77)
         self.assertEqual(REAL_TASK_KEYS.index(GROWTH), REAL_TASK_KEYS.index("RUN_PET_ARENA_SIGNUP") + 1)

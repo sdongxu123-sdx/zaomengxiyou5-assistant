@@ -323,7 +323,7 @@ class WeeklyCatalogPolicyTests(unittest.TestCase):
         self.assertNotIn("manhuang",runner._normalize("main_stage_status",raw))
 
     def test_catalog_and_round_choices(self):
-        self.assertEqual(catalog.VERSION, "1.1")
+        self.assertEqual(catalog.VERSION, "1.0")
         self.assertEqual(len(TASKS), 101)
         self.assertEqual(len(REAL_TASK_KEYS), 77)
         self.assertEqual(list(REAL_TASK_KEYS[REAL_TASK_KEYS.index("RUN_WISH_POOL_REWARD") + 1:][:2]), [TOWER, MAN])

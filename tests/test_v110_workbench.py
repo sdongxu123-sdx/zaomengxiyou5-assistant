@@ -22,7 +22,7 @@ from lanyue.service import ValidationError, ConflictError, EngineNotReady
 
 class ReleaseTests(unittest.TestCase):
     def test_version_is_consistent(self):
-        self.assertEqual(catalog.VERSION, '1.1')
+        self.assertEqual(catalog.VERSION, '1.0')
         manifest = (ROOT/'desktop/app.manifest').read_text('utf8')
         cs = (ROOT/'desktop/LanyueDesktop.cs').read_text('utf-8-sig')
         self.assertIn('version="1.1.0.0"', manifest)
@@ -178,7 +178,7 @@ class ScopedTests(unittest.TestCase):
                             self.assertEqual(resp.status,status)
                             if status==200:
                                 self.assertEqual(result['farm_preference'],self.pref)
-                            self.assertIn('LanyueWorkbench/1.1',resp.getheader('Server'))
+                            self.assertIn('LanyueWorkbench/1.0',resp.getheader('Server'))
                         finally:
                             conn.close()
             finally:

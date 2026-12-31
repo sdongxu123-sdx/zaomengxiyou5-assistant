@@ -3045,20 +3045,36 @@ def run_stove(flow, info=None):
     from game_version import feature_config_path
     with open(feature_config_path("PetElfLottery"), encoding="utf-8") as stream:
         row = json.load(stream)["1"]
+    def natural(value, label):
+        if isinstance(value, str) and value.isascii() and value.isdecimal() and len(value)<=12:
+            value=int(value)
+        if type(value) is not int or value<0:
+            raise RuntimeError("[聚灵池] %s格式异常，停止" % label)
+        return value
+    def used_count(snapshot):
+        if not isinstance(snapshot, dict):
+            raise RuntimeError("[聚灵池] 存档格式异常，停止")
+        daily = snapshot.get("everyDaySetting")
+        if not isinstance(daily, dict):
+            raise RuntimeError("[聚灵池] 缺少每日状态，停止")
+        # Per-day settings use a sparse counter map: a missing map or
+        # missing ordinary-pool key is the documented original zero case.
+        counts = daily.get("petElfLottery", {})
+        if not isinstance(counts, dict):
+            raise RuntimeError("[聚灵池] 每日次数格式异常，停止")
+        return natural(counts.get("1", 0), "每日次数")
     info = refresh()
-    vip = int((info.get("vip") or {}).get("level") or 0)
-    quotas = [int(x) for x in row["vipFreeNum"].split(";")]
+    used = used_count(info)
+    vip_rec = info.get("vip", {})
+    if not isinstance(vip_rec, dict):
+        raise RuntimeError("[聚灵池] VIP记录格式异常，停止")
+    vip = natural(vip_rec.get("level", 0), "VIP等级")
+    raw_quotas = row.get("vipFreeNum") if isinstance(row, dict) else None
+    if not isinstance(raw_quotas, str) or not raw_quotas:
+        raise RuntimeError("[聚灵池] 官方免费次数配置无效，停止")
+    quotas = [natural(x, "官方免费次数") for x in raw_quotas.split(";")]
     if not 0 <= vip < len(quotas):
         raise RuntimeError("[聚灵池] VIP等级不在配置范围")
-    daily = info.get("everyDaySetting")
-    if not isinstance(daily, dict):
-        raise RuntimeError("[聚灵池] 缺少每日状态，停止")
-    counts = daily.get("petElfLottery", {})
-    if not isinstance(counts, dict):
-        raise RuntimeError("[聚灵池] 每日次数格式异常，停止")
-    used = int(counts.get("1", 0))
-    if used < 0:
-        raise RuntimeError("[聚灵池] 每日次数异常，停止")
     if quotas[vip] <= used:
         print("[聚灵池] VIP%s免费次数%s/%s，跳过（不消耗聚灵石或点券）" % (vip, used, quotas[vip]))
         return
@@ -3067,7 +3083,7 @@ def run_stove(flow, info=None):
     if reply.get("consume"):
         raise RuntimeError("[聚灵池] 免费聚灵出现非预期消耗：%s" % reply["consume"])
     after = refresh()
-    after_used = int(((after.get("everyDaySetting") or {}).get("petElfLottery") or {}).get("1", 0))
+    after_used = used_count(after)
     after_ticket = ticket()
     if after_used != used + 1 or after_ticket != before_ticket:
         raise RuntimeError("[聚灵池] 核对异常：次数%s→%s；点券%s→%s" % (used, after_used, before_ticket, after_ticket))

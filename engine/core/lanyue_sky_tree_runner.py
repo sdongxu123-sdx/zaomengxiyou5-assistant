@@ -1,4 +1,5 @@
 """天树王每日免费手打：只拾取物品，逐场核对免费计数、钱包与实际入包。"""
+from lanyue_reward_names import format_items
 from collections import Counter
 import json
 import random
@@ -405,7 +406,7 @@ def run(flow, info, record_index, stage, rounds, *, sleep=time.sleep, policy=Non
         total_gained.update(attempt_gains)
         total_reported.update(attempt_reported)
         if attempt_gains:
-            detail = "、".join("%s×%d" % x for x in sorted(attempt_gains.items()))
+            detail = format_items("item", attempt_gains)
             print("[天树王·%s] 第%d场，核对物品入包：%s；今日共享%d/%d" % (chosen["name"], completed, detail, used, maximum))
         else:
             print("[天树王·%s] 第%d场无物品入包，已核对免费次数%d/%d" % (chosen["name"], completed, used, maximum))

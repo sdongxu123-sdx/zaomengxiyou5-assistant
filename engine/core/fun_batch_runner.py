@@ -1,4 +1,4 @@
-"""趣味活动批量执行；复用现有功能，异常停止，不重试。"""
+"""附加任务批量执行；复用现有功能，异常停止，不重试。"""
 import argparse,json,os
 from pathlib import Path
 from datetime import datetime
@@ -17,7 +17,10 @@ def execute(flow,account,slot,jobs):
             kind=job['kind'];args=dict(job.get('args',{}))
             if kind not in KINDS:raise ValueError('未知批量项目')
             row={'kind':kind,'args':args,'phase':'pending'};report['jobs'].append(row);save()
-            print('[趣味活动] 开始：'+job['label'],flush=True)
+            label={'black':'黑市','reward':'灵宠采集领奖','start':'灵宠采集派遣',
+                   'cycle':'灵宠采集并派遣','card':'妖王帖','cave':'藏宝洞',
+                   'publish':'藏宝洞收益','feed':'幻兽灵魂喂养','dispatch':'幻兽派遣'}.get(kind,job['label'])
+            print('[任务] 开始：'+label,flush=True)
             info,user=read()
             if kind=='black':
                 import black_market_daily
@@ -74,7 +77,7 @@ def execute(flow,account,slot,jobs):
                     if kind=='start':
                         state=pet.status(info,user);current_slot=state['slots'][args['pos']]
                         if current_slot.get('collectId') and not current_slot.get('reward'):
-                            row['phase']='skipped';save();print('[趣味活动] 该位置尚在采集或未领奖，跳过派遣，不覆盖',flush=True);continue
+                            row['phase']='skipped';save();print('[灵宠采集] 该位置尚在采集或未领奖，跳过派遣，不覆盖',flush=True);continue
                         if args.get('auto'):
                             animals=[x for x in state['pets'] if not x['busy']]
                             if not animals:
@@ -82,7 +85,7 @@ def execute(flow,account,slot,jobs):
                             chosen=animals[0];args=dict(args);args['entity']=chosen['entityId'];args['gear']=min(int(args.get('gear',0)),int(state['collectGear']))
                             print('[宠物采集] 自动选择 %s（%s级，%s）'%(chosen['name'],chosen['level'],('3小时','6小时','12小时')[int(args['gear'])]),flush=True)
                     if kind=='reward' and not pet.status(info,user)['slots'][args['pos']]['finished']:
-                        row['phase']='skipped';save();print('[趣味活动] 采集未完成或已领取，跳过',flush=True);continue
+                        row['phase']='skipped';save();print('[灵宠采集] 采集未完成或已领取，跳过',flush=True);continue
                     if kind=='buy':
                         cfg=pet.scrolls().get(str(args.get('shop')))
                         if not cfg:raise ValueError('商品不在仙魄商店配置中')
@@ -105,11 +108,11 @@ def execute(flow,account,slot,jobs):
                         raise RuntimeError('操作未完成：'+str(reason)+'；停止后续项目，不自动重发')
                 payload=pet.status(info,user);payload.update(account=str(account.get('username','')),slot=slot)
                 print('__PET_UTILITY_STATE__'+json.dumps(payload,ensure_ascii=False),flush=True)
-            row.update(phase='complete',result=result);save();print('[趣味活动] 完成：'+job['label'],flush=True)
+            row.update(phase='complete',result=result);save();print('[任务] 完成：'+label,flush=True)
         report['status']='complete';save()
     except Exception:
         report['status']='stopped';save();raise
-    finally:print('[趣味活动] 报告：'+str(path),flush=True)
+    finally:print('[任务] 报告：'+str(path),flush=True)
 def main():
     p=argparse.ArgumentParser();p.add_argument('--plan',required=True);a=p.parse_args();plan=json.loads(a.plan)
     account=json.loads((ROOT/'account.local.json').read_text(encoding='utf-8-sig'));slot=int(account['record_index'])

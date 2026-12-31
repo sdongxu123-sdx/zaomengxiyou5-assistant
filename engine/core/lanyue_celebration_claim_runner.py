@@ -3,6 +3,7 @@
 不接取或补做活动、不参加付费档、不购买、不重试。正式服配置时间窗可能已经
 过期，而存档仍明确开放；是否开放只以刷新后的服务器存档状态为准。
 """
+from lanyue_reward_names import reward_name
 from collections import Counter
 import copy
 import time
@@ -250,7 +251,7 @@ def _claim_tasks(flow, info, slot, policy, sleep, state, rows, wallet, totals, f
         claimed += 1
         result["claimed_tasks"].append(qid)
         gains["holidayMoney"] = gains.get("holidayMoney", 0) + task["amount"]
-        print("[盛典福利] 任务%s“%s”已领取：盛典积分+%s，核对通过" % (qid, task["name"], task["amount"]))
+        print("[盛典福利] 任务“%s”已领取：%s +%s，核对通过" % (task["name"], reward_name("coin", "holidayMoney"), task["amount"]))
     return state, rows, totals, free, runes
 
 
@@ -307,7 +308,7 @@ def _claim_levels(flow, info, slot, policy, sleep, state, rows, wallet, totals, 
         state, rows, totals, free, runes = after_state, after_rows, fresh_totals, expected, fresh_runes
         result["claimed_levels"].append(lid)
         gains[pid] = gains.get(pid, 0) + amount
-        print("[盛典福利] 普通档%s“%s”已领取：%s×%s，核对入包通过" % (lid, level["name"], pid, amount))
+        print("[盛典福利] 普通档%s“%s”已领取：%s×%s，核对入包通过" % (lid, level["name"], reward_name("item", pid), amount))
     return state, rows, totals, free, runes
 
 

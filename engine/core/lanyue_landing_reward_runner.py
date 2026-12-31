@@ -1,4 +1,5 @@
 """新成长登录有礼：只按真实进度领取当天免费一档，逐项核对物品入包。"""
+from lanyue_reward_names import format_items
 from collections import Counter
 import time
 
@@ -202,5 +203,5 @@ def run_landing_reward(flow, info, record_index, *, sleep=time.sleep, policy=Non
     _same_wallet(flow, wallet, "新成长登录有礼到账核对")
     gains = {pid: amount for pid, amount, _ in items}
     print("[新成长登录有礼] 已领取第%d天“%s”一档并核对入包：%s" % (
-        next_day, name, "、".join("%s×%d" % row[:2] for row in items)))
+        next_day, name, format_items("item", gains)))
     return {"status": "claimed", "day": next_day, "claimed": 1, "gains": gains}

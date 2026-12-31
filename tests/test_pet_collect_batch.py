@@ -218,7 +218,7 @@ class PetCollectPolicyTests(unittest.TestCase):
         from my_daily_catalog import PURE_TASKS
         from my_daily_policy import configure
         import daily_auto
-        self.assertEqual(c.VERSION, "1.1")
+        self.assertEqual(c.VERSION, "1.0")
         self.assertEqual(len(c.TASKS), 101)
         self.assertEqual(len(c._TASKS), 101)
         self.assertEqual(len(REAL_TASK_KEYS), 77)

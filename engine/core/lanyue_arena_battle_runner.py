@@ -11,6 +11,7 @@ from pathlib import Path
 import time
 
 from game_version import latest_config_folder
+from lanyue_reward_names import reward_name
 
 BEIJING = timezone(timedelta(hours=8))
 KINDS = {
@@ -263,6 +264,7 @@ def run(flow, info, record_index, kind, max_rounds=0, mode="lowest", *, sleep=ti
     if not isinstance(schedule, tuple) or len(schedule) != 7 or any(type(v) is not int or v <= 0 for v in schedule):
         raise ValueError("竞技对战：额度策略无效")
     spec, label = KINDS[kind], KINDS[kind]["label"]
+    currency = reward_name("coin", spec["money"])
     fresh = _refresh(flow, info, record_index, label)
     state = _state(flow, fresh, kind, day, schedule, label)
     if not state["enrolled"]:
@@ -309,14 +311,14 @@ def run(flow, info, record_index, kind, max_rounds=0, mode="lowest", *, sleep=ti
             _fail(flow, "结算后当日免费次数未恰好增加一次，停止")
         gain = after["money"] - state["money"]
         if gain < 0 or (gain == 0 and state["enrolled"]):
-            _fail(flow, "结算后竞技币余额异常或已报名却未增加；不假定奖励到账，停止")
+            _fail(flow, "结算后%s余额异常或已报名却未增加；不假定奖励到账，停止" % currency)
         if gain == 0:
-            print("[%s] 本周未报名；免费对战计数已核对，未见币/功勋奖励到账。" % label, flush=True)
+            print("[%s] 本周未报名；免费对战计数已核对，未见%s奖励到账。" % (label, currency), flush=True)
         if _wallet(flow) != wallet:
             _fail(flow, "结算回读时钱包与基线不符，停止")
         completed += 1
         gained += gain
-        print("[%s] 第%d场已由刷新存档确认：币 +%d，今日免费计数 %d/%d。" % (label, completed, gain, after["used"], after["limit"]), flush=True)
+        print("[%s] 第%d场已由刷新存档确认：%s +%d，今日免费计数 %d/%d。" % (label, completed, currency, gain, after["used"], after["limit"]), flush=True)
         if completed < budget:
             sleep(spec["round_wait"])
     if max_rounds > completed == remaining:
@@ -324,5 +326,5 @@ def run(flow, info, record_index, kind, max_rounds=0, mode="lowest", *, sleep=ti
         quota_notice("RUN_ARENA" if kind=="arena" else "RUN_PET_ARENA", max_rounds-completed)
         print("[%s] 次数不足，已停止" % label)
     status = "completed" if completed >= budget else ("exhausted" if state["used"] >= state["limit"] else "no_opponent")
-    print("[%s] 本次确认 %d 场；新增币 %d；未使用点券续战，不宣称胜率或尚未到账的奖励。" % (label, completed, gained), flush=True)
+    print("[%s] 本次确认 %d 场；%s +%d；未使用点券续战。" % (label, completed, currency, gained), flush=True)
     return {"kind": kind, "completed": completed, "gain_money": gained, "status": status}

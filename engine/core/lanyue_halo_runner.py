@@ -4,6 +4,7 @@
 决定服务器当前关卡、所选奖励档位和本次最多尝试几局，并在局与局之间使用
 最新服务器次数；不购买次数、不切换账号或存档。
 """
+from lanyue_reward_names import stage_name
 import time
 import re
 
@@ -60,7 +61,7 @@ def run_rounds(flow, info, record_index, target_score, times, *, runner=None, sl
             print("[十绝阵] 当前奖励次数已用完，本次实际执行%d局后正常停止" % index)
             return True
         print("[十绝阵] 第%d/%d局；当前关卡%s，%s分档，服务器奖励次数%s"
-              % (index + 1, times, dungeon_id, target_score, remain), flush=True)
+              % (index + 1, times, stage_name(dungeon_id), target_score, remain), flush=True)
         try:
             ok = runner(flow, info, dungeon_id, record_index, target_score)
         except Exception:

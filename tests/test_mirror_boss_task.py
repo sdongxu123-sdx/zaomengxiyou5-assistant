@@ -200,7 +200,7 @@ def totals(flow):
 
 class MirrorCatalogPolicyTests(unittest.TestCase):
     def test_catalog_exposes_two_similar_real_strategies_without_new_directory_keys(self):
-        self.assertEqual(catalog.VERSION, "1.1")
+        self.assertEqual(catalog.VERSION, "1.0")
         self.assertEqual(len(TASKS), 101)
         self.assertEqual(len(REAL_TASK_KEYS), 77)
         self.assertEqual(REAL_TASK_KEYS[REAL_TASK_KEYS.index("RUN_ACT_GM") + 1:REAL_TASK_KEYS.index("RUN_ACT_GM") + 3], (XT, XL))

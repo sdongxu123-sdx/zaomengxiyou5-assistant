@@ -7,6 +7,7 @@ manual 保留为明确选择的“通关但不翻牌”；sweep 是明确选择�
 每轮消耗 10 速通能量，只对已通关关生效，绝不冒充免费翻牌。
 """
 import random
+import re
 import time
 
 from version_adaptation import stage_ids
@@ -96,6 +97,72 @@ def _choose_stage(info, mid, end, times, spent):
     return 0, None
 
 
+def _confirmed_full_bag(info):
+    # The official inventory divides ordinary and consumable item slots.
+    # Only label a category full when its capacity AND positive occupied
+    # slots are known. A sparse/unknown snapshot is not evidence of fullness.
+    bag = info.get("bag") if isinstance(info, dict) else None
+    if not isinstance(bag, dict) or not isinstance(bag.get("item"), dict):
+        return ()
+    maximum = [bag.get("itemBagMax"), bag.get("consumablesBagMax")]
+    if any(type(v) is not int or v <= 0 for v in maximum):
+        return ()
+    counts = [0, 0]
+    props = None
+    for key, row in bag["item"].items():
+        if not isinstance(row, dict) or type(row.get("count")) is not int or row["count"] < 0:
+            return ()
+        if not row["count"]:
+            continue
+        kind = row.get("isConsume")
+        if kind is None:
+            if props is None:
+                try:
+                    from game_version import config_table_path
+                    import json
+                    props = json.loads(config_table_path("Prop").read_text(encoding="utf-8-sig"))
+                except (OSError, ValueError, TypeError):
+                    return ()
+            pid = str(row.get("id", key))
+            item = props.get(pid) if isinstance(props, dict) else None
+            kind = item.get("isConsume") if isinstance(item, dict) else None
+        if type(kind) is not int or kind not in (0, 1):
+            return ()
+        counts[kind] += 1
+    if any(used > cap for used, cap in zip(counts, maximum)):
+        return ()
+    return tuple(name for name, used, cap in zip(("普通物品", "消耗品"), counts, maximum) if used == cap)
+
+
+class _ConfirmedFlipRefusal(RuntimeError):
+    pass
+
+
+def _confirmed_flip_refusal(reply):
+    # Accept only exact, known business rejections with no reward/consumption
+    # indicated. A generic failure, timeout, malformed reply or unexpected
+    # payment is not a safe local-stop signal.
+    if not isinstance(reply, dict) or type(reply.get("code")) is not int or reply["code"] == 200:
+        return None
+    error = reply.get("error")
+    if not isinstance(error, str):
+        return None
+    error = error.strip()
+    if not (re.fullmatch(r"(?:普通物品|普通|物品|消耗品|道具)?背包(?:空间不足|空位不足|已满|不足)[！!。]?", error)
+            or error in ("免费翻牌次数不足", "免费翻牌次数已用完", "免费翻牌次数已用尽", "今日免费翻牌次数已用完", "今日免费翻牌次数已用尽")):
+        return None
+    if reply.get("consume") not in (None, []) or reply.get("give") not in (None, []) or reply.get("drops") not in (None, []):
+        return None
+    return error
+
+
+def _stop_local(flow, message):
+    deny = getattr(flow, "deny_task", None)
+    if callable(deny):
+        deny(message)
+    raise RuntimeError("[精英] " + message)
+
+
 def _claim_free_card(flow):
     """读取服务器本次牌面并只翻首张免费牌；不买牌、不续翻。"""
     cards = flow.request("scene.copyHandler.getCard", {})
@@ -110,7 +177,12 @@ def _claim_free_card(flow):
     if not isinstance(turned, dict):
         _fail(flow, "翻牌回包格式异常，停止且不重发")
     if not _ok(turned):
-        _fail(flow, "免费翻牌未成功，停止后续轮次且不重发")
+        refusal = _confirmed_flip_refusal(turned)
+        if refusal:
+            raise _ConfirmedFlipRefusal(refusal)
+        code = turned.get("code")
+        detail = "（服务端状态码%s，拒绝原因未确认）" % code if type(code) is int else "（缺少有效状态码）"
+        _fail(flow, "免费翻牌未成功" + detail + "，停止后续轮次且不重发")
     _no_consume(flow, turned, "翻牌出现非预期消耗，停止后续轮次")
     give = turned.get("give")
     if give is None:
@@ -188,6 +260,14 @@ def _run_checked(flow, info, record_index, mid, mode, times, end, sleep):
                 print("[精英] 所选范围没有已通关且仍有免费次数的关，跳过，不发送开局请求")
             break
         tag = "精英·%s" % chosen
+        if mode in ("card", "stone"):
+            full = _confirmed_full_bag(current)
+            if full:
+                reason = "%s背包空间不足，至少预留1格再翻牌；未发送本轮开局请求" % "、".join(full)
+                if completed:
+                    _stop_local(flow, "已核对完成%d轮；%s，停止剩余轮次" % (completed, reason))
+                print("[%s] %s，跳过" % (tag, reason))
+                return 0
         # 仅显式范围可以切换关卡；ticket/元宝基线跨步骤保持不变。
         if mode == "sweep":
             energy = current.get("sweepEnergy")
@@ -283,7 +363,28 @@ def _run_checked(flow, info, record_index, mid, mode, times, end, sleep):
                 _fail(flow, "结算后点券或元宝变化，已停止")
             flipped = False
             if mode in ("card", "stone"):
-                rewards += _claim_free_card(flow)
+                identity = (current.get("uid"), current.get("_id") or current.get("rid"))
+                daily = current.get("everyDaySetting")
+                reset = daily.get("resetTime") if isinstance(daily, dict) else None
+                energy = current.get("sweepEnergy")
+                try:
+                    rewards += _claim_free_card(flow)
+                except _ConfirmedFlipRefusal as exc:
+                    # The boss settlement succeeded, but the card request
+                    # explicitly rejected an unmodified reward. Re-read the
+                    # current save rather than retrying any battle or card.
+                    updated = fresh_info()
+                    now = _round_record(updated, chosen)
+                    daily = updated.get("everyDaySetting")
+                    after_reset = daily.get("resetTime") if isinstance(daily, dict) else None
+                    if (not all(identity) or (updated.get("uid"), updated.get("_id") or updated.get("rid")) != identity
+                            or type(reset) is not int or reset <= 0 or after_reset != reset
+                            or now is None or now["dailyCount"] != rec["dailyCount"]+1
+                            or now["passNum"] < rec["passNum"]
+                            or type(energy) is not int or energy < 0 or updated.get("sweepEnergy") != energy
+                            or _wallet(flow) != wallet):
+                        _fail(flow, "免费翻牌明确拒绝（%s），但存档、次数、速通能量或钱包未确认，停止且不重发" % exc)
+                    _stop_local(flow, "免费翻牌明确拒绝：%s；本关已结算、次数及点券元宝已核对，保留已获得奖励，不重发，停止剩余精英轮次" % exc)
                 if _wallet(flow) != wallet:
                     _fail(flow, "翻牌后点券或元宝变化，已停止")
                 flipped = True

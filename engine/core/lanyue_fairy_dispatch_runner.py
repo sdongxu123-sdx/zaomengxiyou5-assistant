@@ -4,6 +4,7 @@
 不发送点券刷新、提前召回、立即完成或购买次数。每次写入后重新进入存档，
 逐项对照官方任务/奖励表、派遣槽位、每日次数、钱包和背包；异常立即停止。
 """
+from lanyue_reward_names import format_items
 from collections import Counter
 from lanyue_fairy_preference_policy import normalize, rank, positions as preference_positions
 import copy
@@ -508,7 +509,7 @@ def run_fairy_dispatch(flow, info, record_index, *, claim_first=True, sleep=time
             state = after_state
             result["claimed"].append(pos)
             result["gains"].update(expected)
-            print("%s已领取档位%d：%s" % (LABEL, pos, "、".join("%s×%d" % x for x in sorted(expected.items()))))
+            print("%s已领取档位%d：%s" % (LABEL, pos, format_items("item", expected)))
         elif candidate[0] == "dispatch":
             pos, ids = candidate[1], candidate[2]
             name = state["slots"][pos]["name"]

@@ -143,7 +143,7 @@ def invoke(flow, key):
 
 class RewardCatalogTests(unittest.TestCase):
     def test_catalog_batch_reuses_three_real_keys_without_new_options(self):
-        self.assertEqual(catalog.VERSION, "1.1")
+        self.assertEqual(catalog.VERSION, "1.0")
         self.assertEqual(len(TASKS), 101)
         self.assertEqual(len(REAL_TASK_KEYS), 77)
         self.assertEqual(REAL_TASK_KEYS.index(ARENA), REAL_TASK_KEYS.index("RUN_FOREST") + 1)

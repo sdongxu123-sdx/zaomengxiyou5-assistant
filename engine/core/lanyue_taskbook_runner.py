@@ -1,4 +1,5 @@
 """新手与成长任务册：只接取免费 PvE 成长任务，或领取服务器已完成的新手奖励。"""
+from lanyue_reward_names import format_items
 from collections import Counter
 import time
 
@@ -386,12 +387,12 @@ def run_novice_claim(flow, info, record_index, *, sleep=time.sleep, policy=None)
         gains.update(task["items"])
         if give is not None:
             reported.update({kind + "." + sub: count for (kind, sub), count in actual_give.items() if kind != "item"})
-        print("[新手有礼] 已领取并回读：%s" % task["name"])
+        print("[新手有礼] 已领取并回读：%s；物品奖励：%s" % (task["name"], format_items("item", task["items"]) or "无"))
     if not claimed:
         print("[新手有礼] 当前没有可领取的新手奖励%s，不提交任何写请求" %
               ("（部分因背包空位不足而保留）" if no_room else ""))
     else:
-        print("[新手有礼] 本次领取 %d 项，物品实际入包 %d 件%s" %
-              (len(claimed), sum(gains.values()), ("；因空位保留 %d 项" % len(no_room)) if no_room else ""))
+        print("[新手有礼] 本次领取 %d 项，物品实际入包：%s%s" %
+              (len(claimed), format_items("item", gains) or "无", ("；因空位保留 %d 项" % len(no_room)) if no_room else ""))
     return {"claimed": tuple(claimed), "count": len(claimed), "gains": dict(gains),
             "reported_non_items": dict(reported), "kept_for_space": tuple(no_room)}

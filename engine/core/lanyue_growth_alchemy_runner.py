@@ -3,6 +3,7 @@
 可选地用背包中已有的同大类高阶木/矿/布置换缺口，不购买、不升炉、不出售。
 任何失败或未确认的回包都停止且不重试；未在真实账号上提交过这些写请求。
 """
+from lanyue_reward_names import format_items, reward_name
 import copy
 import time
 from collections import Counter
@@ -334,7 +335,7 @@ def run_growth_alchemy(flow, info, record_index, task_choice="all", material="ex
                 claimed.append(qid)
                 gains[task["reward"]["item"]] += task["reward"]["count"]
                 before = _quests(flow, policy)
-                print("%s %s 官方奖励已核对入包" % (LABEL, task["name"]))
+                print("%s %s 官方奖励已核对入包：%s×%d、%s×%d" % (LABEL, task["name"], reward_name("item", task["reward"]["item"]), task["reward"]["count"], reward_name("coin", "growthExp"), task["reward"]["exp"]))
             else:
                 kept.append((qid, why))
             continue
@@ -385,7 +386,7 @@ def run_growth_alchemy(flow, info, record_index, task_choice="all", material="ex
             taskbook._same_wallet(flow, baseline_wallet, stage + "回读")
             exchanged.append((source, target, amount))
             print("%s 已核对背包置换：%s×%d → %s×%d，无点券元宝变化" %
-                  (LABEL, source, amount, target, amount))
+                  (LABEL, reward_name("item", source), amount, reward_name("item", target), amount))
         stage = task["name"] + "炼制" + str(recipe["id"])
         baseline_wallet = taskbook._wallet(flow)
         if growth_rules._growth_exp(info, flow) != exp:
@@ -409,14 +410,14 @@ def run_growth_alchemy(flow, info, record_index, task_choice="all", material="ex
             _fail(flow, stage + "后成长经验发生变化，停止")
         taskbook._same_wallet(flow, baseline_wallet, stage + "回读")
         before, crafted = after, crafted + [qid]
-        print("%s %s 使用配方%d完成一次炼制，材料与产物已核对入包" % (LABEL, task["name"], recipe["id"]))
+        print("%s %s 完成一次炼制，消耗：%s；产物：%s×1，已核对入包" % (LABEL, task["name"], format_items("item", dict(recipe["ingredients"])), reward_name("item", recipe["product"])))
         ok, totals, free, runes, exp, _, why = _claim(
             flow, info, record_index, task, before, totals, free, runes, exp, policy, sleep, baseline_wallet)
         if ok:
             claimed.append(qid)
             gains[task["reward"]["item"]] += task["reward"]["count"]
             before = _quests(flow, policy)
-            print("%s %s 官方奖励已核对入包" % (LABEL, task["name"]))
+            print("%s %s 官方奖励已核对入包：%s×%d、%s×%d" % (LABEL, task["name"], reward_name("item", task["reward"]["item"]), task["reward"]["count"], reward_name("coin", "growthExp"), task["reward"]["exp"]))
         else:
             kept.append((qid, why))
             print("%s %s 炼制完成但奖励暂不领取（%s），保留任务且不重发" % (LABEL, task["name"], why))

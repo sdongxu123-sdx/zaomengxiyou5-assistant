@@ -407,6 +407,13 @@ class Workbench:
             except (OSError, ValueError, ImportError):
                 pass
         windows = self._event_windows() if self.real_only else {}
+        if self.real_only:
+            try:
+                from my_daily_catalog import log_task_name
+                for task in catalog.get("tasks",()):
+                    task["display_name"] = log_task_name(task["key"],task["label"],windows)
+            except (ImportError, OSError, RuntimeError):
+                pass  # The existing catalog names remain available.
         daily_plan, periods = (self._daily_events(state,windows,set(status.get("real_tasks") or []))
                                if self.real_only and scope else (None,{}))
         radar = activity_radar()
@@ -2538,6 +2545,22 @@ class Workbench:
                 purchase = dict(resume,qty=qty,total=total,slot=int(note["scope"].split(":")[1]),expires=note["expires"])
             task_specs = []
             tasks = []
+            display_name = lambda key, label, windows: label
+            if mode == "real":
+                if daily is None:
+                    try:
+                        windows = self._event_windows()
+                    except Exception:
+                        windows = {}
+                try:
+                    from .updater import _modules
+                    _modules()
+                    from my_daily_catalog import log_task_name
+                    display_name = log_task_name
+                except (ImportError, OSError, RuntimeError):
+                    pass
+            else:
+                windows = {}
             for key in ordered_plan:
                 task = TASKS[key]
                 options = normalize_options(key, state["task_options"].get(key))
@@ -2563,8 +2586,7 @@ class Workbench:
                     "summary": summary, "options": copy.deepcopy(options),
                 })
                 tasks.append({
-                    "key": key, "label": (windows[key]["name"] if daily is not None and key == "RUN_CELEBRATION"
-                                              and windows[key]["name"] else task["label"]),
+                    "key": key, "label": display_name(key, task["label"], windows),
                     "summary": summary, "options": copy.deepcopy(options),
                     "status": "pending",
                 })

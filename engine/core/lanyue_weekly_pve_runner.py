@@ -4,6 +4,7 @@
 每次游戏写之前核对钱包与容量，结算后重新进档核对次数和实际入包。
 """
 from collections import Counter
+from lanyue_reward_names import format_items, tower_layer_name
 import copy
 import json
 import random
@@ -425,9 +426,11 @@ def run_tower(flow, info, record_index, rounds, *, target_layer="best", sleep=ti
         totals, free, runes_before, state = after_totals, after_free, after_runes, after
         total_items.update(round_items)
         total_runes.update(round_runes)
-        print("[镇妖塔·第%d层段] 完成第%d轮5场，领奖并核对灵符%d个、物品%d件；今日剩余免费次数%d，最新层段%d/进度%d，最高纪录%d" % (
-            goal, completed, sum(round_runes.values()), sum(round_items.values()), state["count"],
-            state["layer"], state["index"], state["target"]))
+        progress = "起点" if state["index"] == -1 else "已通关第%d层" % ((state["layer"] - 1) * 10 + state["index"] + 1)
+        rewards = "、".join(filter(None, (format_items("rune", round_runes), format_items("item", round_items)))) or "奖励明细未展示"
+        print("[镇妖塔·%s] 完成第%d轮5场；奖励：%s；今日剩余免费次数%d；当前%s（%s），最高纪录所在层段%s" % (
+            tower_layer_name(goal), completed, rewards, state["count"],
+            tower_layer_name(state["layer"]), progress, tower_layer_name(state["target"])))
         if (state["layer"], state["index"]) != (goal, -1) and completed < rounds:
             print("[镇妖塔] 本轮已完成，服务器保留末场或推进层段；不盲目开启下一轮。")
             break
@@ -666,8 +669,8 @@ def run_manhuang(flow, info, record_index, rounds, *, sleep=time.sleep, policy=N
         completed += 1
         totals, free, state = after_totals, after_free, after
         total.update(gained)
-        print("[蛮荒·单人版·%s] 完成第%d轮，领奖并核对%d件材料；共享宝箱剩余%d" % (
-            chosen["name"], completed, sum(gained.values()), state["remain"]))
+        print("[蛮荒·单人版·%s] 完成第%d轮；奖励：%s；共享宝箱剩余%d" % (
+            chosen["name"], completed, format_items("item", gained) or "奖励明细未展示", state["remain"]))
         sleep(SLEEP)
     print("[蛮荒·单人版] 结束：完成%d轮；共享宝箱剩余%d，未邀请队友、未购买次数" % (
         completed, state["remain"]))

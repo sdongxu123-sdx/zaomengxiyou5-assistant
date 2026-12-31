@@ -1,4 +1,5 @@
 """当期镜像首领：只用当期免费次数，逐件核对活动掉落与双栏入包。"""
+from lanyue_reward_names import format_items
 from collections import Counter
 import json
 import random
@@ -416,7 +417,7 @@ def run(flow, info, record_index, boss, difficulty, rounds=1, *, sleep=time.slee
         if attempt_gains:
             print("[%s·%s] 第%d场，拾取并核对%s，今日共享%d/%d" % (
                 title, chosen["name"], completed,
-                "、".join("%s×%d" % item for item in sorted(attempt_gains.items())), used, maximum))
+                format_items("item", attempt_gains), used, maximum))
         else:
             print("[%s·%s] 第%d场未出现可拾取活动物品，已核对免费次数%d/%d" % (
                 title, chosen["name"], completed, used, maximum))

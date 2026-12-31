@@ -434,7 +434,7 @@ class ReleaseHttpTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(updated["game_release"]["monitor"]["current"]["release_version"], "48.5")
         self.assertEqual(updated["game_release"]["monitor"]["current"]["gamedata_version"], "6.3")
-        self.assertEqual(updated["version"], "1.1")
+        self.assertEqual(updated["version"], "1.0")
         self.assertEqual(self.reader.calls, 1)
         _, persisted = self.call("GET", "/api/bootstrap")
         self.assertEqual(persisted["game_release"]["monitor"]["last_result"], "baseline")

@@ -208,7 +208,7 @@ class ArenaBattleBehaviorTests(unittest.TestCase):
             f.gain = 0
             result, _, out = run_fake(f)
             self.assertEqual((result["completed"], result["gain_money"], f.counts["0"]), (1,0,10))
-            self.assertIn("未见币/功勋奖励到账", out)
+            self.assertIn("未见%s奖励到账" % ("竞技币" if kind == "arena" else "斗宠积分"), out)
             f = FakeArenaFlow(kind, used=9, enrolled=False)
             f.gain = -1
             with self.assertRaises(RuntimeError):
@@ -419,7 +419,7 @@ class ArenaBattleFaultTests(unittest.TestCase):
 
 class ArenaBattleCatalogPolicyTests(unittest.TestCase):
     def test_catalog_and_real_keys_smoke(self):
-        self.assertEqual(catalog.VERSION, "1.1")
+        self.assertEqual(catalog.VERSION, "1.0")
         self.assertEqual((len(TASKS), len(REAL_TASK_KEYS)), (101, 77))
         self.assertEqual(REAL_TASK_KEYS[-20:-9], ("RUN_ARENA", "RUN_PET_ARENA", "RUN_ACCEPT_DAILY_TASKS", "RUN_GROWTH_DAN", "RUN_GROWTH_HALO", "RUN_WHITE_DRAGON", "RUN_CELEBRATION", "RUN_TIME_ENERGY", "RUN_LANDING_NEW", "RUN_FAIRY_FEED", "RUN_PET_COLLECT"))
         for key in ("RUN_ARENA", "RUN_PET_ARENA"):

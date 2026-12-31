@@ -2,6 +2,7 @@
 Official data defines the mode; never purchase quota, retry unknown replies,
 or run zero-chest battles. Live protocol is not online-validated yet.
 """
+from lanyue_reward_names import stage_name, format_items
 import json
 import random
 import time
@@ -194,6 +195,6 @@ def run_rounds(flow,info,record_index,mid,mode,times,*,sleep=time.sleep,folder=N
             if not getattr(flow,"halted",False):_fail(flow,"提交后核验中断，停止且不重发")
             raise
         completed+=1
-        print(LABEL+"已核对%d轮，剩余共享宝箱%d，奖励物品%s"%(completed,state["remain"],gains))
+        print(LABEL+"%s：已核对%d轮，剩余共享宝箱%d；奖励：%s"%(stage_name(mid),completed,state["remain"],format_items("item", gains) or "无"))
         sleep(1.2)
     return completed

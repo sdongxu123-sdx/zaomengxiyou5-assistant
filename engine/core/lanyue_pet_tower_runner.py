@@ -4,6 +4,7 @@
 不切层、不改阵容、不购买重置。每场协议通关后重新进档核对；每日计数遵循原参考工具箱与真实存档相符的稀疏字段语义：未下发或 null 表示 0；
 畸形值或结算结果不明时不猜测、不补发，由外层日常守卫停止后续任务。
 """
+from lanyue_reward_names import pet_trial_stage_name, reward_name
 import json
 import time
 
@@ -210,9 +211,10 @@ def run(flow, info, record_index, rounds, *, sleep=time.sleep, max_stages=None):
             passed = next(s for s in fresh["stages"] if s["id"] == stage["id"])
             if not passed["passed"]:
                 _fail(flow, "服务器未确认第%s关通关，停止且不重试" % stage["id"])
+            stone_gain = fresh["stone"] - current["stone"]
             current = fresh
             completed_count += 1
-            print("[灵宠试炼] 第%d关已通关，存档进度已核对。" % stage["id"], flush=True)
+            print("[灵宠试炼·第%d周天·%s] 已通关，存档进度已核对；%s +%d。" % (layer, pet_trial_stage_name(stage["id"]), reward_name("coin", "trialStone"), stone_gain), flush=True)
             sleep(POST_DELAY)
         return current, completed_count
 

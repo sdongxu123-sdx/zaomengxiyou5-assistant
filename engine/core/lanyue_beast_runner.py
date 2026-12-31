@@ -3,6 +3,7 @@
 不开启宝箱、不拾取普通掉落、不花点券。每次结算后重新读档核对活动计数，
 计数不符、额外消耗或回包异常就停止，不重试、不补发失败结算。
 """
+from lanyue_reward_names import reward_name
 import json
 import math
 import random
@@ -317,13 +318,13 @@ def run(flow, info, record_index, stage, attempts, *, sleep=time.sleep, policy=N
         picks += hit
         used = after
         if hit:
-            print("[%s] 第%d场拾取并核对%d个凶兽宝箱，今日%d/%d"
-                  % (tag, completed, hit, used, maximum))
+            print("[%s] 第%d场拾取并核对%s×%d，今日%d/%d"
+                  % (tag, completed, reward_name("item", policy["reward"]), hit, used, maximum))
         else:
             print("[%s] 第%d场未出现本期活动宝箱，已核对计数不变（%d/%d）"
                   % (tag, completed, used, maximum))
         if used < maximum and index + 1 < attempts:
             sleep(1.2)
-    print("[凶兽入侵] 结束：尝试%d场，拾取并核对%d个凶兽宝箱，今日%d/%d；未拾取普通掉落、未开箱、未购买"
-          % (completed, picks, used, maximum))
+    print("[凶兽入侵] 结束：尝试%d场，拾取并核对%s×%d，今日%d/%d；未拾取普通掉落、未开箱、未购买"
+          % (completed, reward_name("item", policy["reward"]), picks, used, maximum))
     return picks

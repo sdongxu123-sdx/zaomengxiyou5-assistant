@@ -294,7 +294,7 @@ class OptionPersistenceTests(unittest.TestCase):
                     with urlopen(req) as response:
                         return json.loads(response.read().decode("utf-8"))
                 state = post("RUN_TEN", {"stage": "401401", "mode": "sweep"})
-                self.assertEqual(state["version"], "1.1")
+                self.assertEqual(state["version"], "1.0")
                 # RUN_TEN/RUN_NINE_TOWER 的 times 默认 all（全部可用），规范化和保存都应携带。
                 self.assertEqual(state["task_options"]["RUN_TEN"], {"stage": "401401", "mode": "sweep", "times": "all"})
                 self.assertEqual(state["task_options"]["RUN_NINE_TOWER"], {"stage": "auto", "mode": "manual", "times": "all"})

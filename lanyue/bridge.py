@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import json
+import ast
 import os
 import re
 import sys
@@ -28,6 +29,109 @@ def _redact(text):
     return value
 
 
+def _display_log(value, current_task=""):
+    """Human-facing daily log only; the runner still sees the original output.
+    Known state packets are for other page protocols, not a user's running log."""
+    text = str(value).strip()
+    marker = "__BLACK_MARKET_STATE__"
+    if text.startswith(marker):
+        try:
+            packet = json.loads(text[len(marker):])
+            count = packet.get("free_remaining")
+            if type(count) is int and count >= 0:
+                return "[黑市] 当前剩余免费刷新 %d 次。" % count
+        except (ValueError, TypeError, AttributeError):
+            pass
+        return "[黑市] 免费刷新次数暂无法读取。"
+    if text.startswith("__PET_UTILITY_STATE__"):
+        return "[灵宠] 状态已更新。"
+    # Existing diagnostics keep their original reasons. Only names and
+    # absolute report paths are replaced in the presentation event.
+    text = text.replace("上古丹方", "炼制丹方")
+    # Legacy _step prints a generic continuation line even when the policy
+    # stopped the whole batch. Keep the verified reason, never promise a retry.
+    generic="；已跳过本项，继续后续任务"
+    if generic in text and "已停止整批请求" in text:
+        text=text.replace(generic,"；请核对后再继续")
+    elif generic in text and "已停止本项请求" in text:
+        text=text.replace(generic,"；其他任务继续")
+        if "本次无可用次数" in text:
+            text=text.replace("执行失败：","正常跳过：",1)
+    aliases = {
+        "黑市日常":"黑市", "懒月黑市":"黑市", "趣味活动":"任务", "宠物采集":"灵宠采集",
+        "宠物塔":"灵宠试炼", "恶魔塔":"镇妖塔", "镇妖塔免费周常":"镇妖塔",
+        "蛮荒":"上古蛮荒", "蛮荒自选关卡":"上古蛮荒",
+        "遗迹宝藏":"遗迹寻宝", "遗迹每日任务领奖":"遗迹寻宝",
+        "闪法点赞":"善法堂点赞", "贡献":"联盟贡献",
+        "斗宠报名":"斗宠大会报名", "斗宠上届领奖":"斗宠大会领奖",
+        "竞技场上届领奖":"竞技场领奖", "竞技场免费对战":"竞技场",
+        "斗宠大会免费对战":"斗宠大会", "许愿池上期领奖":"许愿池领奖",
+        "幻兽派遣日常":"幻兽派遣", "幻兽奖励":"幻兽派遣",
+        "幻兽派遣领奖与免费派领":"幻兽派遣", "灵宠采集到期材料领取":"灵宠采集",
+        "新手有礼任务册":"新手有礼", "白龙日常":"八部天龙", "八部天龙已达标领奖":"八部天龙",
+        "精英每日任务接取":"精英每日任务", "接日常任务":"精英每日任务",
+        "成长加速":"成长双倍buff（每日祝福）", "成长PvE接取":"接取免费任务",
+        "成长主线免费战斗":"主线通关与领奖", "成长蛮荒免费战斗":"蛮荒单人与领奖",
+        "成长十绝阵免费补打":"十绝阵补打与领奖", "成长炼丹免费炼制":"免费炼丹与领奖",
+        "成长积分":"积分档位领奖", "时装在线":"时装在线领奖",
+        "成长通关":"主线通关与领奖", "成长主线":"主线通关与领奖",
+        "成长蛮荒":"蛮荒单人与领奖", "成长十绝阵":"十绝阵补打与领奖",
+        "成长炼丹":"免费炼丹与领奖", "重阳采菊":"限时登高活动",
+        "金秋送福":"限时送福活动", "火鸡悬赏令":"限时悬赏",
+        "抽狗卡":"限时集卡", "魔法水晶球":"限时水晶球",
+        "时光之舟免费寻回或能量补次数":"时光之舟",
+        "节日登录":"节日登录有礼", "盛典已完成任务与免费普通档领奖":"限时盛典",
+    }
+    match = re.match(r"^\[([^\]]+)\]", text)
+    if match:
+        prefix=match.group(1)
+        name=aliases.get(prefix,prefix)
+        if prefix in ("节日登录","节日登录有礼","感恩节五日登录") and current_task:
+            name=current_task
+        elif prefix in ("盛典","盛典福利","限时盛典","庆典日常","盛典已完成任务与免费普通档领奖") and current_task:
+            name=current_task
+        elif prefix in ("重阳采菊","金秋送福","火鸡悬赏令","抽狗卡","魔法水晶球") and current_task:
+            name=current_task
+        elif prefix=="圣诞魔人" and current_task and "圣诞魔人" in current_task:
+            name=current_task
+        elif prefix=="遗迹宝藏" and current_task and "遗迹" in current_task:
+            name=current_task
+        elif prefix=="炼丹炉" and current_task=="聚灵池":
+            name=current_task
+        elif prefix in ("周末在线","周末加成") and current_task in ("周末加成礼包","周末在线领奖"):
+            name=current_task
+        elif prefix.startswith("蛮荒·") or prefix.startswith("蛮荒-"):
+            name="上古"+prefix
+        if name!=prefix:
+            text="["+name+"]"+text[match.end():]
+    # Display-only: convert explicit dungeon IDs and the confirmed pool
+    # success reward list using official local tables. Unknown fields retain
+    # their original identifiers, never invented names/quantities.
+    if text.startswith("[主线通关与领奖]"):
+        try:
+            from lanyue_reward_names import stage_name
+            text=re.sub(r"\(mid=(\d+)\)",lambda m:"（"+stage_name(m.group(1))+"）",text)
+        except (ImportError, OSError, ValueError):
+            pass
+    if text.startswith("[聚灵池] 免费聚灵成功") and "；奖励" in text:
+        prefix,payload=text.rsplit("；奖励",1)
+        try:
+            rows=ast.literal_eval(payload)
+            from lanyue_reward_names import reward_name
+            if isinstance(rows,list) and all(isinstance(r,dict) and isinstance(r.get("type"),str)
+                    and type(r.get("subType")) in (str,int) and type(r.get("count")) is int
+                    and r["count"]>0 for r in rows):
+                rewards="、".join("%s×%s"%(reward_name(r["type"],r["subType"]),r["count"]) for r in rows)
+                text=prefix+"；奖励："+(rewards or "无返回奖励")
+        except (ImportError, OSError, ValueError, SyntaxError, TypeError):
+            pass
+    if text.startswith("[我的日常汇总]") and "。记录：" in text:
+        text = text.split("。记录：", 1)[0] + "。"
+    elif any(text.startswith(f"[{label}] 报告{sep}") for label in ("任务", "黑市", "我的日常") for sep in ("：", ":")):
+        text = text.split("报告",1)[0] + "报告已保存。"
+    return _redact(text)
+
+
 def _snapshot_report(report):
     if not isinstance(report, dict):
         return None
@@ -37,7 +141,7 @@ def _snapshot_report(report):
             rows.append({
                 "key": str(row.get("key", ""))[:100],
                 "status": str(row.get("status", ""))[:30],
-                "message": _redact(row.get("message", ""))[:400],
+                "message": _display_log(row.get("message", ""))[:400],
             })
     return {
         "status": str(report.get("status", "running"))[:40],
@@ -80,6 +184,7 @@ class _ProtocolWriter:
     def __init__(self, session):
         self.session = session
         self.buffer = ""
+        self.current_task = ""
         self.encoding = "utf-8"
         self.errors = "replace"
 
@@ -90,7 +195,7 @@ class _ProtocolWriter:
         while "\n" in self.buffer:
             line, self.buffer = self.buffer.split("\n", 1)
             self._line(line)
-        if len(self.buffer) > 8000:
+        if len(self.buffer) > 8000 and not self.buffer.startswith(("__BLACK_MARKET_STATE__", "__PET_UTILITY_STATE__")):
             self._line(self.buffer)
             self.buffer = ""
         return len(value)
@@ -104,7 +209,10 @@ class _ProtocolWriter:
         return False
 
     def _line(self, value):
-        text = _redact(value).strip()
+        raw = str(value).strip()
+        if raw.startswith("[我的日常] 执行："):
+            self.current_task = raw.split("执行：",1)[1].strip()
+        text = _display_log(raw, self.current_task)
         if text:
             self.session.emit({"type": "log", "text": text[:4000]})
 
@@ -372,6 +480,13 @@ def main(argv=None):
         catalog_rows = json.loads((Path(__file__).resolve().parent / "catalog.json").read_text(encoding="utf-8"))["tasks"]
         base_tasks = [(str(row["name"]), str(row["key"]), False, False, str(row.get("note") or "")) for row in catalog_rows]
         tasks = catalog(base_tasks)
+        # Execution flags and keys stay unchanged; labels come from today's
+        # workbench vocabulary, not the old reference-toolbox catalog.
+        product_root = str(Path(__file__).resolve().parent.parent)
+        if product_root not in sys.path:
+            sys.path.append(product_root)
+        from lanyue.catalog import TASKS as product_tasks
+        tasks = [(product_tasks.get(row[1], {}).get("label") or row[0], *row[1:]) for row in tasks]
         jobs, plan_errors = daily_jobs(keys, da.UID, da.RECORD_INDEX, request.get("task_options")), {}
         if __package__:
             from .task_timing import apply_timings
@@ -408,7 +523,7 @@ def main(argv=None):
             writer.flush()
         except Exception:
             pass
-        message = _redact(f"{type(exc).__name__}: {exc}")[:500]
+        message = _display_log(f"{type(exc).__name__}: {exc}")[:500]
         try:
             session.emit({"type": "failed", "code": "bridge_exception", "message": message})
         except Exception:

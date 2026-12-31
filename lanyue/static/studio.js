@@ -541,7 +541,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       else { saveTitle = '尚未载入账号'; saveSub = '点击登录或导入会话'; }
     }
     const footLabel = isConnected() ? '本机服务已连接' : runtime.phase === 'error' ? '本机服务未连接' : '正在连接本机服务';
-    const footVersion = isConnected() && runtime.boot.version ? `v${runtime.boot.version}` : 'v1.3';
+    const footVersion = isConnected() && runtime.boot.version ? `v${runtime.boot.version}` : 'v1.0';
     return `<aside class="lx-sidebar" aria-label="主导航">
       <div class="lx-brand">
         <div class="lx-logo">${icon('moon', 23)}</div>
@@ -1228,7 +1228,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     RUN_HALO_SOLO:'十绝阵',RUN_ELITE_FREE:'精英副本',RUN_ADVANCED_ELITE:'绝煞副本',RUN_NIGHTMARE_FREE:'噩梦副本',RUN_TIME_ENERGY:'时光之舟',
     RUN_FAIRY_FEED:'幻兽灵魂喂养',RUN_PET_COLLECT:'灵宠采集',RUN_FUN_CARD_CAVE:'藏宝洞'
   };
-  const shortTaskName=t=>(t?.key==='RUN_CELEBRATION'?eventWindow(t.key)?.name||String(t.label).split(' · ')[0]:'')||DAILY_NAMES[t?.key]||String(t?.label||'').split(' · ')[0];
+  const shortTaskName=t=>t?.display_name||(t?.key==='RUN_CELEBRATION'?eventWindow(t.key)?.name||String(t.label).split(' · ')[0]:'')||DAILY_NAMES[t?.key]||String(t?.label||'').split(' · ')[0];
   function taskGlyph(t){
     if(['RUN_VIP_GIFT','RUN_MONTHCARD_REWARD','RUN_RELIC_TREASURE'].includes(t.key))return ['gift','gold'];
     if(t.key==='RUN_LIVENESS')return ['calendar','blue'];
@@ -3702,7 +3702,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.3 · 11040';
+    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.0 · 11042';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(softwareUpdate.error?'<p role="status" style="color:var(--muted);font-size:13px;line-height:1.6">'+esc(softwareUpdate.error)+'</p>':'')+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');

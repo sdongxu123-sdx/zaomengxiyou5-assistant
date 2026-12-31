@@ -3,6 +3,7 @@
 只沿用旧的免费开局、结算、读牌面、翻首牌协议；不拾取场景掉落，
 不自动出售、不购买牌面，也不把强化石背包库存当成今日次数。
 """
+from lanyue_reward_names import stage_name, format_items
 from collections import Counter
 import random
 import time
@@ -293,12 +294,11 @@ def run(flow, info, record_index, rounds, *, sleep=time.sleep):
         current = after
         completed += 1
         stones += gains[STONE]
-        print("[精英翻牌] 第%d/%d次 · 精英%s · 今日%d/%d · 强化石本次+%d · 奖励%d件" %
-              (completed, rounds, mid, current["used"], DAILY_LIMIT, gains[STONE],
-               sum(gains.values())))
+        print("[精英翻牌] 第%d/%d次 · 精英%s · 今日%d/%d · 奖励：%s" %
+              (completed, rounds, stage_name(mid), current["used"], DAILY_LIMIT, format_items("item", gains) or "无"))
     if not completed:
         print("[精英翻牌] 没有可免费翻牌的机会，未发送任何副本或翻牌请求")
     else:
-        print("[精英翻牌] 已核对%d次，强化石净增%d；奖励均保留在背包，未出售或购买" %
+        print("[精英翻牌] 已核对%d次，万能强化石净增%d；奖励均保留在背包，未出售或购买" %
               (completed, stones))
     return {"rounds": completed, "stones": stones}

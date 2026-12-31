@@ -1,5 +1,6 @@
 """日常逐项执行：普通失败继续，未知消耗与账号变化停止。"""
 import json
+import re
 from my_daily_policy import FreeDailyFlow, is_readonly_route
 
 FATAL_EXIT = 20
@@ -10,17 +11,17 @@ FINISH = ('RUN_CELEBRATION', 'RUN_WEEKEND_ONLINE', 'RUN_WHITE_DRAGON',
 
 UNKNOWN_RESULT = ('无法确认','无法核对','无法读取','缺少','缺失','格式异常','格式不明','格式无效',
     '格式畸形','字段异常','配置无效','设置无效','不在支持列表','尚未核对','尚未确认',
-    '未确认','未核实','未返回','读取失败','查询失败','刷新失败','不一致','异常','不明','未取得确认')
+    '未确认','未核实','未返回','未能确认','读取失败','查询失败','刷新失败','不一致','异常','不明','未取得确认')
 EXPECTED_SKIP = ('未完成','没有完成','已完成','已领取','已经领取','已领过','已全部领取','今天已领过',
     '领取奖励已领取','任务已接受','已接取','次数已用尽','次数已用完','次数用完','次数用尽',
-    '免费已用完','共享免费次数已用','免费次数已满','次数已满','次数不足','次数超',
+    '免费已用完','免费次数已满','次数已满','次数不足','次数超',
     '已用尽','已达上限','达到上限','已达每日贡献次数上限','已达限购','尚未通关','前置关卡未通关',
     '未解锁','不满足条件','条件不足','条件未满足','等级不足','未达标','未到领奖','未到开放',
     '任务不存在','不存在该任务','没有该任务','未接受','未接取','不能接取','未开启','暂未开放',
     '未开放','已结束','尚未报名','未设置阵容','阵容未设置','没有VIP等级','当前没有徒弟','当前没有师父',
     '没有可领','没有可领取','没有到期','没有可用','今日已签到','今日已授课','当前已是至尊等级',
-    '灵魂不足','材料不足','丹引不足','玉珠不足','活跃点数不足','战力不足','背包已满','背包空间不足',
-    '背包不足','仓库已满','需各预留','预留1个','预留一个','格子数必须大于','daily_limit',
+    '灵魂不足','材料不足','丹引不足','玉珠不足','活跃点数不足','战力不足',
+    '需各预留','预留1个','预留一个','格子数必须大于','daily_limit',
     '没有符合条件的已通关候选关','没有已通关且仍有免费次数的关','没有可安全领取',
     '没有可免费翻牌的机会','没有可安全喂养的目标','炉仍在冷却','没有可安全完成的炼丹任务',
     '没有可安全推进或领取的任务','没有选中且到期、空位足够的采集档位',
@@ -28,15 +29,35 @@ EXPECTED_SKIP = ('未完成','没有完成','已完成','已领取','已经领�
     '未设置出战幻兽','已达角色等级上限','没有到期可领取','没有可领取的采集奖励',
     '当前没有可安全领取、派遣或免费刷新的项目','当前未下发在线任务','所选档位未下发','阵容为空','层段未解锁','已有中途进度','未在最高纪录起点','免费次数或执行上限已用尽')
 
+# User must clear inventory before these tasks can resume; do not hide them among normal exhausted-quota skips.
+ACTION_REQUIRED = ('背包已满','背包空间不足','背包容量不足','背包不足','仓库已满','腾出至少','背包空位不足','奖励背包空间不足','背包空间不够')
+
+# These exact lines are emitted by the corresponding runners only after
+# reading the official quota and the actual current count.  Validate the
+# numerator as well: a generic 'skip' or an unconfirmed count is not evidence.
+_QUOTA_SKIP_PATTERNS = (
+    (re.compile(r"(?:\[真实\] )?\[聚灵池\] VIP[0-9]+免费次数([0-9]+)/([0-9]+)，跳过（不消耗聚灵石或点券）"), True),
+    (re.compile(r"(?:\[真实\] )?\[凶兽入侵\] 今日已夺回([0-9]+)/([0-9]+)，已达每日上限，跳过"), False),
+    (re.compile(r"(?:\[真实\] )?\[(?:GM切磋|天树王|邪·白龙|邪·八戒|邪·唐僧|邪·龙女|邪·悟空|邪·瑶瑶|邪·二郎神|邪·沙僧|魔龙|挑战GM|圣诞魔人)\] 今日共享免费次数已用([0-9]+)/([0-9]+)，跳过(?:，不购买)?"), False),
+)
+
+
 def is_expected_skip(message):
-    msg=str(message)
-    return not any(marker in msg for marker in UNKNOWN_RESULT) and any(marker in msg for marker in EXPECTED_SKIP)
+    msg=str(message).strip()
+    if any(marker in msg for marker in UNKNOWN_RESULT + ACTION_REQUIRED):
+        return False
+    for pattern, zero_allowed in _QUOTA_SKIP_PATTERNS:
+        match=pattern.fullmatch(msg)
+        if match:
+            used,limit=map(int,match.groups())
+            return used>=limit and (zero_allowed or limit>0)
+    return any(marker in msg for marker in EXPECTED_SKIP)
 
 def classify_task_output(output, writes, errors=(), skips=()):
     if errors:
         return {'status':'failed','message':'；'.join(dict.fromkeys(map(str,errors)))[:400]}
     failures=('操作异常','执行失败','异常停止','异常跳过','已停止本轮日常','本项停止',
-              '入场失败','结算失败','失败：','失败:','无法确认','无法核对','未返回','缺少','缺失','格式异常','配置无效','设置无效','不在支持列表')
+              '入场失败','结算失败','未成功','未能完成','未能确认','失败：','失败:','无法确认','无法核对','未返回','缺少','缺失','格式异常','配置无效','设置无效','不在支持列表') + ACTION_REQUIRED
     reasons=[]
     expected=[]
     for line in str(output).splitlines():
@@ -96,16 +117,18 @@ class TaskFlow(FreeDailyFlow):
         self.skips = []
         self.writes = 0
         self.write_attempts = 0
+        self.local_status = 'failed'
 
     def before_transport(self,readonly):
         if not readonly:self.write_attempts += 1
 
-    def deny_task(self,message):
+    def deny_task(self,message, *, status="failed"):
         # A verified task-local condition may stop this task without
         # authorizing any more requests inside it.
         if self.batch_halted:
             raise BatchFatal(self.halt_reason or str(message))
         self.halt_scope='task'
+        self.local_status=status
         self.halt_reason=str(message)
         self.halted=True
         raise TaskLocalStop('[我的日常] '+str(message)+'；已停止本项请求')
@@ -157,6 +180,20 @@ class TaskFlow(FreeDailyFlow):
         if reply.get('error') or reply.get('code', 200) not in (None, 200):
             message = str(reply.get('error') or reply.get('code'))
             (self.skips if is_expected_skip(message) else self.errors).append(message)
+            # A definitive rejection of the very first change is local for ALL
+            # daily entries. No earlier mutation is awaiting reconciliation;
+            # paid/malformed consumption and transport loss are handled above.
+            # Do not apply this rule to a partial run or a generic server error.
+            error=reply.get('error')
+            if (not readonly and self.write_attempts==1 and self.writes==0
+                    and type(reply.get('code')) is int and 400<=reply['code']<500
+                    and isinstance(error,str)
+                    and all(reply.get(field) in (None,[]) for field in ('consume','give','drops'))):
+                error=error.strip().rstrip('！!。')
+                if re.fullmatch(r'(?:普通|普通物品|物品|消耗品|道具|装备|灵符|宠物)?背包(?:空间不足|空位不足|容量不足|已满|不足)|仓库已满',error):
+                    self.deny_task('服务端明确拒绝：'+error+'；请清理后单独执行，不重试')
+                if error in ('daily_limit','次数已用尽','次数已用完','免费次数已用完','免费次数已用尽','今日次数已用完','今日免费次数已用完'):
+                    self.deny_task('服务端明确拒绝：'+error+'；本次无可用次数',status='skipped')
         elif not readonly:
             self.writes += 1
         if route == 'connector.entryHandler.entry' and not reply.get('error') and reply.get('code', 200) == 200:

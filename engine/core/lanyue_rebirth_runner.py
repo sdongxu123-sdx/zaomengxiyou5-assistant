@@ -1,4 +1,5 @@
 """Dynamic current-period free challenge and confirmed stage-reward runner."""
+from lanyue_reward_names import reward_name
 import time
 
 MAX_LAYER=None
@@ -91,7 +92,7 @@ def run(flow,info,record_index,*,sleep=time.sleep,wait=10,mode="run_claim",max_l
             if rt.wallet(flow)!=before_wallet:
                 _fail("领奖后钱包发生变化，停止")
             claimed.append(layer)
-            print("[轮回试炼] 已领取并核对第%d层阶段奖励"%layer,flush=True)
+            print("[轮回试炼] 已领取并核对第%d层阶段奖励：%s×%d"%(layer,reward_name("item",pid),qty),flush=True)
         print("[轮回试炼] 结束：当前第%d层，本次领取阶段奖励%s"%(rt.state(info)["cur"],"、".join(map(str,claimed)) or "无"),flush=True)
         return {"completed":1,"layer":rt.state(info)["cur"],"claimed":claimed}
     except RuntimeError:

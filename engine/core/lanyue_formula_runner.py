@@ -3,6 +3,7 @@
 不升炉、不购买材料、不清冷却、不自动出售背包物品，也不重发结果不明的
 炼制请求。每次写后重新进档、读炉状态和点券元宝，核对实际变化。
 """
+from lanyue_reward_names import format_counts, reward_counts, reward_name
 import time
 
 
@@ -289,7 +290,7 @@ def _claim_ready(flow, info, record_index, helper, tasks, baseline):
         if qid not in active or after.get(qid) != 3:
             _fail(flow, "未确认丹方任务奖励已领，停止且不重发")
         count += 1
-        print("[上古丹方] 已确认领取一项已完成任务奖励")
+        print("[上古丹方] 已确认领取一项已完成任务奖励；回包明细：" + (format_counts(reward_counts(reply.get("give"))) or "未下发可核对明细"))
 
 
 def run(flow, info, record_index, mode, recipe_id=0, *, now=time.time):
@@ -378,10 +379,10 @@ def run(flow, info, record_index, mode, recipe_id=0, *, now=time.time):
     completed = _completed(updated, recipe, flow)
     if completed and success_delta == 1 and fail_delta == 0:
         result["refine"] = "success"
-        print("[上古丹方] 已核对材料扣减、目标丹方完成记录与成品到账")
+        print("[上古丹方] 已核对材料扣减、目标丹方完成记录与成品到账：%s×%d" % (reward_name("item", product_key), success_delta))
     elif not completed and success_delta == 0 and fail_delta > 0:
         result["refine"] = "failed"
-        print("[上古丹方] 服务器结果为炼制未成，材料按配比扣除并获得失败产物；本次不重试")
+        print("[上古丹方] 服务器结果为炼制未成，材料按配比扣除并获得失败产物%s×%d；本次不重试" % (reward_name("item", fail_key), fail_delta))
     else:
         _fail(flow, "未确认本次炼制产物与完成记录，停止且不重发")
     result["claimed"] += _claim_ready(flow, info, record_index, helper, task_table, baseline)

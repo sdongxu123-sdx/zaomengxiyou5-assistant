@@ -1,0 +1,44 @@
+"""Exact server quota skip log regression; never reaches the game."""
+import sys
+import unittest
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(ROOT/'engine'/'core'),str(ROOT)]
+from my_daily_execution import classify_task_output
+
+class QuotaClassificationTests(unittest.TestCase):
+    def test_confirmed_exhausted_quota_is_skip_with_original_reason(self):
+        for msg in (
+            "[聚灵池] VIP8免费次数1/1，跳过（不消耗聚灵石或点券）",
+            "[真实] [聚灵池] VIP8免费次数1/1，跳过（不消耗聚灵石或点券）",
+            "[聚灵池] VIP0免费次数0/0，跳过（不消耗聚灵石或点券）",
+            "[凶兽入侵] 今日已夺回3/3，已达每日上限，跳过",
+            "[GM切磋] 今日共享免费次数已用2/2，跳过",
+            "[邪·沙僧] 今日共享免费次数已用1/1，跳过",
+            "[天树王] 今日共享免费次数已用2/2，跳过，不购买",
+        ):
+            with self.subTest(msg=msg):
+                self.assertEqual(classify_task_output(msg,0),{"status":"skipped","message":msg})
+
+    def test_uncertain_or_contradictory_counts_are_not_relabelled(self):
+        for msg in (
+            "[聚灵池] VIP8免费次数0/1，跳过（不消耗聚灵石或点券）",
+            "[凶兽入侵] 今日已夺回2/3，已达每日上限，跳过",
+            "[凶兽入侵] 今日已夺回0/0，已达每日上限，跳过",
+            "[邪·沙僧] 今日共享免费次数已用0/1，跳过",
+            "[聚灵池] 缺少每日状态，跳过",
+            "[凶兽入侵] 今日活动计数格式异常，停止",
+            "[凶兽入侵] 今日已夺回3/3，已达每日上限，跳过；回包格式异常",
+            "[聚灵池] VIP8免费次数?/1，跳过（不消耗聚灵石或点券）",
+            "[未知] 今日共享免费次数已用1/1，跳过",
+        ):
+            with self.subTest(msg=msg):
+                self.assertEqual(classify_task_output(msg,0)["status"],"failed")
+
+    def test_real_failure_remains_failure_even_when_valid_exhaustion_is_logged(self):
+        msg="[凶兽入侵] 今日已夺回3/3，已达每日上限，跳过"
+        self.assertEqual(classify_task_output(msg,0,errors=["开局未成功"])["status"],"failed")
+        self.assertEqual(classify_task_output(msg+"\n[凶兽入侵] 结算失败：计数异常",0)["status"],"failed")
+        self.assertEqual(classify_task_output(msg,1)["status"],"complete")
+
+if __name__=="__main__":unittest.main()

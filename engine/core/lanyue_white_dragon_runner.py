@@ -1,4 +1,5 @@
 """八部天龙：只领取服务器标为可领、奖励为已知单物品的官方任务。"""
+from lanyue_reward_names import reward_name
 from collections import Counter
 import time
 
@@ -164,7 +165,7 @@ def run_white_dragon_claim(flow, info, record_index, *, sleep=time.sleep, policy
             before, totals, free = after, fresh_totals, expected
             claimed.append(qid)
             gains[pid] += amount
-            print("[八部天龙] 任务%s“%s”已领取并核对入包：%s×%s" % (qid, task["name"], pid, amount))
+            print("[八部天龙] 任务“%s”已领取并核对入包：%s×%s" % (task["name"], reward_name("item",pid), amount))
         except Exception:
             raise
     if not claimed:

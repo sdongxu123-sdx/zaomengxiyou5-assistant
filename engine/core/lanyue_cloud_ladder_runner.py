@@ -4,6 +4,7 @@
 不调用购买/补点/再次挑战等付费路由；结果不明或有额外消耗立即停止。
 这是协议自动化，不代打战斗，也不承诺随机落点或奖励价值。
 """
+from lanyue_reward_names import format_counts, reward_counts
 import time
 
 THRESHOLDS = (6, 40, 80, 120)
@@ -137,7 +138,7 @@ def _claim_ready(flow, info, record_index, baseline, state, require_open):
             _fail(flow, "未确认档位已领，停止且不重发")
         state = fresh
         count += 1
-        print("[登云梯] 已确认领取 %d 进度档位" % threshold)
+        print("[登云梯] 已确认领取 %d 进度档位；回包奖励：%s" % (threshold, format_counts(reward_counts(reply.get("give"))) or "未下发可核对明细"))
     return state, count
 
 

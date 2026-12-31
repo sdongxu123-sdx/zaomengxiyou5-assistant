@@ -43,11 +43,9 @@ class BulletinTests(unittest.TestCase):
             result=a.read()
         keys=[(x["platform"],x["version"]) for x in result["items"]]
         self.assertEqual(len(keys),len(set(keys)))
-        self.assertTrue({"1.1","1.2"}.issubset({x["version"] for x in result["items"] if x["platform"]=="windows"}))
-        self.assertTrue({"1.1","1.2","1.3"}.issubset({x["version"] for x in result["items"] if x["platform"]=="android"}))
-        self.assertGreaterEqual(next(x["build"] for x in result["items"] if x["platform"]=="windows" and x["version"]=="1.2"),11020)
-        self.assertEqual(next((x["version"], x["build"]) for x in result["items"] if x["platform"]=="windows"),("1.3",11040))
-        self.assertEqual(next((x["version"], x["build"]) for x in result["items"] if x["platform"]=="android"),("1.4",11041))
+        self.assertEqual(set(keys),{("windows","1.0"),("android","1.0")})
+        self.assertEqual(next((x["version"], x["build"]) for x in result["items"] if x["platform"]=="windows"),("1.0",11042))
+        self.assertEqual(next((x["version"], x["build"]) for x in result["items"] if x["platform"]=="android"),("1.0",11043))
 
     def test_duplicate_build_not_duplicate_public_version(self):
         old={**item(100),"items":["old","shared"]}
@@ -62,11 +60,11 @@ class BulletinTests(unittest.TestCase):
     def test_curated_online_summary_replaces_same_version_history(self):
         with patch.object(a,"urlopen",side_effect=OSError("offline")):
             local=a.read()
-        latest=next(x for x in local["items"] if x["platform"]=="windows" and x["version"]=="1.2")
+        latest=next(x for x in local["items"] if x["platform"]=="windows" and x["version"]=="1.0")
         row={**latest,"title":"summary","items":["curated"]}
         with patch.object(a,"urlopen",return_value=Response({"schema":1,"items":[row]})):
             result=a.read()
-        windows=[x for x in result["items"] if (x["platform"],x["version"])==("windows","1.2")]
+        windows=[x for x in result["items"] if (x["platform"],x["version"])==("windows","1.0")]
         self.assertEqual(windows,[row])
         self.assertTrue(any(x["platform"]=="android" for x in result["items"]))
 
@@ -74,6 +72,7 @@ class BulletinTests(unittest.TestCase):
         row=dict(platform="android",version="1.3",build=11013,date="2026-12-30",title="old",items=["stale"])
         with patch.object(a,"urlopen",return_value=Response({"schema":1,"items":[row]})):
             result=a.read()
-        latest=next(x for x in result["items"] if (x["platform"],x["version"])==("android","1.3"))
-        self.assertGreaterEqual(latest["build"],11021)
+        latest=next(x for x in result["items"] if x["platform"]=="android")
+        self.assertEqual((latest["version"],latest["build"]),("1.0",11043))
+        self.assertFalse(any(x["version"]=="1.3" for x in result["items"]))
         self.assertNotIn("stale",latest["items"])

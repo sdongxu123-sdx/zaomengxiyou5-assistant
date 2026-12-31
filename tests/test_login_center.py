@@ -212,7 +212,7 @@ class RealSessionImportTests(unittest.TestCase):
             with urlopen(request) as response:
                 result = json.loads(response.read().decode("utf-8"))
             self.assertTrue(result["login"]["ok"])
-            self.assertEqual(result["workbench"]["version"], "1.1")
+            self.assertEqual(result["workbench"]["version"], "1.0")
             self.assertEqual(result["workbench"]["engine"]["account"]["label"], "123••••0123 · 存档 3")
             with self.assertRaises(HTTPError) as caught:
                 urlopen(Request(base + "/api/accounts/cookie", data=json.dumps({"cookie": "Pauth=SECRET-BAD|bad|SECRET-BAD"}).encode(), headers=headers, method="POST"))

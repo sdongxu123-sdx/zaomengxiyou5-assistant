@@ -28,7 +28,7 @@
       accountButton.setAttribute("title","快捷切换存档与账号");
     }
     const menu=document.createElement("button");menu.type="button";menu.className="mobile-nav-toggle";menu.setAttribute("aria-label","打开功能菜单");menu.setAttribute("aria-expanded",String(document.body.classList.contains("ly-mobile-open")));menu.innerHTML=glyphs.menu;menu.addEventListener("click",e=>{e.stopPropagation();toggle();});bar.prepend(menu);
-    const title=document.createElement("div");title.className="mobile-title";const name=document.createElement("strong");name.textContent="懒月工作台";const crumb=bar.querySelector('.lx-crumb strong');const p=document.createElement("small");const slot=side.querySelector('.lx-save-copy strong')?.textContent?.match(/存档\s*\d+/)?.[0];p.textContent=crumb?.textContent||(slot?slot+' · v1.4':'v1.4 · 日常方案');title.append(name,p);menu.after(title);
+    const title=document.createElement("div");title.className="mobile-title";const name=document.createElement("strong");name.textContent="懒月工作台";const crumb=bar.querySelector('.lx-crumb strong');const p=document.createElement("small");const slot=side.querySelector('.lx-save-copy strong')?.textContent?.match(/存档\s*\d+/)?.[0];p.textContent=crumb?.textContent||(slot?slot+' · v1.0':'v1.0 · 日常方案');title.append(name,p);menu.after(title);
     const plan=bar.querySelector(".plan-strip");if(plan)bar.after(plan);
     if(plan){
       const trigger=document.createElement("button");trigger.type="button";trigger.className="mobile-title plan-trigger";

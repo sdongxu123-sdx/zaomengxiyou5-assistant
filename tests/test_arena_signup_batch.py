@@ -124,7 +124,7 @@ class FakeSignupFlow:
 
 class SignupCatalogPolicyTests(unittest.TestCase):
     def test_catalog_batch_reuses_two_real_keys_as_fixed_free_signup(self):
-        self.assertEqual(catalog.VERSION, "1.1")
+        self.assertEqual(catalog.VERSION, "1.0")
         self.assertEqual(len(TASKS), 101)
         self.assertEqual(len(REAL_TASK_KEYS), 77)
         # 两项报名确认仍紧邻注册；其前一项为后加入的通天河抢船，不再假设紧跟造梦迷宫。

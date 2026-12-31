@@ -4,6 +4,7 @@
 竞技场/斗宠以刷新后的领奖时间、钱包、背包和奖励列表核对；
 许愿池没有已核实的到账回包，只核对刷新后的上期领奖标记。
 """
+from lanyue_reward_names import format_items, reward_name
 import copy
 from collections import Counter
 
@@ -198,8 +199,8 @@ def _claim_arena_family(flow, info, record_index, kind):
         if bag_after[item_id] - bag_before[item_id] != amount:
             _fail(flow, "道具 %s 实际入包数量与回包不一致，停止且不重发" % item_id)
 
-    print("[%s] 领奖后状态已核对：奖励币 +%d，逐项核对道具 %d 种；点券和元宝未变化"
-          % (title, coin_delta, len(expected_items)))
+    print("[%s] 领奖后状态已核对：%s +%d；道具奖励：%s；点券和元宝未变化"
+          % (title, reward_name("coin", field), coin_delta, format_items("item", expected_items) or "无"))
     return {"status": "claimed", "coin_delta": coin_delta, "item_kinds": len(expected_items)}
 
 

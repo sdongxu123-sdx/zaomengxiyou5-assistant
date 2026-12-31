@@ -155,7 +155,7 @@ def run_daily(flow, choice="all", limit=0, slot=0, policy=None, info=None):
 
 class DailyCatalogPolicyTests(unittest.TestCase):
     def test_catalog_adds_configurable_entry_to_fixed_whitelist(self):
-        self.assertEqual(catalog.VERSION, "1.1")
+        self.assertEqual(catalog.VERSION, "1.0")
         self.assertEqual((len(TASKS), len(REAL_TASK_KEYS), len(set(REAL_TASK_KEYS))), (101, 77, 77))
         self.assertEqual(REAL_TASK_KEYS[-18:-9], ("RUN_ACCEPT_DAILY_TASKS", "RUN_GROWTH_DAN", "RUN_GROWTH_HALO", "RUN_WHITE_DRAGON", "RUN_CELEBRATION", "RUN_TIME_ENERGY", "RUN_LANDING_NEW", "RUN_FAIRY_FEED", "RUN_PET_COLLECT"))
         task = TASKS["RUN_ACCEPT_DAILY_TASKS"]

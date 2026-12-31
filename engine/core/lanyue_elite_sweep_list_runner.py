@@ -4,6 +4,7 @@
 每轮都从刚读取的状态重新生成剩余计划，并在请求前后核对实际变化。
 这是一条真实业务路径；测试使用内存 FakeFlow，不把 Fake 当成游戏结果。
 """
+from lanyue_reward_names import stage_name, format_items
 from hashlib import sha256
 import json
 import time
@@ -262,8 +263,8 @@ def run_custom_sweep(flow, info, record_index, rows, budget, *, sleep=time.sleep
         steps.append({"mid": target, "verified_items": gains, "energy_before": energy_before,
                       "energy_after": after_state["energy"],
                       "daily_count_after": after_raw[target]["dailyCount"]})
-        print("%s %d 完成：关卡%d，速通能量-%d，剩余%d" %
-              (LABEL, completed, target, COST, after_state["energy"]))
+        print("%s %d 完成：%s，速通能量-%d，剩余%d；奖励：%s" %
+              (LABEL, completed, stage_name(target), COST, after_state["energy"], format_items("item", gains) or "无"))
         if completed < len(expected):
             next_rows = [(mid, counts_left[mid]) for mid, _ in original_rows
                          if counts_left[mid] > 0]

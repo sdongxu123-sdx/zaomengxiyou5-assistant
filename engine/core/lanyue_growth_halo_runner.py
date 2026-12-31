@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+from lanyue_reward_names import format_items, reward_name
 from collections import Counter
 import copy
 import threading
@@ -454,7 +455,7 @@ def run_growth_halo(flow, info, record_index, max_rounds=0, *, sleep=time.sleep,
                 return why
             state, gains, money_gain, exp_gain = news
             claimed.append(qid)
-            print("%s %s 官方成长经验与十绝阵币已核对到账" % (LABEL, task["name"]))
+            print("%s %s %s×%d、%s×%d已核对到账" % (LABEL, task["name"], reward_name("coin", "growthExp"), task["exp"], reward_name("coin", "haloMoney"), task["halo_money"]))
         return "ok"
 
     held_reason = claim_ready()
@@ -500,8 +501,8 @@ def run_growth_halo(flow, info, record_index, max_rounds=0, *, sleep=time.sleep,
         gains["haloMoney"] += gain_money
         money_gain += gain_money
         state, battles = after, battles + 1
-        print("%s 第%d场服务器结算与存档核对成功；奖励次数 %d→%d，十绝阵币增加%d" %
-              (LABEL, battles, before["tickets"], after["tickets"], gain_money))
+        print("%s 第%d场服务器结算与存档核对成功；奖励次数 %d→%d，%s增加%d；物品奖励：%s" %
+              (LABEL, battles, before["tickets"], after["tickets"], reward_name("coin", "haloMoney"), gain_money, format_items("item", gained) or "无"))
         held_reason = claim_ready()
         if held_reason != "ok":
             status = held_reason

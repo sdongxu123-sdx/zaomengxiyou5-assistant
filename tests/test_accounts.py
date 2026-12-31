@@ -198,7 +198,7 @@ class AccountWorkbenchTests(unittest.TestCase):
             request = Request(base + "/api/accounts/switch", data=json.dumps({"id": self.target["id"]}).encode(), headers={"Content-Type": "application/json"}, method="POST")
             with urlopen(request) as response:
                 payload = json.loads(response.read().decode("utf-8"))
-            self.assertEqual(payload["version"], "1.1")
+            self.assertEqual(payload["version"], "1.0")
             self.assertEqual(payload["engine"]["account"]["label"], "123••••0123 · 存档 3")
             with self.assertRaises(HTTPError) as caught:
                 urlopen(Request(base + "/api/accounts/switch", data=b'{"id":"invalid"}', headers={"Content-Type": "application/json"}, method="POST"))

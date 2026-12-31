@@ -1,4 +1,5 @@
 """GM 切磋免费活动：只挑战当前开放的共享免费次数，全部活动物品入包后停。"""
+from lanyue_reward_names import format_items
 from collections import Counter
 import random
 import time
@@ -352,7 +353,7 @@ def run(flow, info, record_index, mode, rounds, *, sleep=time.sleep, policy=None
         total_gained.update(attempt_gains)
         if attempt_gains:
             print("[GM切磋·%s] 第%d场，拾取并核对%s，今日共享%d/%d" % (
-                chosen["name"], completed, "、".join("%s×%d" % item for item in sorted(attempt_gains.items())), used, maximum))
+                chosen["name"], completed, format_items("item", attempt_gains), used, maximum))
         else:
             print("[GM切磋·%s] 第%d场未出现可拾取活动物品，已核对免费次数%d/%d" % (
                 chosen["name"], completed, used, maximum))

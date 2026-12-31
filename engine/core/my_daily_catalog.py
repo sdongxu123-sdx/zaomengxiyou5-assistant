@@ -17,7 +17,7 @@ PURE_TASKS=(
  ('RUN_ADVANCED_ELITE','绝煞副本','免费副本','日常副本','已通关麒麟崖，按共享免费宝箱额度执行'),
  ('RUN_NIGHTMARE_FREE','噩梦副本 · 免费共享宝箱','免费副本','日常副本','只打已通关噩梦关；免费领取共享宝箱，可选不翻牌或免费首翻，不扫荡不买次数'),
  ('RUN_CLOUD_LADDER','登云梯 · 免费投掷与档位领奖','限时活动','活动副本','只领已达档位；可选免费投掷，仅用每日免费与格内赠送次数，逐次核对钱包、消耗和进度，不购买'),
- ('RUN_ANCIENT_FORMULA','上古丹方 · 免费炼制与任务领奖','限时活动','活动副本','只领已完成任务；可按官方配比用现有材料炼制一次，不升炉、不购买、不自动出售，异常不重发'),
+ ('RUN_ANCIENT_FORMULA','炼制丹方 · 免费炼制与任务领奖','限时活动','活动副本','只领已完成任务；可按官方配比用现有材料炼制一次，不升炉、不购买、不自动出售，异常不重发'),
  ('RUN_PET_TOWER','灵宠试炼 · 每日六关与免费重置','免费副本','灵宠试炼','只清当前周天今日剩余六关；可选在服务器明确未用尽免费重置时重置一次再清一轮，不升层、不购买'),
  ('RUN_ELITE_STONE','精英翻牌 · 每日免费首翻与奖励保留','免费副本','日常副本','只用每日免费首翻机会，最多4次；保留全部物品不自动出售，逐次核对次数、钱包和实际入包，不拾取场景掉落、不购买'),
  ('RUN_ACT_GM','GM切磋 · 免费挑战与活动道具','限时活动','活动副本','普通或噩梦自选，共享每日免费次数最多2场；只拾取三种活动道具并保留，逐场核对次数与入包，不购买'),
@@ -53,6 +53,101 @@ PURE_TASKS=(
  ('RUN_PET_COLLECT','灵宠采集 · 到期材料免费领取','日常副本','日常副本','只免费领取三档已到期材料，可选全部或单档，逐档核对免双倍产量、领奖标记、入包、容量、灵符和钱包；不召回不重派不花点券，异常即停'),
 )
 def catalog(base):return list(base)+[(label,key,False,False,note) for key,label,kind,page,note in DEFINITIONS]+[(label,key,False,False,note) for key,label,kind,page,note in PURE_TASKS]
+
+# Presentation vocabulary; internal DEFINITIONS still identify saved jobs,
+# and immutable task keys still select execution functions.
+_LOG_NAMES = {
+    'RUN_ACCEPT_DAILY_TASKS': '精英每日任务',
+    'RUN_ACT_GM': 'GM切磋',
+    'RUN_ACT_XBAILONG': '邪·白龙',
+    'RUN_ACT_XBAJIE': '邪·八戒',
+    'RUN_ACT_XLONG': '邪·龙女',
+    'RUN_ACT_XTANG': '邪·唐僧',
+    'RUN_ADVANCED_ELITE': '绝煞副本',
+    'RUN_ANCIENT_FORMULA': '炼制丹方',
+    'RUN_APPRENTICE_LEARN': '学艺',
+    'RUN_APPRENTICE_TEACH': '授课',
+    'RUN_ARENA': '竞技场',
+    'RUN_ARENA_REWARD': '竞技场领奖',
+    'RUN_ARENA_SIGNUP': '竞技场报名',
+    'RUN_BEAST_INVASION': '凶兽入侵',
+    'RUN_CELEBRATION': '限时盛典',
+    'RUN_CELEBRATION_ONLINE': '限时盛典在线领奖',
+    'RUN_CLIMB_HIGH': '限时登高活动',
+    'RUN_JIN_QIU': '限时送福活动',
+    'RUN_DRAGON_TREASURE_TASKS': '限时寻宝任务',
+    'RUN_ACT_CHRISTMAS': '圣诞魔人',
+    'RUN_CLOUD_LADDER': '登云梯',
+    'RUN_DEMON_TOWER2': '镇妖塔',
+    'RUN_DEVOTE': '联盟贡献',
+    'RUN_DOG_CARD': '限时集卡',
+    'RUN_ELITE_FREE': '精英副本',
+    'RUN_FAIRY_FEED': '幻兽灵魂喂养',
+    'RUN_FAIRY_REWARD': '幻兽派遣',
+    'RUN_FASHION_ONLINE': '时装在线领奖',
+    'RUN_FLUSHOU': '福禄寿',
+    'RUN_FOREST': '神兽森林',
+    'RUN_FREE_MAZE': '造梦迷宫',
+    'RUN_FUN_BLACK_MARKET': '黑市',
+    'RUN_FUN_CARD_CAVE': '藏宝洞',
+    'RUN_FUN_MONSTER_CARD': '妖王帖免费抽取',
+    'RUN_GROWTH_ACCEPTALL': '接取免费任务',
+    'RUN_GROWTH_DAN': '免费炼丹与领奖',
+    'RUN_GROWTH_DUNGEON': '主线通关与领奖',
+    'RUN_GROWTH_HALO': '十绝阵补打与领奖',
+    'RUN_GROWTH_MANHUANG': '蛮荒单人与领奖',
+    'RUN_GROWTH_POINT': '积分档位领奖',
+    'RUN_HALO_SOLO': '十绝阵',
+    'RUN_LIVENESS': '每日活跃',
+    'RUN_MAGIC_CRYSTAL': '限时水晶球',
+    'RUN_MANHUANG': '上古蛮荒',
+    'RUN_MONTHCARD_REWARD': '月卡领奖',
+    'RUN_NIGHTMARE_FREE': '噩梦副本',
+    'RUN_NIGHTMARE_SKY': '噩梦天树王',
+    'RUN_NINE_TOWER': '九宫玄塔',
+    'RUN_PET_ARENA': '斗宠大会',
+    'RUN_PET_ARENA_REWARD': '斗宠大会领奖',
+    'RUN_PET_ARENA_SIGNUP': '斗宠大会报名',
+    'RUN_PET_COLLECT': '灵宠采集',
+    'RUN_PET_PVE_DAILY': '万兽秘境',
+    'RUN_PET_PVE_FIRST': '万兽秘境首通',
+    'RUN_PET_TOWER': '灵宠试炼',
+    'RUN_RELIC_TREASURE': '遗迹寻宝',
+    'RUN_RIVER_ROB': '通天河（周末限时）',
+    'RUN_SHANFA_LIKE': '善法堂点赞',
+    'RUN_SKY': '天树王',
+    'RUN_STAR_MAZE': '星斗幻境',
+    'RUN_STOVE': '聚灵池',
+    'RUN_TEN': '十殿阎罗/五毒炼狱',
+    'RUN_THANKSGIVING_LOGIN': '节日登录有礼',
+    'RUN_TIME_ENERGY': '时光之舟',
+    'RUN_TURKEY_BOUNTY': '限时悬赏',
+    'RUN_VIP_GIFT': 'VIP礼包',
+    'RUN_WANXIANG': '万象古树',
+    'RUN_WEEKEND_BUFF': '周末加成礼包',
+    'RUN_WEEKEND_ONLINE': '周末在线领奖',
+    'RUN_WISH_POOL_REWARD': '许愿池领奖',
+}
+_ROTATING_NAMES = frozenset({
+    'RUN_THANKSGIVING_LOGIN','RUN_ANCIENT_FORMULA','RUN_BEAST_INVASION',
+    'RUN_TURKEY_BOUNTY','RUN_DOG_CARD','RUN_MAGIC_CRYSTAL',
+    'RUN_CELEBRATION','RUN_CELEBRATION_ONLINE','RUN_CLIMB_HIGH',
+    'RUN_JIN_QIU','RUN_DRAGON_TREASURE_TASKS','RUN_CLOUD_LADDER',
+    'RUN_RELIC_TREASURE','RUN_ACT_CHRISTMAS',
+})
+
+def log_task_name(key, fallback='', windows=None):
+    """Resolve the currently linked official activity; unknown windows use
+    the stable task vocabulary rather than a historical seasonal name."""
+    if key in _ROTATING_NAMES and windows is not None:
+        row = windows.get(key) or {}
+        status = row.get('state', row.get('status'))
+        official = row.get('name')
+        if status in ('open', 'weekday_closed') and isinstance(official, str) and official.strip():
+            official = ' '.join(official.split())[:80]
+            return official + (' · 在线领奖' if key == 'RUN_CELEBRATION_ONLINE' else '')
+    return _LOG_NAMES.get(key) or str(fallback or key).split(' · ', 1)[0]
+
 def pages(base):
     moved=tuple(k for k in ('RUN_WISH_POOL_REWARD','RUN_WISH_POOL_RANDOM') if k not in BY_KEY)
     out={**base,'趣味活动':tuple(BY_KEY)+moved}

@@ -5,6 +5,9 @@
 """
 import random
 import time
+from collections import Counter
+
+from lanyue_reward_names import format_counts, reward_counts, stage_name
 
 from version_adaptation import stage_ids
 STAGES = stage_ids("nightmare")
@@ -116,7 +119,7 @@ def _claim_free_card(flow):
     if not _ok(replied):
         _fail(flow, "免费首翻未成功，停止后续轮次且不重发")
     _no_consume(flow, replied, "免费首翻出现或疑似出现钥匙/付费消耗，停止")
-    return True
+    return replied
 
 
 def run_rounds(flow, info, record_index, mid, flip, times, *, sleep=time.sleep):
@@ -149,7 +152,7 @@ def run_rounds(flow, info, record_index, mid, flip, times, *, sleep=time.sleep):
         if not chosen or rec is None:
             print("[噩梦] 所选关没有通关记录，跳过，不发送开局请求")
             break
-        tag = "噩梦·%s" % chosen
+        tag = "噩梦·%s" % stage_name(chosen)
         if rec["passNum"] <= 0:
             print("[%s] 尚未通关，不能使用免费重复路线，跳过" % tag)
             break
@@ -180,6 +183,7 @@ def run_rounds(flow, info, record_index, mid, flip, times, *, sleep=time.sleep):
         if not isinstance(drops, list):
             _fail(flow, "场景掉落列表格式异常，停止且不继续领取")
 
+        scene_gains = Counter()
         # 拾取本次创建实际返回的场景掉落；经验不领取，不凭空补掉落。
         for ordinal, drop in enumerate(drops):
             if not isinstance(drop, dict):
@@ -195,6 +199,8 @@ def run_rounds(flow, info, record_index, mid, flip, times, *, sleep=time.sleep):
                 _fail(flow, "场景掉落回包格式异常，停止且不重发")
             if not _ok(picked):
                 _fail(flow, "场景掉落领取未成功，停止且不重发")
+            if not picked.get("filtered"):
+                scene_gains.update(reward_counts(picked.get("give")))
 
         # 读取并逐件领取本次噩梦共享宝箱；经验跳过，任何消耗都停止。
         chest = flow.request("scene.copyHandler.getDungeonTreasureDrop", {})
@@ -207,6 +213,9 @@ def run_rounds(flow, info, record_index, mid, flip, times, *, sleep=time.sleep):
         if not isinstance(rewards, list) or not rewards:
             _fail(flow, "共享宝箱没有可核对的奖励列表，停止")
         claimed_count = 0
+        unidentified_count = 0
+        chest_gains = Counter()
+        chest_listed = Counter()
         for ordinal, drop in enumerate(rewards):
             if not isinstance(drop, dict):
                 _fail(flow, "共享宝箱奖励项格式异常，停止")
@@ -220,6 +229,18 @@ def run_rounds(flow, info, record_index, mid, flip, times, *, sleep=time.sleep):
                 _fail(flow, "共享宝箱奖励领取未成功，停止且不重发")
             _no_consume(flow, reward, "共享宝箱领取出现消耗，停止")
             claimed_count += 1
+            confirmed = reward_counts(reward.get("give"))
+            if confirmed:
+                chest_gains.update(confirmed)
+            elif reward.get("give") is None:
+                # 有成功领奖回执且原列表明示奖励；与实际发放回包分开显示。
+                listed = reward_counts([drop])
+                if listed:
+                    chest_listed.update(listed)
+                else:
+                    unidentified_count += 1
+            else:
+                unidentified_count += 1
 
         sleep(SETTLE_DELAY)
         finished = flow.request("scene.copyHandler.finishSingleCopy", {
@@ -235,9 +256,9 @@ def run_rounds(flow, info, record_index, mid, flip, times, *, sleep=time.sleep):
         if _wallet(flow) != wallet:
             _fail(flow, "结算后点券或元宝变化，已停止")
 
-        flipped = False
+        card_reply = None
         if flip == "free":
-            flipped = _claim_free_card(flow)
+            card_reply = _claim_free_card(flow)
             if _wallet(flow) != wallet:
                 _fail(flow, "翻牌后点券或元宝变化，已停止")
 
@@ -247,9 +268,22 @@ def run_rounds(flow, info, record_index, mid, flip, times, *, sleep=time.sleep):
             _fail(flow, "结算后共享免费次数变化不符，停止且不重发")
         current = updated
         completed += 1
-        action = "免费首翻已核对" if flipped else "未翻牌"
-        print("[%s] 第%d次协议通关已核对，领取%d件非经验奖励，%s，剩余共享次数%d"
-              % (tag, completed, claimed_count, action, left))
+        details = []
+        if chest_gains:
+            details.append("宝箱奖励：" + format_counts(chest_gains))
+        if chest_listed:
+            details.append("宝箱列表确认领取：" + format_counts(chest_listed))
+        if unidentified_count:
+            details.append("%d项奖励未下发可核对名称或数量" % unidentified_count)
+        if scene_gains:
+            details.append("场景拾取：" + format_counts(scene_gains))
+        if card_reply is not None:
+            card_gains = reward_counts(card_reply.get("give"))
+            details.append("免费首翻：" + (format_counts(card_gains) or "已核对，未下发奖励明细"))
+        else:
+            details.append("未翻牌")
+        print("[%s] 第%d次协议通关已核对；宝箱领取%d项；%s；剩余共享次数%d"
+              % (tag, completed, claimed_count, "；".join(details), left))
         sleep(1.2)
     if completed:
         print("[噩梦] 已核对完成%d轮；本段只用已有共享次数，未使用翡翠钥匙" % completed)

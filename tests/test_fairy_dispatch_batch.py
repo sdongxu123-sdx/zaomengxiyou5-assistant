@@ -206,7 +206,7 @@ class FakeFairyFlow:
 class FairyCatalogPolicyTests(unittest.TestCase):
     def test_catalog_engine_policy_and_legacy_isolation(self):
         key = "RUN_FAIRY_REWARD"
-        self.assertEqual(catalog.VERSION, "1.1")
+        self.assertEqual(catalog.VERSION, "1.0")
         self.assertEqual(len(REAL_TASK_KEYS), 77)
         self.assertEqual([k for k in REAL_TASK_KEYS if k == key], [key])
         self.assertEqual(len(TASKS), 101)

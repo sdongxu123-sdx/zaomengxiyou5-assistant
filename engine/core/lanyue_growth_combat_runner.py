@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+from lanyue_reward_names import reward_name
 from collections import Counter
 import copy
 import json
@@ -414,7 +415,7 @@ def _run(flow, info, record_index, kind, task_choice, battles, sleep, policy):
                 bag = _inventory_state(info, flow)
             if did_complete:
                 completed.append(qid)
-                print("[%s] 已领取 %s 的官方成长经验与物品" % (label, name))
+                print("[%s] 已领取 %s 的官方奖励：%s×%d、%s×%d" % (label, name, reward_name("coin", "growthExp"), task["exp"], reward_name("item", task["item"]), task["count"]))
     if not battle_count and not claimed:
         print("[%s] 当前没有可安全推进或领取的任务，不提交新写入" % label)
     else:

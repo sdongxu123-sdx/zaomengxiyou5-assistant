@@ -10,12 +10,19 @@ from my_daily_execution import TaskFlow, BatchFatal, TaskLocalStop, FATAL_EXIT, 
 
 def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_errors=None):
     from my_daily_policy import configure
-    from my_daily_catalog import BY_KEY, DEFINITIONS
-    from activity_availability import disabled_reason, rebirth_task_window
+    from my_daily_catalog import BY_KEY, DEFINITIONS, log_task_name
+    from activity_availability import disabled_reason, rebirth_task_window, availability_snapshot
     folder = Path(report_dir) if report_dir else Path(__file__).resolve().parent / 'my_daily_reports'
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / (datetime.now().strftime('%Y%m%d_%H%M%S_%f') + '.json')
-    labels = {r[1]: r[0] for r in tasks}
+    base_labels = {r[1]: r[0] for r in tasks}
+    def log_windows():
+        # Presentation-only lookup should never prevent a task from reaching
+        # its existing execution-time availability validation.
+        try:return availability_snapshot()
+        except Exception:return {}
+    initial_windows = log_windows()
+    labels = {key: log_task_name(key, base_labels.get(key,key), initial_windows) for key in keys}
     plan_errors = dict(plan_errors or {})
     job_map = {}
     for row in DEFINITIONS:
@@ -76,6 +83,7 @@ def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_
 
     def execute(key):
         nonlocal guard
+        labels[key] = log_task_name(key, base_labels.get(key,key), log_windows())
         if key in plan_errors or (key in BY_KEY and key not in job_map):
             reason = plan_errors.get(key, '原页面未设置或未确认当前存档的目标')
             print('[我的日常] 设置不足，跳过本项：' + labels.get(key,key) + '：' + reason, flush=True)
@@ -104,12 +112,13 @@ def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_
             raise BatchFatal(guard.halt_reason or '请求未确认或触发付费保护')
         if guard is not None and guard.halted:
             reason=guard.halt_reason or '本项保护条件未满足'
+            status=guard.local_status
             # Discard the stopped task's connection; a subsequent task must
             # perform a fresh login and confirm the same account/save identity.
             try:guard.close()
             except Exception:pass
             guard=None
-            return {'status':'failed','message':reason}
+            return {'status':status,'message':reason}
         return classify_task_output(output.tail,guard.writes if guard is not None else 0,
                                     guard.errors if guard is not None else (),
                                     guard.skips if guard is not None else ())

@@ -255,7 +255,7 @@ def run_fake(flow, rounds=0, sleeps=None, **kwargs):
 
 class HaloCatalogPolicyTests(unittest.TestCase):
     def test_catalog_engine_and_required_user_choices(self):
-        self.assertEqual(catalog.VERSION, "1.1")
+        self.assertEqual(catalog.VERSION, "1.0")
         self.assertEqual(len(catalog.TASKS), 101)
         self.assertEqual(len(REAL_TASK_KEYS), 77)
         self.assertEqual(REAL_TASK_KEYS[-16], KEY)

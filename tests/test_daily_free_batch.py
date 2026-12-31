@@ -768,7 +768,7 @@ class MazeBehaviorTests(unittest.TestCase):
 
 class DailyFreeCatalogPolicyTests(unittest.TestCase):
     def test_catalog_exposes_three_real_free_strategies_without_new_directory_keys(self):
-        self.assertEqual(catalog.VERSION, "1.1")
+        self.assertEqual(catalog.VERSION, "1.0")
         self.assertEqual(len(TASKS), 101)
         self.assertEqual(len(REAL_TASK_KEYS), 77)
         # 三项仍按周常顺序注册（中间可能插入后加入的日常/周常任务），用相邻锚点而非旧绝对下标。

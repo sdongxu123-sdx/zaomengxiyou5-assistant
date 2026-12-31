@@ -421,6 +421,58 @@ class EliteBehaviorTests(unittest.TestCase):
                 self.assertLessEqual(flow.count("scene.copyHandler.turnCard"), 1)
                 self.assertEqual(flow.info["sweepEnergy"], 25)
 
+    def test_confirmed_bag_rejection_verifies_settlement_then_stops_only_this_task(self):
+        from my_daily_execution import TaskLocalStop
+        flow = FakeEliteFlow()
+        flow.info["everyDaySetting"] = {"resetTime": 123456}
+        flow.turn_reply = {"code": 500, "error": "背包空间不足"}
+        guard = TaskFlow(flow, {}, flow.uid)
+        with self.assertRaisesRegex(TaskLocalStop, "背包空间不足"):
+            run_elite(guard, mode="card", times=2)
+        self.assertFalse(guard.batch_halted)
+        self.assertTrue(guard.halted)
+        self.assertEqual(flow.count("scene.copyHandler.turnCard"), 1)
+        self.assertEqual(flow.count("scene.copyHandler.finishSingleCopy"), 1)
+        self.assertEqual(flow.info["dungeon"]["30010"]["dailyCount"], 1)
+        guard.begin_task()
+        self.assertEqual(guard.request("connector.roleHandler.getUserInfo", {})["code"], 200)
+
+    def test_unknown_or_unverified_rejections_are_still_global(self):
+        for fault in ("unknown_error","payment","missing_reset","wallet","count","transport"):
+            with self.subTest(fault=fault):
+                flow=FakeEliteFlow()
+                flow.info["everyDaySetting"]={"resetTime": 123456}
+                flow.turn_reply={"code":500,"error":"背包空间不足"}
+                if fault=="unknown_error":flow.turn_reply["error"]="fixture unexpected"
+                if fault=="payment":flow.turn_reply["consume"]=[{"subType":"ticket","count":1}]
+                if fault=="missing_reset":flow.info.pop("everyDaySetting")
+                original=flow.request
+                def request(route,params):
+                    if route.endswith(".turnCard"):
+                        if fault=="transport":raise TimeoutError("fixture")
+                        reply=original(route,params)
+                        if fault=="wallet":flow.wallet["ticket"]-=1
+                        if fault=="count":flow.info["dungeon"]["30010"]["dailyCount"]=0
+                        return reply
+                    return original(route,params)
+                flow.request=request
+                guard=TaskFlow(flow,{},flow.uid)
+                with self.assertRaises(RuntimeError):run_elite(guard,mode="card",times=2)
+                self.assertTrue(guard.batch_halted)
+                self.assertEqual(flow.count("scene.copyHandler.finishSingleCopy"),1)
+                self.assertLessEqual(flow.count("scene.copyHandler.turnCard"),1)
+
+    def test_confirmed_full_bag_preflight_never_starts_or_flips(self):
+        flow=FakeEliteFlow()
+        flow.info["bag"]={"itemBagMax":1,"consumablesBagMax":2,"item":{"a":{"id":101003001,"count":1,"isConsume":0}}}
+        self.assertEqual(elite._confirmed_full_bag(flow.info),("普通物品",))
+        self.assertEqual(run_elite(flow,mode="card",times=2)[0],0)
+        self.assertEqual(flow.count("scene.copyHandler.createSinglePlayerCopy"),0)
+        self.assertEqual(flow.count("scene.copyHandler.turnCard"),0)
+        flow.info["bag"]["item"]["a"]["isConsume"]=None
+        flow.info["bag"]["item"]["a"]["id"]="unknown"
+        self.assertEqual(elite._confirmed_full_bag(flow.info),())
+
     def test_card_bad_sync_stops_before_settlement_or_flip(self):
         flow = FakeEliteFlow()
         flow.create_reply = {"code": 200, "rnd": 123, "drops": [{"type": "item", "subType": "material"}]}

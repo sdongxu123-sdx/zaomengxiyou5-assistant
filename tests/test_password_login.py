@@ -287,7 +287,7 @@ class DirectLoginTests(unittest.TestCase):
             request = Request(base + "/api/accounts/password/captcha", data=json.dumps({"challenge": challenge, "captcha": CAPTCHA}).encode(), headers=headers, method="POST")
             with urlopen(request) as reply:
                 done = json.loads(reply.read().decode("utf-8"))
-            self.assertEqual(done["workbench"]["version"], "1.1")
+            self.assertEqual(done["workbench"]["version"], "1.0")
             self.assert_saved_new({"login": done["login"]}, 1)
             self.assertNotIn("fixture-pauth-value", json.dumps(done))
             bad_request = Request(base + "/api/accounts/password/start", data=json.dumps({"username": "fixture\nbad", "password": PASSWORD}).encode(), headers=headers, method="POST")

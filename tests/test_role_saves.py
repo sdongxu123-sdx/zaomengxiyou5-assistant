@@ -239,7 +239,7 @@ class RoleWorkbenchTests(_RoleFixture):
             request = Request(base + "/api/accounts/saves/switch", data=b'{"slot":2}', headers={"Content-Type": "application/json"}, method="POST")
             with urlopen(request) as response:
                 out = json.loads(response.read().decode("utf-8"))
-            self.assertEqual(out["workbench"]["version"], "1.1")
+            self.assertEqual(out["workbench"]["version"], "1.0")
             self.assertEqual(out["saves"]["active_slot"], 2)
         finally:
             server.shutdown()

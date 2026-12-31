@@ -402,7 +402,7 @@ class TimeEnergyCatalogPolicyTests(unittest.TestCase):
         from lanyue.engine import REAL_TASK_KEYS, LegacyEngine
         from my_daily_catalog import PURE_TASKS
         from my_daily_policy import configure
-        self.assertEqual(c.VERSION, "1.1")
+        self.assertEqual(c.VERSION, "1.0")
         self.assertEqual(len(c.TASKS), 101)
         self.assertEqual(len(c._TASKS), 101)
         self.assertEqual(len(REAL_TASK_KEYS), 77)

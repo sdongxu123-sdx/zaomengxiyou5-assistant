@@ -39,6 +39,14 @@ class UpdaterTest(unittest.TestCase):
         for field,value in (("digest","sha256:bad"),("browser_download_url","https://evil.invalid/a"),("size",0)):
             a=release();a["assets"][0][field]=value
             with self.assertRaises(ValueError):u.select_release(a,"windows")
+    def test_public_version_reset_uses_build_number(self):
+        for platform, previous, build in (("windows",11040,11042),("android",11041,11043)):
+            row=release(build)
+            row["tag_name"]=f"v1.0-build{build}"
+            name=u.PLATFORM_FILES[platform]
+            row["assets"][0].update(name=name,browser_download_url=f"https://github.com/{u.REPO}/releases/download/{row['tag_name']}/{name}")
+            self.assertTrue(u.select_release(row,platform,previous)["available"])
+            self.assertFalse(u.select_release(row,platform,build)["available"])
     def test_install_preserves_data(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)/"root";root.mkdir()
