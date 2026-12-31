@@ -31,7 +31,7 @@ namespace LanyueDesktop
         private readonly System.Windows.Forms.Timer watchdog = new System.Windows.Forms.Timer();
         private Process backend;
         private string baseUrl;
-        private bool closingConfirmed;
+        private bool closingConfirmed, closePending;
         private string updateRoot, updateData;
 
         public WorkbenchForm()
@@ -291,6 +291,8 @@ namespace LanyueDesktop
             if (baseUrl == null || !e.Source.StartsWith(baseUrl, StringComparison.OrdinalIgnoreCase)) return;
             try
             {
+                if(e.TryGetWebMessageAsString()=="ly-confirmed-close" && closePending){closingConfirmed=true;Close();return;}
+                if(e.TryGetWebMessageAsString()=="ly-cancel-close"){closePending=false;return;}
                 if (e.TryGetWebMessageAsString() != "lanyue-apply-update") return;
                 if (updateData == null || updateRoot == null) return;
                 if (!File.Exists(Path.Combine(updateData, "software-update", "ready.json"))) return;
@@ -319,17 +321,26 @@ namespace LanyueDesktop
             }
         }
 
+        private async void AskClose()
+        {
+            try {
+                string result=await browser.CoreWebView2.ExecuteScriptAsync("(()=>{if(!window.lyAsk)return false; window.lyAsk('关闭后内置引擎将停止。已提交的操作不会撤销，尚未执行的任务不会继续。','退出懒月工作台','退出').then(ok=>chrome.webview.postMessage(ok?'ly-confirmed-close':'ly-cancel-close'));return true})()");
+                if(result=="true")return;
+            } catch(Exception) {}
+            closePending=false;
+            if(!IsDisposed){closingConfirmed=true;Close();}
+        }
         private void OnClosing(object sender, FormClosingEventArgs e)
         {
             if (!closingConfirmed && !loading.Visible && e.CloseReason == CloseReason.UserClosing)
             {
-                DialogResult answer = MessageBox.Show(this, "关闭懒月工作台将同时结束内置引擎。\r\n正在执行的任务不会被重试或回滚，是否关闭？", "退出懒月工作台", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
-                if (answer != DialogResult.Yes)
-                {
-                    e.Cancel = true;
+                if(browser.CoreWebView2!=null && !closePending){
+                    closePending=true;
+                    e.Cancel=true;
+                    AskClose();
                     return;
                 }
-                closingConfirmed = true;
+                if(closePending){e.Cancel=true;return;}
             }
             watchdog.Stop();
             StopBackend();

@@ -1948,3 +1948,15 @@ html[data-plan-locked="true"] .lx-task-name{cursor:default}
 /* Alliance warehouse order preview */
 .union-preview{padding:10px 12px;background:var(--list-on);border:1px solid light-dark(#d6e4f8,#3b4d66);border-radius:9px;font-size:13px;line-height:1.55;overflow-wrap:anywhere;color:inherit}
 .union-preview.is-error{border-color:light-dark(#e7c389,#795b35);color:light-dark(#8a4b07,#efc389)}
+
+dialog.ly-question{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(412px,calc(100vw - 36px));max-height:85vh;padding:22px;border:1px solid var(--line);background:light-dark(#fff,#18263a);color:var(--ink);border-radius:19px;box-shadow:0 18px 70px #11294d33;font:inherit;overflow:auto}
+dialog.ly-question::backdrop{background:rgba(10,28,53,.36);backdrop-filter:blur(3px)}
+dialog.ly-question header,dialog.ly-question footer{display:flex;align-items:center;gap:11px;background:none;padding:0;border:0;position:static}
+dialog.ly-question header span{display:grid;place-items:center;border-radius:11px;background:var(--blue-soft);color:var(--blue);width:36px;height:36px}
+dialog.ly-question strong{font-size:17px}
+dialog.ly-question section{white-space:pre-wrap;line-height:1.75;font-size:14px;color:var(--ink-2);margin:15px 0 21px;overflow-wrap:anywhere}
+dialog.ly-question footer{justify-content:flex-end}
+dialog.ly-question footer button{min-width:88px;min-height:39px;border-radius:11px;font-size:14px}
+dialog.ly-question footer button:focus:not(:focus-visible){outline:none}
+@media(max-width:600px){dialog.ly-question{padding:18px}dialog.ly-question footer button{flex:1;min-height:43px}}
+

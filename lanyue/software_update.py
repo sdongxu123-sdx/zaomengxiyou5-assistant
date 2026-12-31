@@ -13,7 +13,7 @@ from urllib.error import HTTPError
 REPO = "sdongxu123-sdx/zaomengxiyou5-assistant"
 API = "https://api.github.com/repos/" + REPO + "/releases/latest"
 FEED = "https://raw.githubusercontent.com/" + REPO + "/main/windows-release-feed.json"
-BUILD = 11036
+BUILD = 11038
 PLATFORM_FILES = {"windows": "Lanyue-Windows-update.zip", "android": "Lanyue-Android.apk"}
 MAX_ASSET = 512 * 1024 * 1024
 _LOCK = threading.Lock()
@@ -40,18 +40,78 @@ def _read_release(url, host, timeout=15):
             raise ValueError("发行版信息格式错误")
         return data
 
+import time
+import http.client
+_last=None
+class UpdateNotice(ValueError):pass
 def _release():
-    # GitHub REST's public per-IP quota is easily exhausted on shared networks.
-    # The repository-maintained public manifest needs no account or API token.
     try:
-        return _read_release(FEED, "raw.githubusercontent.com")
-    except (OSError,ValueError):
+        return _read_release(FEED, "raw.githubusercontent.com",10)
+    except (OSError,ValueError,http.client.HTTPException):
         pass
+    # Different build numbers and releases for each platform, never rely on /latest.
+    path=FEED.rsplit("/",1)[1]
     try:
-        return _read_release(API,"api.github.com",20)
-    except HTTPError as exc:
-        if exc.code==404:return None
-        raise
+        req=_request("https://api.github.com/repos/"+REPO+"/contents/"+path+"?ref=main")
+        req.add_header("Accept","application/vnd.github.raw+json")
+        with urlopen(req,timeout=12) as stream:
+            if urlsplit(stream.geturl()).hostname!="api.github.com":raise ValueError()
+            data=json.loads(stream.read(1024*1024))
+            if not isinstance(data,dict) or not data.get("tag_name"):raise ValueError()
+            return data
+    except (OSError,ValueError,http.client.HTTPException):
+        raise UpdateNotice("未能连接 GitHub 更新清单，请切换网络后重试。若使用了电脑共享代理，请检查代理是否可用。") from None
+
+def _download(release,part):
+    digest=release["sha256"]
+    mark=part.with_suffix(".identity")
+    if not mark.exists() or mark.read_text("utf8")!=digest:
+        part.unlink(missing_ok=True)
+        mark.write_text(digest,"utf8")
+    bad=False
+    for attempt in range(3):
+        try:
+            req=_request(release["url"])
+            req.add_header("Accept","application/octet-stream")
+            if attempt==1:
+                data=_read_release("https://api.github.com/repos/"+REPO+"/releases/tags/"+release["latest"],"api.github.com",10)
+                asset=next((a for a in data.get("assets",[]) if a.get("name")==release["name"]),{})
+                if type(asset.get("id"))!=int:continue
+                req=_request("https://api.github.com/repos/"+REPO+"/releases/assets/"+str(asset["id"]))
+                req.add_header("Accept","application/octet-stream")
+            offset=part.stat().st_size if part.is_file() else 0
+            if offset>=release["size"]:offset=0
+            if offset:req.add_header("Range","bytes=%d-"%offset)
+            with urlopen(req,timeout=22) as response:
+                dest=urlsplit(response.geturl())
+                if dest.scheme!="https" or dest.hostname not in ("github.com","release-assets.githubusercontent.com","objects.githubusercontent.com","api.github.com"):
+                    raise UpdateNotice("下载来源异常，已停止更新。")
+                if response.status==206:
+                    if not response.headers.get("Content-Range","").startswith("bytes %d-"%offset):continue
+                elif response.status==200:offset=0
+                else:continue
+                with part.open("ab" if offset else "wb") as f:
+                    while True:
+                        block=response.read(128*1024)
+                        if not block:break
+                        if f.tell()+len(block)>release["size"]:
+                            bad=True
+                            break
+                        f.write(block)
+                    f.flush();os.fsync(f.fileno())
+                if part.stat().st_size<release["size"]:continue
+                with part.open("rb") as f:
+                    if hashlib.file_digest(f,"sha256").hexdigest()==digest:
+                        mark.unlink(missing_ok=True)
+                        return
+                bad=True
+                part.unlink(missing_ok=True)
+        except (OSError,http.client.HTTPException) as exc:
+            if getattr(exc,"errno",None) in (28,13):raise UpdateNotice("无法写入更新包，请检查可用空间和目录权限。") from None
+            continue
+    if bad:raise UpdateNotice("安装包与发布记录不一致，已停止安装，请重新检查版本。")
+    raise UpdateNotice("更新包下载中断。已保留下载进度，可切换网络后重试；无需连接电脑。")
+
 
 
 def select_release(data, os_name, current=BUILD):
@@ -80,11 +140,16 @@ def select_release(data, os_name, current=BUILD):
     return {"build":current,"available":False,"message":"该平台的安装包尚未发布","latest":tag}
 
 def check():
-    return select_release(_release(),platform())
+    global _last
+    result=select_release(_release(),platform())
+    if result.get("available"):_last=(time.monotonic(),dict(result))
+    else:_last=None
+    return result
 
 def stage(root, expected):
     with _LOCK:
-        release=check()
+        cached=_last
+        release=cached[1] if cached and time.monotonic()-cached[0]<900 and cached[1]["target"]==expected else check()
         if not release.get("available") or release["target"]!=expected:
             raise ValueError("版本已变化，请重新检查")
         folder=Path(root)/"software-update"
@@ -100,28 +165,15 @@ def stage(root, expected):
                     tmp.write_text(json.dumps(release,ensure_ascii=False),encoding="utf8")
                     os.replace(tmp,marker)
                     return {"ready":True,"latest":release["latest"],"target":expected}
-        size=0; h=hashlib.sha256()
         try:
-            with urlopen(_request(release["url"]),timeout=45) as response,partial.open("wb") as out:
-                dest=urlsplit(response.geturl())
-                if dest.scheme!="https" or dest.hostname not in ("github.com","release-assets.githubusercontent.com","objects.githubusercontent.com"):
-                    raise ValueError("更新下载地址异常")
-                while True:
-                    block=response.read(1024*256)
-                    if not block: break
-                    size+=len(block)
-                    if size>release["size"]: raise ValueError("更新包大小不一致")
-                    h.update(block);out.write(block)
-                out.flush();os.fsync(out.fileno())
-            if size!=release["size"] or h.hexdigest()!=release["sha256"]:
-                raise ValueError("更新包校验失败，原版本保持不变")
+            _download(release,partial)
             os.replace(partial,final)
             tmp=folder/"ready.tmp"
             tmp.write_text(json.dumps(release,ensure_ascii=False),encoding="utf8")
             os.replace(tmp,marker)
             return {"ready":True,"latest":release["latest"],"target":expected}
         finally:
-            partial.unlink(missing_ok=True)
+            pass  # interrupted bytes are retained for verified resume
 
 def verify_staged(root):
     folder=Path(root)/"software-update"

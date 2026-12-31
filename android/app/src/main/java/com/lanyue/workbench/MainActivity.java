@@ -47,7 +47,7 @@ public final class MainActivity extends Activity {
     }
     private File installBundle() throws IOException {
         File root=new File(getFilesDir(),"workbench");root.mkdirs();
-        File marker=new File(root,".mobile-build");String version="11037";
+        File marker=new File(root,".mobile-build");String version="11039";
         if(marker.isFile())try(FileInputStream in=new FileInputStream(marker)){
             byte[] bytes=new byte[32];int n=in.read(bytes);if(n>0&&new String(bytes,0,n,StandardCharsets.UTF_8).equals(version))return root;
         }
@@ -102,6 +102,16 @@ public final class MainActivity extends Activity {
         cm.setCookie(origin+"/","lanyue_app="+secret+"; Path=/; HttpOnly; SameSite=Strict",ok->{cm.flush();web.loadUrl(origin+"/");});
     }
     private final class UpdateBridge {
+        @JavascriptInterface public boolean needsPermission(){
+            return android.os.Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls();
+        }
+        @JavascriptInterface public void requestPermission(){runOnUiThread(()->{
+            if(web==null||web.getUrl()==null||!web.getUrl().startsWith(origin+"/")||!needsPermission())return;
+            try{
+                waitingUpdatePermission=true;
+                startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,android.net.Uri.parse("package:"+getPackageName())));
+            }catch(Exception e){waitingUpdatePermission=false;Toast.makeText(MainActivity.this,"请在系统设置中允许懒月安装应用。",Toast.LENGTH_LONG).show();}
+        });}
         @JavascriptInterface public void install(){runOnUiThread(()->installVerified());}
     }
     private void installVerified(){
@@ -110,13 +120,10 @@ public final class MainActivity extends Activity {
             File apk=UpdateFileProvider.apk(this);
             if(!apk.isFile()||!new File(apk.getParentFile(),"ready.json").isFile())throw new IOException("更新包未准备");
             android.content.pm.PackageInfo next=getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(),0);
-            if(next==null||!getPackageName().equals(next.packageName)||next.versionCode<=11037)
+            if(next==null||!getPackageName().equals(next.packageName)||next.versionCode<=11039)
                 throw new IOException("版本或包名不匹配");
             if(android.os.Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
-                new android.app.AlertDialog.Builder(this).setTitle("允许安装更新")
-                .setMessage("首次更新需允许懒月安装应用。授权后返回，将自动继续打开系统安装程序。账号和存档不会被删除。")
-                .setPositiveButton("前往设置",(d,w)->{waitingUpdatePermission=true;startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,android.net.Uri.parse("package:"+getPackageName())));})
-                .setNegativeButton("取消",null).show();return;
+                return;
             }
             android.net.Uri uri=android.net.Uri.parse("content://"+getPackageName()+".updates/"+UpdateFileProvider.NAME);
             android.content.Intent i=new android.content.Intent(android.content.Intent.ACTION_VIEW);
@@ -136,7 +143,7 @@ public final class MainActivity extends Activity {
     }
     @Override public void onBackPressed(){
         if(web!=null){
-            web.evaluateJavascript("(function(){if(document.body.classList.contains('ly-mobile-open')){document.body.classList.remove('ly-mobile-open');return true;}return false;})()",value->{
+            web.evaluateJavascript("(function(){let dlg=document.querySelector('dialog.ly-question[open]');if(dlg){dlg.close();return true;}let log=document.querySelector('[data-log-grip] [data-float-toggle]');if(log&&log.offsetWidth){log.click();return true;}if(document.body.classList.contains('ly-mobile-open')){document.body.classList.remove('ly-mobile-open');return true;}return false;})()",value->{
                 if(!"true".equals(value)){if(web.canGoBack())web.goBack();else moveTaskToBack(true);}
             });
         }else super.onBackPressed();

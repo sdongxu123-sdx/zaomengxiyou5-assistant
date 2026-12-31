@@ -271,7 +271,7 @@
     const d=liveDraft(pvp.active),result=liveChanges(d);
     if(!d.l||pvp.adjustBusy||d.l.pending||pvp.stopping||result.error||!Object.keys(result.changes).length)return;
     const lines=Object.entries(result.changes).map(([key,v])=>LIVE_FIELDS[key]+'：'+formatNumber(d.fields[key].value)+' → '+formatNumber(v));
-    if(!confirm('调整当前挑战输出？\n'+lines.join('\n')+'\n仅本次挑战生效，不修改已保存设置；不会开启新挑战。'))return;
+    if(!await window.lyAsk('调整当前挑战输出？\n'+lines.join('\n')+'\n仅本次挑战生效，不修改已保存设置；不会开启新挑战。'))return;
     if(pvp.record?.id!==d.r.id||pvp.record?.live_control?.revision!==d.l.revision||!busy())return;
     const seq=pvp.stateSeq,scope=pvp.scope,id=d.r.id;
     pvp.adjustBusy=true;const adjustSeq=++pvp.adjustSeq;pvp.adjustError='';renderLiveBoard();

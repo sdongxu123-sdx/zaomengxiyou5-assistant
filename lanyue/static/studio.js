@@ -1,3 +1,28 @@
+window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve=>{
+ if(document.querySelector('dialog.ly-question'))return resolve(false);
+ const el=document.createElement('dialog');
+ el.className='ly-question'; el.setAttribute('aria-labelledby','ly-question-title');
+ el.innerHTML='<header><span aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M10 3a9 9 0 1 0 11 11A8 8 0 0 1 10 3Z"/><path d="M18 3v6m-3-3h6"/></svg></span><strong id="ly-question-title"></strong></header><section></section><footer><button type="button" class="lx-btn outline" autofocus>取消</button><button type="button" class="lx-btn primary"></button></footer>';
+ el.querySelector('strong').textContent=title;el.querySelector('section').textContent=message;
+ const [no,yes]=el.querySelectorAll('button');yes.textContent=ok;
+ const previous=document.activeElement,route=location.hash;
+ let closed=false;
+ const done=answer=>{
+   if(closed)return;closed=true;
+   window.removeEventListener('keydown',key,true);window.removeEventListener('hashchange',cancel);
+   if(el.open)el.close();el.remove();if(previous?.isConnected)previous.focus({preventScroll:true});
+   resolve(answer&&location.hash===route)
+ };
+ const cancel=()=>done(false);
+ const key=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();cancel()}};
+ no.onclick=cancel;yes.onclick=()=>done(true);el.oncancel=cancel;el.onclose=cancel;
+ window.addEventListener('keydown',key,true);window.addEventListener('hashchange',cancel);
+ document.body.append(el);
+ if(typeof el.showModal!=='function')return cancel();
+ el.showModal();no.focus({preventScroll:true});
+});
+
+
 /* 懒月工作台 · 参考助手蓝白界面
  * 已接入：本机账号库、4399 账密/图片验证码登录、Cookie 导入、账号切换、存档槽摘要与本机槽位切换。
  * 登录复用本机服务的既有实现；本文件不保存密码、Cookie 或验证码，也不向第三方站点发请求。
@@ -993,7 +1018,7 @@
     if(d.qpNew!=null){qp.slot=Number(d.qpNew);showPick();return;}
     if('qpCreate' in d){
       const slot=qp.slot,sel=$('[data-qp-role]'),role=Number(sel.value);
-      if(!confirm(activeProfile().label+' · '+slotName(slot)+'\n确认在游戏中创建「'+sel.selectedOptions[0].text+'」并切换到该存档？这是真实写入。'))return;
+      if(!await window.lyAsk(activeProfile().label+' · '+slotName(slot)+'\n确认在游戏中创建「'+sel.selectedOptions[0].text+'」并切换到该存档？这是真实写入。'))return;
       closePick();auth.busy=true;auth.saves=null;renderApp();
       try{
         const r=await apiJson('/api/accounts/saves/create',{method:'POST',body:{slot,role,confirm_create:true}});
@@ -3495,7 +3520,7 @@
     }).join('');
     return `<div class="pg-section"><h3>${title}${read}</h3><div class="slot-facts">${esc(summary)}${free}</div><div class="pg-cards slot-live">${cards}</div></div>`;
   }
-  function slotAction(button){
+  async function slotAction(button){
     const k=currentTool(),v=validTool(k),cmd=button.dataset.nativeDo,pos=Number(button.dataset.stationPos),d=v?.data;
     if(!v?.ready||!d||button.disabled)return;
     const row=d.rows[pos],p={pos},card=button.closest('article');
@@ -3516,7 +3541,7 @@
       if(cmd==='send')line+=' · '+row.team.join(' ＋ ');
       if(cmd==='renew')line+=' · 仅按本工位原宠物、材料和时长续派';
     }
-    if(confirm(line+'。不花点券，确认操作？'))void nativeStart(cmd==='repeat'?'start':cmd,null,p);
+    if(await window.lyAsk(line+'。不花点券，确认操作？'))void nativeStart(cmd==='repeat'?'start':cmd,null,p);
   }
   function pgDetails(rows,tools){
     if(!rows.length||rows.length>2)return '';
@@ -3624,7 +3649,7 @@
       <p>仅保存在本机，当前账号的存档共用。启用后，仅在确认洗练、仓库存取、出售、联盟仓库交易或使用时光水晶、乱斗商店购买时按需提交。不会修改游戏密码。</p>
     </section>`;
   }
-  function updatePin(op){
+  async function updatePin(op){
     const box=$('[data-pin-scope]'),scope=box?.dataset.pinScope;
     if(!box||!canEdit()||!scope||scope!==scopeId(runtime.boot))return;
     const body={op,scope};
@@ -3635,14 +3660,14 @@
       body.password=field.value;
       field.value='';
     }
-    if(op==='clear'&&!confirm('清除本机保存的二级密码并停用？不会改动游戏账号。'))return;
+    if(op==='clear'&&!await window.lyAsk('清除本机保存的二级密码并停用？不会改动游戏账号。'))return;
     void syncDaily('/api/secondary','PUT',body);
   }
   let softwareUpdate={busy:false,info:null};
   async function checkUpdateQuietly(){
     if(softwareUpdate.busy||!isConnected())return;
     try{softwareUpdate.info=await apiJson('/api/software-update/check',{method:'POST',body:{}});}
-    catch(_){softwareUpdate.info=null;}
+    catch(_){return;}
     document.querySelectorAll('[data-new-version]').forEach(el=>{el.hidden=!softwareUpdate.info?.available;});
   }
   setInterval(()=>{if(!document.hidden)void checkUpdateQuietly();},600000);
@@ -3650,30 +3675,37 @@
     if(softwareUpdate.busy)return;
     if(desk.busy||runtime.boot?.active_run||farmRunning()||queryBusy()||auth.busy||auth.pending)return showToast('请等待当前任务完成再更新。');
     if(dirty()||auto.promise){if(!await flushPlan())return;}
-    softwareUpdate.busy=true;
+    softwareUpdate.error='';softwareUpdate.busy=true;
     renderApp(false);
     try{
       if(!install){softwareUpdate.info=await apiJson('/api/software-update/check',{method:'POST',body:{}});}
       else{
         const i=softwareUpdate.info;
         if(!i?.available)return;
-        if(!confirm('下载并安装 '+i.latest+'？已保存的账号、存档和日常方案会保留。'))return;
+        if(!await window.lyAsk(i.latest+'  ·  '+(i.size/1048576).toFixed(1)+' MB\n下载后会核验安装包，保留本机账号、存档和日常方案。'+(window.LanyueUpdate?'\n请在系统安装界面完成确认。':''),'更新懒月工作台','下载并安装'))return;
+        softwareUpdate.step='正在下载安装包…';renderApp(false);
         if(!window.chrome?.webview&&!window.LanyueUpdate)throw new Error('请在独立客户端内更新。');
         await apiJson('/api/software-update/download',{method:'POST',body:{target:i.target}});
         await apiJson('/api/software-update/ready',{method:'POST',body:{}});
         if(window.chrome?.webview)window.chrome.webview.postMessage('lanyue-apply-update');
-        else window.LanyueUpdate.install();
+        else {
+          if(window.LanyueUpdate.needsPermission?.()){
+            if(await window.lyAsk('安装包已核验。请在系统设置中允许懒月安装应用，返回后继续安装。','允许安装更新','前往设置')) window.LanyueUpdate.requestPermission();
+            return;
+          }
+          window.LanyueUpdate.install();
+        }
         showToast('更新包已核验，正在打开安装程序。');
       }
-    }catch(e){if(!install)softwareUpdate.info=null;showToast(shortError(e));}
-    finally{softwareUpdate.busy=false;renderApp(false);}
+    }catch(e){softwareUpdate.step=shortError(e);showToast(softwareUpdate.step);softwareUpdate.error=softwareUpdate.step;}
+    finally{softwareUpdate.step='';softwareUpdate.busy=false;renderApp(false);}
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?'正在处理，请稍候…':u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.3 · 11036';
+    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.3 · 11038';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
-    return infoRow('软件更新',text,action)+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');
+    return infoRow('软件更新',text,action)+(softwareUpdate.error?'<p role="status" style="color:var(--muted);font-size:13px;line-height:1.6">'+esc(softwareUpdate.error)+'</p>':'')+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');
   }
 
   function renderSettings(){
@@ -4154,12 +4186,12 @@
     if(t.dataset.ncheck==='all')$('[data-nnum=count]').disabled=t.checked;
     return true;
   }
-  function toolParams(k,cmd){
-    if(k==='brawl'&&cmd==='match')return confirm('打开当前存档的原版手动乱斗窗口？点击窗口内的「开始匹配」才会参战。')?{}:null;
+  async function toolParams(k,cmd){
+    if(k==='brawl'&&cmd==='match')return await window.lyAsk('打开当前存档的原版手动乱斗窗口？点击窗口内的「开始匹配」才会参战。')?{}:null;
     const d=validTool(k)?.data;
     if(k==='caveShop'||k==='fashion'){
       const {items,cost,lines}=shopOrder(d);
-      return confirm([activeProfile().label+(k==='fashion'?' · 玉珠商店':' · 购买卷轴'),...lines,'消耗 '+cost+' '+(d.currency||'仙魄')+'，剩余 '+(d.balance-cost)+'。','逐件提交，失败即停，已购买部分不可撤销。确认购买？'].join('\n'))?{items,cost}:null;
+      return await window.lyAsk([activeProfile().label+(k==='fashion'?' · 玉珠商店':' · 购买卷轴'),...lines,'消耗 '+cost+' '+(d.currency||'仙魄')+'，剩余 '+(d.balance-cost)+'。','逐件提交，失败即停，已购买部分不可撤销。确认购买？'].join('\n'))?{items,cost}:null;
     }
     if(k==='collect'){
       const row=d.rows[Number($('[data-native-row]:checked:not(:disabled)')?.dataset.nativeRow)];
@@ -4177,12 +4209,12 @@
         if(cmd==='reward')params.pos=row.id;
         for(const r of items)lines.push((r.id+1)+' 号 · '+r.name+' × '+r.output+(cmd==='cycle'?' · 续派 '+r.pet+' '+[3,6,12][r.gear]+' 小时':''));
       }
-      return confirm([label,...lines,'不使用点券，异常即停。确认执行？'].join('\n'))?params:null;
+      return await window.lyAsk([label,...lines,'不使用点券，异常即停。确认执行？'].join('\n'))?params:null;
     }
     if(k==='bag'&&['toStore','toBag'].includes(cmd)){
       const items=matchesBoth(d,cmd).map(r=>r.slice(0,3));
       if(!items.length||cmd!==packing)return null;
-      return confirm(`${activeProfile().label} · ${packName(cmd)} · ${packKind}\n转移清单中的 ${items.length} 组，共 ${items.reduce((a,r)=>a+r[1],0)} 件？逐组核对，失败即停，已完成部分不会回滚。`)?{items,kind:packKind}:null;
+      return await window.lyAsk(`${activeProfile().label} · ${packName(cmd)} · ${packKind}\n转移清单中的 ${items.length} 组，共 ${items.reduce((a,r)=>a+r[1],0)} 件？逐组核对，失败即停，已完成部分不会回滚。`)?{items,kind:packKind}:null;
     }
     const take=n=>$('[data-nsel="'+n+'"]')?.value;
     const yes=n=>$('[data-ncheck="'+n+'"]')?.checked===true;
@@ -4255,13 +4287,14 @@
     if(cmd==='wish')review+='各档灵魂消耗：'+row.costs.join(' / ');
     if(cmd==='item')review+='消耗妖元。';
     if(cmd==='both'||cmd==='spirit')review+='消耗灵魂，按当前额度停止。';
-    return confirm(review+'\n确认提交？')?p:null;
+    return await window.lyAsk(review+'\n确认提交？')?p:null;
   }
   async function nativeStart(cmd,resume=null,direct=null){
     if(native.pending||native.view?.busy||!canEdit())return;
     const page=resume?.page||currentTool(),scope=scopeId(runtime.boot),last=validTool(page);
     let params;
-    try{if(cmd!=='read'&&!(params=direct??toolParams(page,cmd)))return;}catch(e){showToast(e.message);return;}
+    try{if(cmd!=='read'&&!(params=direct??await toolParams(page,cmd)))return;}catch(e){showToast(e.message);return;}
+    if(scope!==scopeId(runtime.boot)||native.pending||native.view?.busy||!canEdit())return;
     if(page==='boss')params={stage:Number($('[data-boss-stage]')?.value||0)};
     native.pending=true;native.pendingPage=page;native.pendingCmd=cmd;native.pick=-1;renderApp();
     const cmdTag=resume?'':cmd;
@@ -4287,12 +4320,12 @@
       native.view={page,scope,message:shortError(e),cmd:cmdTag};showToast(shortError(e));
     }finally{native.pending=false;native.pendingPage='';native.pendingCmd='read';renderApp();}
   }
-  function nativeClick(target){
+  async function nativeClick(target){
     const b=target.closest('[data-native-quick],[data-native-mode],[data-native-do],[data-native-stop]');
     if(!b)return false;
     if(b.hasAttribute('data-native-stop')){
       const v=native.view;
-      if(v?.busy&&confirm('停止后已提交的操作不会撤销。确定停止？'))
+      if(v?.busy&&await window.lyAsk('停止后已提交的操作不会撤销。确定停止？'))
         apiJson('/api/original',{method:'POST',body:{cmd:'stop',page:v.page,scope:v.scope,id:v.id}}).catch(e=>showToast(shortError(e)));
     }else if(b.hasAttribute('data-native-quick')){
       native.quick=native.quick===currentTool()?'':currentTool();renderApp();
@@ -4719,7 +4752,7 @@
     }
     await syncDaily();
   }
-  function dailyClick(el) {
+  async function dailyClick(el) {
     if(el.closest('[data-plan-lock]')){void togglePlanSelectionLock();return true;}
     if(favoriteClick(el))return true;
     if(el.closest('[data-category]') || el.closest('[data-route="today"]')){
@@ -4728,7 +4761,7 @@
       desk.query='';state.taskFilter='all';state.route='today';
       history.replaceState(null,'','#/today');renderApp(false);
     }else if(el.closest('[data-sync]')){
-      if(!dirty()||confirm('放弃未保存的更改并刷新？')) void syncDaily();
+      if(!dirty()||await window.lyAsk('放弃未保存的更改并刷新？')) void syncDaily();
     }else if(el.closest('[data-stop]') && runtime.boot?.active_run){
       void syncDaily('/api/runs/stop','POST',{run_id:runtime.boot.active_run.id});
     }else if(el.closest('[data-options]')){
@@ -5376,7 +5409,7 @@
     }
     if(target.closest('[data-save-retry]')){
       if(desk.uncertain){
-        if(!dirty()||confirm('刷新核对会以本机已保存的内容为准，放弃未保存的更改。是否继续？'))void syncDaily();
+        if(!dirty()||await window.lyAsk('刷新核对会以本机已保存的内容为准，放弃未保存的更改。是否继续？'))void syncDaily();
       }else void flushPlan();
       return;
     }
@@ -5431,7 +5464,7 @@
       if(!canEdit()||dirty()||auto.promise){showToast('请等待方案保存完成');return;}
       packing=pack.dataset.pack;packKind=refView.bagKind;native.view=null;void nativeStart('read');return;
     }
-    if(nativeClick(target))return;
+    if(await nativeClick(target))return;
     if(quoteClick(target)||stationClick(target)||gamePanelClick(target))return;
     const tab=target.closest('[data-game-tab]');
     if(tab&&Object.hasOwn(gameSub,state.route)&&!desk.busy&&!auth.busy&&!auth.pending&&pageChildren(state.route).some(([id])=>id===tab.dataset.gameTab)){
@@ -5477,7 +5510,7 @@
     if (target.matches('[data-modal-scrim]')) { state.modal = null; renderModal(); return; }
     const modalClose = target.closest('[data-modal-close]');
     if (modalClose) { state.modal = null; renderModal(); return; }
-    if(rebirthVoteClick(target)||sweepClick(target)||brushClick(target)||bagClick(target)||bridgeClick(target)||toolsClick(target)||dailyClick(target))return;
+    if(rebirthVoteClick(target)||sweepClick(target)||brushClick(target)||bagClick(target)||bridgeClick(target)||toolsClick(target)||await dailyClick(target))return;
     const routeBtn = target.closest('[data-route]');
     if (routeBtn) {
       const id = routeBtn.dataset.route;

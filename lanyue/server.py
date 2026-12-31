@@ -375,8 +375,9 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 self._send_json(200, result)
             except WorkbenchError:
                 raise
-            except (OSError, ValueError, KeyError):
-                self._send_json(503, {"error":{"code":"software_update","message":"更新检查或文件校验失败，请稍后重试。原版本与既有数据未改动。"}})
+            except (OSError, ValueError, KeyError) as exc:
+                reason=str(exc) if isinstance(exc,su.UpdateNotice) else "更新信息或安装包未通过核验，请重新检查版本。"
+                self._send_json(503, {"error":{"code":"software_update","message":reason}})
             return
 
         if path == "/api/pvp":
