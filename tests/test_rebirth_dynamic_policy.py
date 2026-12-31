@@ -146,9 +146,9 @@ class TestPolicy(unittest.TestCase):
                 return {"code":200,"rebirthTower":{"cur":21,"actId":101,"score":210000}}
             raise AssertionError(route)
         with mock.patch.object(avail,"require_open"),mock.patch.object(rt,"wallet",return_value={"ticket":0,"yuanbao":0}),mock.patch.object(rt,"combat_power",return_value={"index":0,"value":1720000}):
-            result=rt.run(None,box["info"],lambda:copy.deepcopy(box["info"]),request,wait=47,sleep=waits.append,log=lambda _:None,max_layer=21,policy=p)
+            result=rt.run(None,box["info"],lambda:copy.deepcopy(box["info"]),request,wait=0,sleep=waits.append,log=lambda _:None,max_layer=21,policy=p)
         self.assertEqual(result["cur"],21)
-        self.assertEqual(waits,[47])
+        self.assertEqual(waits,[0])
         self.assertEqual(requests,["scene.rebirthTowerHandler.openChallenge","scene.rebirthTowerHandler.endChallenge"])
 
     def test_changed_progress_must_match_server_selected_next_floor(self):

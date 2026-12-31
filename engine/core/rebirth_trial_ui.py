@@ -24,8 +24,8 @@ class RebirthTrialPage:
         row=ttk.Frame(self.page);row.pack(fill='x',pady=12)
         ttk.Label(row,text='目标层数：').pack(side='left')
         ttk.Combobox(row,textvariable=self.target,values=[str(i) for i in range(1,31)],state='readonly',width=6).pack(side='left',padx=4)
-        ttk.Label(row,text='每关等待（秒，10–174）：').pack(side='left')
-        ttk.Spinbox(row,from_=10,to=174,textvariable=self.wait,width=8).pack(side='left')
+        ttk.Label(row,text='每关等待（秒，0–174）：').pack(side='left')
+        ttk.Spinbox(row,from_=0,to=174,textvariable=self.wait,width=8).pack(side='left')
         ttk.Label(self.page,text='按官方配置和所选目标层数挑战；不叠加双人战力。战力不足时停在已完成层数，遇到录像要求或异常停止。\n按最新官方配置领取已达标奖励。领奖单独确认，不受当前战力限制，不自动购买或重置。',wraplength=950).pack(anchor='w',pady=8)
     def refresh_availability(self,states=None):
         from activity_availability import availability_snapshot
@@ -58,7 +58,7 @@ class RebirthTrialPage:
                 a=json.loads((ROOT/'account.local.json').read_text(encoding='utf-8-sig'));d=self.data
                 if not d or d['account']!=str(a.get('username','')) or d['slot']!=int(self.app.cmb_slot.get()):raise ValueError('请先查询当前账号与槽位')
                 wait=int(self.wait.get())
-                if not 10<=wait<=174:raise ValueError('结算等待须为10～174秒的整数')
+                if not 0<=wait<=174:raise ValueError('结算等待须为0～174秒的整数')
                 if action=='run':
                     from rebirth_trial import required_power
                     raw=self.target.get()

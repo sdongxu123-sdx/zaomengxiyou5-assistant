@@ -2117,7 +2117,7 @@ def _rebirth_label(layer, official_name=""):
 TASKS["RUN_REBIRTH_TRIAL"].update(options=[
     _strategy("mode","本轮执行方式",[("run_claim","挑战并领取阶段奖励","挑战结束后领取"),("claim_only","仅领取已达标奖励","不挑战"),("run_only","只挑战不领奖","保留奖励")],"仅免费操作"),
     _choice("target_layer","目标层数","",_choices(("","请选择目标层数","挑战前必须选择"),*[(str(i),_rebirth_label(i),"战力或机制不满足时提前停止") for i in range(1,31)]),"保留已选目标；实际按最新官方配置安全上限执行",kind="select"),
-    {**_number("wait","每层结算等待（秒）",10,10,174,1," 秒","输入 10–174 秒；单层限时 180 秒，预留结算时间"),"legacy_numeric_string":True}],
+    {**_number("wait","每层结算等待（秒）",10,0,174,1," 秒","输入 0–174 秒；0 表示不额外等待，单层限时 180 秒"),"legacy_numeric_string":True}],
     note="按所选方式执行，战力不足时不再开新层。", summary=lambda o: "仅领取已达标奖励" if o.get("mode")=="claim_only" else
         ("只挑战" if o.get("mode")=="run_only" else "挑战并领奖")+(f" · 至第 {o['target_layer']} 层" if o.get("target_layer") else " · 请选择目标层数")+f" · 等待 {o.get('wait','10')} 秒")
 for _o in TASKS["RUN_REBIRTH_TRIAL"]["options"][2:]:

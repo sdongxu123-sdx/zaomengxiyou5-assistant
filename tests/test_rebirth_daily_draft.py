@@ -68,7 +68,9 @@ class RebirthDraftTests(unittest.TestCase):
         packed=export_plan([key],{key:draft},self.keys)
         imported=import_plan(packed["code"],self.keys)
         self.assertIn(key,imported["plan"])
-        for invalid in (9,175,True,10.5,"x",""):
+        self.assertEqual(normalize_options(key,{"wait":0})["wait"],0)
+        self.assertEqual(self.b.engine.validate([key],{key:{**draft,"wait":0}})["REBIRTH_TRIAL_WAIT"],0)
+        for invalid in (-1,175,True,10.5,"x",""):
             with self.subTest(wait=invalid),self.assertRaises(ValueError):
                 normalize_options(key,{"wait":invalid})
 

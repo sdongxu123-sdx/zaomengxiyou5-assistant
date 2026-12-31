@@ -50,6 +50,7 @@ def make_action_app(data_dir: Path) -> Path:
         (app_dir / name).write_text("# tests-only placeholder\n", encoding="utf-8")
     shutil.copytree(ACTION_FIXTURE, app_dir, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy2(ROOT / "engine" / "core" / "lanyue_taskbook_runner.py", app_dir / "lanyue_taskbook_runner.py")
+    shutil.copy2(ROOT / "engine" / "core" / "lanyue_reward_names.py", app_dir / "lanyue_reward_names.py")
     (app_dir / "account.local.json").write_text(json.dumps({
         "uid": "100000001", "record_index": 0,
         "cookies": {"USESSIONID": "fixture-only-cookie-not-real"},

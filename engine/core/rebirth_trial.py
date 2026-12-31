@@ -89,7 +89,7 @@ def run(flow,initial,refresh,request,wait=10,sleep=time.sleep,log=print,max_laye
     target=min(max_layer,policy["challenge_max"])
     from activity_availability import require_open
     require_open("RUN_REBIRTH_TRIAL")
-    if type(wait) is not int or not 10<=wait<=174:raise ValueError("结算等待须为10～174秒的整数")
+    if type(wait) is not int or not 0<=wait<=174:raise ValueError("结算等待须为0～174秒的整数")
     current=state(initial);current["score_source"]="query";_assert_period(current,policy)
     before=wallet(flow)
     if target<max_layer:
