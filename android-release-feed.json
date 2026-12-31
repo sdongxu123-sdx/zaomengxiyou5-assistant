@@ -1,15 +1,15 @@
 {
-  "tag_name": "v1.4-build11039",
+  "tag_name": "v1.4-build11041",
   "draft": false,
   "prerelease": false,
-  "body": "统一工作台确认弹窗；改进两端独立检查更新、下载重试和断点续传。",
-  "published_at": "2026-12-30T15:28:23Z",
+  "body": "修复日常任务失败时的隔离、多个玩法的状态与次数判定；新增失败、跳过和未执行日志筛选。",
+  "published_at": "2026-12-31T18:53:53Z",
   "assets": [
     {
       "name": "Lanyue-Android.apk",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.4-build11039/Lanyue-Android.apk",
-      "digest": "sha256:7f7d3875b049052ce19dd8f2dd50200eaaac277908328d1140ded680cab9b20f",
-      "size": 36476167
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.4-build11041/Lanyue-Android.apk",
+      "digest": "sha256:2f3840cd34d3edf9f995db419caadd580f43fc1c4b01ec09f1ff92bbb349bc18",
+      "size": 36484359
     }
   ]
 }
