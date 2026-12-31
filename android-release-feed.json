@@ -1,15 +1,15 @@
 {
-  "tag_name": "v1.0-build11047",
+  "tag_name": "v1.0-build11049",
   "draft": false,
   "prerelease": false,
-  "body": "v1.0 补丁：修复轮回试炼字符串关卡编号误判，结算等待支持手动输入0–174秒；存档1真实验证0秒通关并确认点券、元宝不变。旧方案保留。",
-  "published_at": "2026-12-31T20:07:27Z",
+  "body": "v1.0 补丁：全面修复游戏回包中的整数/字符串编号、任务状态与免费次数判定，完善单项失败后的安全续跑和日志证据。1480项隔离回归测试通过。保留原有方案和账号数据。",
+  "published_at": "2026-12-31T20:44:36Z",
   "assets": [
     {
       "name": "Lanyue-Android.apk",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11047/Lanyue-Android.apk",
-      "digest": "sha256:363640a367bd33c74c90c270a4e40fe143e84de266a13e5a17aaffa08628d86a",
-      "size": 36508935
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11049/Lanyue-Android.apk",
+      "digest": "sha256:ac202362fe1819e228fac92d0a5fb23a6cf30417894a3db4ac6e45f98b90a1c9",
+      "size": 36513031
     }
   ]
 }
