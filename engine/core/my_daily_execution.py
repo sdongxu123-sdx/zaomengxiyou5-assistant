@@ -27,10 +27,14 @@ EXPECTED_SKIP = ('未完成','没有完成','已完成','已领取','已经领�
     '没有可安全推进或领取的任务','没有选中且到期、空位足够的采集档位',
     '本存档未参与上期','当前没有待接取的免费 PvE 任务','当前六关已完成','免费重置已用尽',
     '未设置出战幻兽','已达角色等级上限','没有到期可领取','没有可领取的采集奖励',
-    '当前没有可安全领取、派遣或免费刷新的项目','当前未下发在线任务','所选档位未下发','阵容为空','层段未解锁','已有中途进度','未在最高纪录起点','免费次数或执行上限已用尽')
+    '当前没有可安全领取、派遣或免费刷新的项目','当前未下发在线任务','所选档位未下发','阵容为空','层段未解锁','已有中途进度','未在最高纪录起点','免费次数或执行上限已用尽',
+    '速通能量不足','扫荡能量不足','星级或战力不足','已有报名记录','已在榜单中','当前不在参考报名时段',
+    '尚无服务器通关记录','没有已通关的官方关卡记录','所选关没有通关记录','所选关尚未首通',
+    '没有空闲宠物','本周已买满','当前存档未开放','没有新版登录有礼进度','本存档无可领取的上期期次',
+    '没有符合条件的公开迷宫','当前没有可领取的迷宫任务奖励','没有可用的推荐对手')
 
 # User must clear inventory before these tasks can resume; do not hide them among normal exhausted-quota skips.
-ACTION_REQUIRED = ('背包已满','背包空间不足','背包容量不足','背包不足','仓库已满','腾出至少','背包空位不足','奖励背包空间不足','背包空间不够')
+ACTION_REQUIRED = ('背包已满','背包空间不足','背包容量不足','背包不足','仓库已满','腾出至少','背包空位不足','奖励背包空间不足','背包空间不够','背包对应栏格不足','背包对应栏空位不足','背包格不足','普通栏空位不足','普通背包空位不足','没有足够预留格','没有可用的背包格','仓库空间不足','仓库容量不足')
 
 # These exact lines are emitted by the corresponding runners only after
 # reading the official quota and the actual current count.  Validate the
@@ -58,11 +62,12 @@ def classify_task_output(output, writes, errors=(), skips=()):
         return {'status':'failed','message':'；'.join(dict.fromkeys(map(str,errors)))[:400]}
     failures=('操作异常','执行失败','异常停止','异常跳过','已停止本轮日常','本项停止',
               '入场失败','结算失败','未成功','未能完成','未能确认','失败：','失败:','无法确认','无法核对','未返回','缺少','缺失','格式异常','配置无效','设置无效','不在支持列表') + ACTION_REQUIRED
+    failures += ('结果未确认','回包未确认','核对不一致','字段不一致','校验失败','核对失败','读取失败','查询失败','刷新失败','身份变化','计数异常')
     reasons=[]
     expected=[]
     for line in str(output).splitlines():
         msg=line.strip()
-        if not msg:continue
+        if not msg or msg.startswith('__') or msg.startswith('[我的日常] 只读刷新失败，重连一次；'):continue
         if is_expected_skip(msg):
             if msg not in expected:expected.append(msg)
         elif any(marker in msg for marker in failures) and msg not in reasons:

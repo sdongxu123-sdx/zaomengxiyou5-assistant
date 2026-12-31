@@ -84,7 +84,8 @@ def _normalize(flow, info, record_index):
         rec = dungeons[key]
         if not isinstance(rec, dict):
             _fail(flow, "精英关卡记录格式异常，停止")
-        passed, used, rid = rec.get("passNum"), rec.get("dailyCount"), rec.get("id")
+        from lanyue_wire_values import wire_uint
+        passed, used, rid = rec.get("passNum"), rec.get("dailyCount"), wire_uint(rec.get("id"),1)
         if (type(passed) is not int or passed < 0 or type(used) is not int
                 or not 0 <= used <= MAX_DAILY or type(rid) is not int or rid != mid):
             _fail(flow, "精英关卡记录字段异常，停止")

@@ -152,12 +152,9 @@ def _quests(flow):
     for row in rows:
         if not isinstance(row, dict):
             _fail(flow, "任务清单含非对象行")
-        raw_id = row.get("id")
-        if type(raw_id) is int and raw_id >= 0:
-            qid = raw_id
-        elif isinstance(raw_id, str) and raw_id.isascii() and raw_id.isdigit():
-            qid = int(raw_id)
-        else:
+        from lanyue_wire_values import wire_uint
+        qid=wire_uint(row.get("id"),0)
+        if qid is None:
             _fail(flow, "任务清单含无效编号")
         cls, status = row.get("taskClass"), row.get("status", row.get("state"))
         if type(cls) is not int or type(status) is not int or not 0 <= status <= 3:
@@ -166,7 +163,7 @@ def _quests(flow):
             _fail(flow, "任务清单 status 与 state 矛盾")
         if qid in out:
             _fail(flow, "任务清单含重复编号")
-        out[qid] = {"row": deepcopy(row), "taskClass": cls, "status": status}
+        out[qid] = {"row": {**deepcopy(row), "id":qid}, "taskClass": cls, "status": status}
     return out
 
 

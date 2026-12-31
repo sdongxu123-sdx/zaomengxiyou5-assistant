@@ -17,7 +17,8 @@ def run(flow,slot,mid,*,report_dir=None,sleep=time.sleep,max_runs=None):
         if ids!=list(range(2200101,2200107)):raise ValueError('万兽秘境关卡配置变化')
         if mid==0:
             state=checked(flow.request('scene.petPvpHandler.getPetPVPInfo',{'type':2}),'万兽秘境状态')['petPve']
-            copies=state['copy'];mid=next((k for k in reversed(ids) if type(copies.get(str(k))) is int and copies[str(k)]>0),0)
+            from pet_pve_daily import pet_progress
+            copies=pet_progress({'petPve':state})['copy'];mid=next((k for k in reversed(ids) if copies.get(str(k),0)>0),0)
             if not mid:print('[万兽秘境] 尚未首通任何关，跳过');return {'status':'complete','rounds':[]}
     cfg=table('Sweep')[str(mid)]
     cost=int(table('ConsumeConfig')[str(cfg['consumeId'])]['consume_count'])
@@ -39,7 +40,8 @@ def run(flow,slot,mid,*,report_dir=None,sleep=time.sleep,max_runs=None):
         u=checked(flow.request('connector.roleHandler.getUserInfo',{}),'余额')['user'];money={k:u[k] for k in ('ticket','yuanbao')}
         data=checked(flow.request('scene.petPvpHandler.getPetPVPInfo',{'type':2}),'万兽状态') if pve else {}
         if pve:
-            pet=data.get('petPve') or {};passed=int((pet.get('copy') or {}).get(str(mid),0));remain=maximum-int(pet.get('count',0))
+            from pet_pve_daily import pet_progress
+            pet=pet_progress(data);passed=pet['copy'].get(str(mid),0);remain=maximum-pet['count']
         else:
             rec=(info.get('dungeon') or {}).get(str(mid)) or {};passed=int(rec.get('passNum',0));remain=int(((info.get('dungeonTreasure') or {}).get(share) or {}).get('remainCnt',0))
         return info,money,data,passed,remain
@@ -52,11 +54,11 @@ def run(flow,slot,mid,*,report_dir=None,sleep=time.sleep,max_runs=None):
                 print('[扫荡] 未通关或免费次数已用完，跳过',flush=True);break
             if info.get('sweepEnergy') is None:raise RuntimeError('无法确认速通能量')
             energy=int(info['sweepEnergy'])
-            if energy<cost:print('[扫荡] 能量不足，停止，不购买',flush=True);break
+            if energy<cost:print('[扫荡] 速通能量不足，正常跳过，不购买',flush=True);break
             if not pve:
                 rec=info['dungeon'][str(mid)]
                 if int(rec.get('star',0))<int(cfg.get('star',0)) or int(info.get('power',0))<int(cfg.get('powerMin',0)):
-                    print('[扫荡] 星级或战力不符，停止',flush=True);break
+                    print('[扫荡] 星级或战力不足，正常跳过',flush=True);break
             route='scene.petPvpHandler.sweepPetPve' if pve else 'scene.copyHandler.sweep'
             params={'mid':mid} if pve else {'mid':mid,'type':0,'passNum':passed}
             row={'route':route,'params':params,'phase':'pending'};report['requests'].append(row);save()

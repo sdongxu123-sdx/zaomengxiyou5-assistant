@@ -54,7 +54,8 @@ def _same_wallet(flow,wallet):
 def _record(info,mid):
     rec=(info.get("dungeon") or {}).get(str(mid)) if isinstance(info.get("dungeon"),dict) else None
     if not isinstance(rec,dict):return None
-    if rec.get("id",mid)!=mid or not _natural(rec.get("passNum")):return None
+    from lanyue_wire_values import wire_id_matches
+    if not wire_id_matches(rec.get("id",mid),mid) or not _natural(rec.get("passNum")):return None
     return rec
 
 def _snapshot(flow,info,mid=MID):

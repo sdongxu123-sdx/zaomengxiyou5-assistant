@@ -88,6 +88,18 @@ class TestPolicy(unittest.TestCase):
         self.assertEqual(avail.rebirth_task_window(states)["status"],"expired")
         reward.update(status="open",id=102)
         self.assertEqual(avail.rebirth_task_window(states)["status"],"expired")
+    def test_already_reached_target_or_no_claimable_rewards_are_verified_skips(self):
+        import contextlib,io
+        from my_daily_execution import classify_task_output
+        p=policy.from_tables(*fixture())
+        class Flow:
+            def request(self,*args):raise AssertionError('No game mutation permitted')
+        for mode in ('run_only','claim_only'):
+            with mock.patch.object(policy,'load_policy',return_value=p),mock.patch.object(avail,'rebirth_task_window',return_value={'status':'open','id':101}),mock.patch.object(avail,'require_open'),mock.patch.object(rt,'wallet',return_value={'ticket':0,'yuanbao':0}),mock.patch.object(teacher,'enter',side_effect=lambda *args:info(21)),contextlib.redirect_stdout(io.StringIO()) as out:
+                result=runner.run(Flow(),info(21),0,mode=mode,max_layer=21)
+            self.assertEqual(result['completed'],0)
+            self.assertEqual(classify_task_output(out.getvalue(),0)['status'],'skipped')
+
     def test_target_and_completed_floors(self):
         p=policy.from_tables(*fixture())
         requests=[]

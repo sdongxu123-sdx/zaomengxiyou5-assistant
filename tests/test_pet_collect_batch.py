@@ -270,7 +270,7 @@ class PetCollectPolicyTests(unittest.TestCase):
         self.assertEqual(module.PET_COLLECT_POSITION, "all")
         self.assertTrue(module.RUN_STOVE)
 
-    @patch("game_version.latest_config_folder", return_value=ROOT / "engine/core/cg_config_out_cg1_20261214_1")
+    @patch("game_version.latest_config_folder", return_value=ROOT / "tests/fixtures/historical_config/cg_config_out_cg1_20261214_1")
     def test_official_policy_exact_82_normal_materials_with_name_aliases(self, _tables):
         p = pc._policy_default()
         self.assertEqual(len(p["rows"]), 82)

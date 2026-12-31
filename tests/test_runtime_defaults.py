@@ -23,8 +23,13 @@ class RuntimeDefaultReuseTests(unittest.TestCase):
         # 新增 7 个当期双难度活动难度默认值（均为 normal）；其余键名与取值逐字节保留旧指纹护栏。
         seven_new = {"XWUKONG_MODE", "XYAOYAO_MODE", "XYANGJIAN_MODE", "XSHASENG_MODE",
                      "DRAGON_MODE", "FIGHT_GM_MODE", "CHRISTMAS_MODE"}
-        self.assertEqual(len(config), 71)
-        self.assertEqual(digest, "4371047f491ed2e5b3c9772bd0eece1dc8d041efd1c89ce06fcf516d58c36768")
+        from lanyue.catalog import BOSS_KEYS
+        extra={key.removeprefix('RUN_ACT_')+'_ROUNDS' for key in BOSS_KEYS}
+        self.assertEqual(len(config),82)
+        self.assertTrue(all(config[k]==1 for k in extra))
+        config={k:v for k,v in config.items() if k not in extra}
+        self.assertEqual(len(config),71)
+        self.assertEqual(hashlib.sha256(json.dumps(config,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest(), "4371047f491ed2e5b3c9772bd0eece1dc8d041efd1c89ce06fcf516d58c36768")
         for field in seven_new:
             self.assertEqual(config[field], "normal")
         prev64 = {key: value for key, value in config.items() if key not in seven_new}
@@ -44,7 +49,7 @@ class RuntimeDefaultReuseTests(unittest.TestCase):
         self.assertEqual(len(engine._TOOLBOX_RUNTIME_KEYS), 56)
         self.assertTrue({"XBAJIE_MODE", "XBAILONG_MODE"} <= engine._TOOLBOX_RUNTIME_KEYS)
         self.assertFalse({"XBAJIE_MODE", "XBAILONG_MODE"} & engine._LANYUE_RUNTIME_PATCHES.keys())
-        self.assertEqual(len(engine._LANYUE_RUNTIME_PATCHES), 15)
+        self.assertEqual(len(engine._LANYUE_RUNTIME_PATCHES), 26)
         self.assertEqual(engine._TOOLBOX_RUNTIME_KEYS & engine._LANYUE_RUNTIME_PATCHES.keys(), set())
         config = engine._toolbox_runtime_defaults()
         self.assertEqual(config, object.__new__(LegacyEngine).validate([], {}))

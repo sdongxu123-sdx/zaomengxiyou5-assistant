@@ -30,7 +30,7 @@ class ReferenceShowcaseTests(unittest.TestCase):
         self.assertCountEqual(ids+["time_crystal","cave_progress","material_exchange"], [item["id"] for item in DEFINITIONS])
         self.assertNotIn("label:'材料置换'",self.js)
         self.assertNotIn("label:'活动福利'",self.js)
-        for group,expected in (("growthNav",["magicWeapon","heartOverview","stove","gearAdvance"]),
+        for group,expected in (("growthNav",["magicWeapon","heartOverview","stove","gearAdvance","rebirthTrial"]),
                                ("otherGrowthNav",["fairyDispatch","fairyFeed","petOverview","collect","quick"])):
             block=self.js.split("{id:'"+group+"',",1)[1].split("]},",1)[0]
             self.assertEqual(re.findall(r"{id:'([^']+)'",block),expected)
@@ -63,6 +63,7 @@ class ReferenceShowcaseTests(unittest.TestCase):
             "/api/original", "/api/secondary", "/api/boat-execution/start", "/api/boat-execution/stop", "/api/favorites", "/api/toolbox", "/api/queries", "/api/queries/stop", "/api/game-release/refresh", "/api/game-release/sync-config",
             "/api/farm/preference", "/api/farm/start", "/api/farm/stop", "/api/clear/elite/start",
             "/api/local/log-window", "/api/local/theme", "/api/local/tickets", "/api/accounts/note",
+            "/api/local/plan-lock","/api/software-update/check","/api/software-update/download","/api/software-update/ready","/api/actions",
             "/api/bootstrap", "/api/plan", "/api/plan-tabs", "/api/runs", "/api/game-choice", "/api/station", "/api/runs/favorites", "/api/runs/stop",
             "/api/accounts/password/start",
             "/api/accounts/password/captcha",
@@ -74,12 +75,14 @@ class ReferenceShowcaseTests(unittest.TestCase):
         }, endpoints)
         self.assertEqual(self.js.count("/api/accounts/saves/create"),1)
         create=self.js.split("if('qpCreate' in d){",1)[1].split("adoptBootstrap(r.workbench)",1)[0]
-        self.assertIn("if(!confirm(",create)
-        self.assertLess(create.index("if(!confirm("),create.index("/api/accounts/saves/create"))
+        self.assertIn("if(!await window.lyAsk(",create)
+        self.assertLess(create.index("if(!await window.lyAsk("),create.index("/api/accounts/saves/create"))
         self.assertIn("confirm_create:true",create)
         self.assertIn("r.saves.active_slot!==slot",create)
-        for endpoint in ("/api/actions",):
-            self.assertNotIn(endpoint, self.js)
+        vote=self.js.split('function rebirthVoteClick',1)[1].split('function rebirthVoteDialog',1)[0]
+        self.assertIn('data-rebirth-vote-confirm',vote)
+        self.assertIn('confirmed:true',vote)
+        self.assertIn("'/api/actions'",vote)
 
     def test_separate_save_confirm_and_secret_fields(self):
         for control in ("自动保存", "确认执行", "data-stop", "data-log-find", "data-search"):

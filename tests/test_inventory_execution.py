@@ -18,6 +18,7 @@ for entry in (ROOT / "engine" / "core", ROOT / ".deps", ROOT, ROOT / "tests"):
         sys.path.insert(0, str(entry))
 
 from lanyue.engine import LegacyEngine
+from tests.test_controlled_action import make_bound_engine, make_bound_app
 from lanyue.inventory_execution_runner import _Boundary, CRYSTAL_ID
 from lanyue.service import ConflictError, ValidationError, Workbench
 from lanyue.storage import Storage
@@ -197,7 +198,7 @@ class ServiceTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="lanyue-inventory-offline-")
         self.addCleanup(self.temp.cleanup)
         self.data = Path(self.temp.name)
-        self.engine = LegacyEngine(self.data)
+        self.engine = make_bound_engine(self.data)
         self.bench = Workbench(self.data, engine=self.engine)
         self.bench.real_only = True
         self.bench.inventory_live_enabled = True

@@ -16,6 +16,7 @@ from arena_selection import MODES as ARENA_MODES, choose_opponent, opponent_powe
 from collections import defaultdict
 from game_version import GAME_VERSION, XIE_ROLE_SWITCHES, active_xie_names, active_xie_switches, xie_status_text, config_table_path
 from daily_task_quota import quota_from_info
+from lanyue_wire_values import wire_id_matches,wire_uint
 from pypomelo.login4399 import fetch_game_token
 from pypomelo.flow import GameLoginFlow
 
@@ -647,7 +648,7 @@ def sweep_forest(flow, info, mid, max_runs=4, *, raise_power_error=False):
         if sweep_ticket_balance() != ticket_before:
             raise RuntimeError('[神兽森林] 扫荡后点券余额变化，已停止')
         server_rec = result.get("dungeon") or {}
-        if server_rec.get("id") == mid:
+        if wire_id_matches(server_rec.get("id"),mid):
             rec.update(server_rec)
         else:
             rec["dailyCount"] = int(rec.get("dailyCount") or 0) + 1
@@ -715,7 +716,7 @@ def sweep_shared(flow, info, mid, max_runs, prefix, pool, limit):
         if sweep_ticket_balance() != ticket_before:
             raise RuntimeError('[%s] 扫荡后点券余额变化，已停止' % prefix)
         server_rec = result.get("dungeon") or {}
-        if server_rec.get("id") == mid:
+        if wire_id_matches(server_rec.get("id"),mid):
             rec.update(server_rec)
         else:
             rec["dailyCount"] = int(rec.get("dailyCount") or 0) + 1
@@ -811,7 +812,7 @@ def sweep_nightmare(flow, info, mid, max_runs):
         if ticket_balance() != ticket_before:
             raise RuntimeError('[噩梦] 扫荡后点券余额变化，已停止')
         server_rec = result.get("dungeon") or {}
-        if server_rec.get("id") == mid:
+        if wire_id_matches(server_rec.get("id"),mid):
             rec.update(server_rec)
         if isinstance(result.get("dungeonTreasure"), dict):
             info["dungeonTreasure"] = result["dungeonTreasure"]
@@ -1079,8 +1080,8 @@ def _growth_quest_map(flow):
             print("[成长通关] 读取任务列表失败: %s" % (r.get("error") if isinstance(r, dict) else r))
             return out
         for q in (r.get("quest") or []):
-            qid = q.get("id")
-            if isinstance(qid, int) and any(t[0] == qid for t in _GROWTH_DUNGEON_TASKS):
+            qid = wire_uint(q.get("id"),1)
+            if qid is not None and any(t[0] == qid for t in _GROWTH_DUNGEON_TASKS):
                 out[qid] = q
     except Exception as e:
         print("[成长通关] 读取任务列表异常: %s" % e)
@@ -2292,8 +2293,8 @@ def _elite_quest_map(flow):
         if r.get("code") != 200 or r.get("error"):
             raise RuntimeError(r.get("error") or r)
         for q in (r.get("quest") or []):
-            qid = q.get("id")
-            if q.get("taskClass") != 2 or not isinstance(qid, int):
+            qid = wire_uint(q.get("id"),1)
+            if q.get("taskClass") != 2 or qid is None:
                 continue
             for row in catalog:
                 if row["id"] == qid:
@@ -2828,7 +2829,7 @@ def run_flushou(flow, info):
                 used += 1
                 rec = dun.setdefault(str(mid), {"id": mid, "dailyCount": 0})
                 server_rec = r.get("dungeon")
-                if isinstance(server_rec, dict) and server_rec.get("id") == mid:
+                if isinstance(server_rec, dict) and wire_id_matches(server_rec.get("id"),mid):
                     # 连扫时沿用服务端最新 passNum，客户端 sweepBack 同样会回写该字段。
                     rec["passNum"] = int(server_rec.get("passNum") or rec.get("passNum") or 0)
                 rec["dailyCount"] = used
@@ -3250,7 +3251,7 @@ def run_xuanta_event(flow, info):
         if not isinstance(response, dict) or response.get("code") != 200:
             print("[玄塔有灵] 读取任务失败: %s" % response)
             return None
-        return next((q for q in response.get("quest", []) if q.get("id") == qid), {})
+        return next((q for q in response.get("quest", []) if wire_id_matches(q.get("id"),qid)), {})
 
     quest = task_state()
     if quest is None:
@@ -3731,7 +3732,7 @@ def accept_daily_tasks(flow, info):
             print("[日常任务] 精英关%s 任务%s 接取失败: %s" % (mid, qid, result))
             continue
         quest = result.get("quest") or {}
-        if quest.get("id") != qid or quest.get("taskClass") != 2 or quest.get("status") != 1:
+        if not wire_id_matches(quest.get("id"),qid) or quest.get("taskClass") != 2 or quest.get("status") != 1:
             print("[日常任务] 精英关%s 任务%s 接取返回状态异常: %s" % (mid, qid, quest))
             continue
         accepted += 1

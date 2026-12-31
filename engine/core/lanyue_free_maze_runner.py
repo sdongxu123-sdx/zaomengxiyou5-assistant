@@ -113,7 +113,8 @@ def _quest(flow, policy):
     rows = reply.get("quest")
     if not isinstance(rows, list):
         _fail(flow, "任务列表格式异常，停止")
-    matches = [row for row in rows if isinstance(row, dict) and row.get("id") == policy["task_id"]]
+    from lanyue_wire_values import wire_id_matches
+    matches = [row for row in rows if isinstance(row, dict) and wire_id_matches(row.get("id"),policy["task_id"])]
     if len(matches) != 1:
         _fail(flow, "未能唯一识别迷宫挑战任务，停止")
     row = matches[0]
@@ -138,7 +139,8 @@ def _quest(flow, policy):
 def _rank_candidate(row, own_uid):
     if not isinstance(row, dict):
         return None
-    ident, uid, attempts, clears = row.get("_id"), row.get("uid"), row.get("inCnt"), row.get("outCnt")
+    from lanyue_wire_values import wire_uint
+    ident, uid, attempts, clears = row.get("_id"), wire_uint(row.get("uid"),1), row.get("inCnt"), row.get("outCnt")
     if (not isinstance(ident, str) or not re.fullmatch(r"[0-9]+_[0-9]", ident)
             or type(uid) is not int or uid <= 0
             or type(attempts) is not int or type(clears) is not int):
@@ -255,7 +257,8 @@ def run(flow, info, record_index, rounds, *, action="auto", rank="rate", sleep=t
     completed = 0
     effective = policy["target"] if status == 3 or (status == 2 and count is None) else count
     baseline = _wallet(flow)
-    own_uid = int(current.get("uid")) if isinstance(current.get("uid"), str) and current["uid"].isdigit() else current.get("uid")
+    from lanyue_wire_values import wire_uint
+    own_uid = wire_uint(current.get("uid"),1)
     for attempt in range(0 if action=="claim" else rounds):
         if (effective >= policy["target"] or status == 2) and not extended:
             break
@@ -263,7 +266,7 @@ def run(flow, info, record_index, rounds, *, action="auto", rank="rate", sleep=t
         after_goal = effective >= policy["target"] or status in (2,3)
         chosen = _pick_public(flow, own_uid, rank)
         if chosen is None:
-            print("[造梦迷宫] 公开榜未找到达到样本与高通过率条件的其他玩家迷宫，跳过，不降级、不使用固定样本")
+            print("[造梦迷宫] 公开榜没有符合条件的公开迷宫（样本量与通过率均已筛选），跳过，不降级、不使用固定样本")
             break
         _same_wallet(flow, baseline, "挑战前")
         if _reset(current, flow) != reset_marker:
@@ -332,6 +335,8 @@ def run(flow, info, record_index, rounds, *, action="auto", rank="rate", sleep=t
             print("[造梦迷宫] 回读任务已领取；回包点数：" + format_items("coin", reported))
         else:
             print("[造梦迷宫] 回读任务已领取；回包未列点数明细，未核对点数余额")
+    if action=="claim" and not claimed and status not in (2,3):
+        print("[造梦迷宫] 当前没有可领取的迷宫任务奖励，跳过，不挑战")
     print("[造梦迷宫] 结束：本次结算%d次，奖励%s" % (completed, "已确认领取标记" if claimed else "尚未领取"))
     return {"completed": completed, "claimed": claimed, "already_claimed": already_claimed,
             "reported_points": dict(sorted(reported.items()))}

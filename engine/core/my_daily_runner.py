@@ -2,6 +2,7 @@
 import argparse
 import json
 import contextlib
+from collections import deque
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -86,9 +87,21 @@ def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_
         def __init__(self, stream):
             self.stream = stream
             self.tail = ''
+            self.pending = ''
+            self.failure_lines=deque(maxlen=24)
+            self.skip_lines=deque(maxlen=24)
         def write(self, value):
             self.tail = (self.tail + value)[-16384:]
+            parts=(self.pending+value).split('\n');self.pending=parts.pop()[-16384:]
+            for line in parts:
+                msg=line.strip()
+                if not msg or msg.startswith('__'):continue
+                decision=classify_task_output(msg,0)
+                if decision['status']=='skipped':self.skip_lines.append(msg)
+                elif decision['message']!='未检测到可核实的执行或跳过结果，请检查本项条件与日志。':self.failure_lines.append(msg)
             return self.stream.write(value)
+        def classification_text(self):
+            return '\n'.join([*self.skip_lines,*self.failure_lines,self.tail])
         def flush(self):
             return self.stream.flush()
         def __getattr__(self, name):
@@ -128,6 +141,15 @@ def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_
                 if not guard.write_attempts:raise
                 try:guard.deny_recover('本项运行异常：'+str(exc))
                 except TaskRecoveryStop:pass
+        # Legacy _step wrappers can log an exception without propagating it.
+        # A failed task after a write may leave a partially opened game session.
+        # Never take the next task on that session; use the same checkpoint
+        # recovery as an explicit adapter error, without resubmitting.
+        if guard is not None and not guard.halted and guard.write_attempts:
+            provisional=classify_task_output(output.classification_text(),guard.writes,guard.errors,guard.skips)
+            if provisional['status']=='failed':
+                try:guard.deny_recover(provisional['message'])
+                except TaskRecoveryStop:pass
         if guard is not None and guard.batch_halted:
             raise BatchFatal(guard.halt_reason or '请求未确认或触发付费保护')
         if guard is not None and guard.recover_required:
@@ -155,7 +177,7 @@ def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_
             except Exception:pass
             guard=None
             return {'status':status,'message':reason}
-        return classify_task_output(output.tail,guard.writes if guard is not None else 0,
+        return classify_task_output(output.classification_text(),guard.writes if guard is not None else 0,
                                     guard.errors if guard is not None else (),
                                     guard.skips if guard is not None else ())
 

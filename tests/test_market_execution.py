@@ -24,6 +24,7 @@ for entry in (ROOT / "engine" / "core", ROOT / ".deps", ROOT, ROOT / "tests"):
         sys.path.insert(0, str(entry))
 
 from lanyue.engine import LegacyEngine
+from tests.test_controlled_action import make_bound_engine, make_bound_app
 from lanyue.market_engine import MarketWriteRunner
 from lanyue.market_execution_runner import _Boundary, _Session
 from lanyue.market_terms import completion_receipt, confirmation_terms, public_projection, same_projection
@@ -193,7 +194,7 @@ class ServiceTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="lanyue-market-offline-")
         self.addCleanup(self.temp.cleanup)
         self.data = Path(self.temp.name)
-        self.engine = LegacyEngine(self.data)
+        self.engine = make_bound_engine(self.data)
         self.bench = self.new_bench()
         self.addCleanup(self.bench.stop_market_execution)
         self.bench.real_only = True
@@ -330,7 +331,7 @@ class ServiceTests(unittest.TestCase):
                 temp = tempfile.TemporaryDirectory(prefix="lanyue-market-uncertain-")
                 self.addCleanup(temp.cleanup)
                 data = Path(temp.name)
-                engine = LegacyEngine(data)
+                engine = make_bound_engine(data)
                 bench = Workbench(data, engine=engine)
                 bench.real_only = True
                 bench.market_live_enabled = True
@@ -383,7 +384,7 @@ class SubprocessTests(unittest.TestCase):
     def invoke(self, mode="done", action="buy", sid="101"):
         temp = tempfile.TemporaryDirectory(prefix="lanyue-market-process-")
         self.addCleanup(temp.cleanup)
-        engine = LegacyEngine(Path(temp.name))
+        engine = make_bound_engine(Path(temp.name))
         view = market_view()
         terms = confirmation_terms(view, action, sid)
         script = ROOT / "tests" / "fixtures" / "market_fake_worker.py"

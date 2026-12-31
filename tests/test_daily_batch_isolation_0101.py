@@ -17,12 +17,13 @@ WRITE='scene.questHandler.commitQuest'
 PAID='scene.shopHandler.buyWithTicket'
 class Fake:
     user_agent='fixture'
-    def __init__(self, *, rid='slot0', fault=False, paid=False):
-        self.rid=rid;self.fault=fault;self.paid=paid;self.calls=[];self.closed=False
+    def __init__(self, *, rid='slot0', fault=False, paid=False, wallet=False):
+        self.rid=rid;self.fault=fault;self.paid=paid;self.wallet=wallet;self.calls=[];self.closed=False
     def request(self,route,params=None):
         self.calls.append(route)
         if route=='connector.entryHandler.entry':
             return {'code':200,'info':{'uid':'fixture','_id':self.rid}}
+        if route=='connector.roleHandler.getUserInfo' and self.wallet:return {'code':200,'user':{'ticket':20,'yuanbao':30}}
         if route==WRITE:
             if self.fault:raise OSError('fixture lost write response')
             return {'code':200,'consume':[{'subType':'ticket'}] if self.paid else []}
@@ -30,11 +31,11 @@ class Fake:
     def disconnect(self):self.closed=True
 
 class BatchRecoveryTests(unittest.TestCase):
-    def run_fixture(self, first_action, *, fault=False, paid=False, mismatch=False):
+    def run_fixture(self, first_action, *, fault=False, paid=False, mismatch=False, wallet=False):
         flows=[]
         da=SimpleNamespace(UID='fixture',RECORD_INDEX=0)
         def login(*a,**k):
-            raw=Fake(rid='other' if flows and mismatch else 'slot0',fault=fault and not flows,paid=paid and not flows)
+            raw=Fake(rid='other' if flows and mismatch else 'slot0',fault=fault and not flows,paid=paid and not flows,wallet=wallet)
             flows.append(raw);return raw,{}
         da.login=login
         def configure(mod,keys,tasks):mod.current=keys[0]
@@ -52,6 +53,15 @@ class BatchRecoveryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td,patch('my_daily_policy.configure',side_effect=configure),patch('activity_availability.disabled_reason',return_value=''),patch.object(runner,'load_shops',return_value={}),redirect_stdout(io.StringIO()):
             report=runner.run_selected(da,['RUN_VIP_GIFT','RUN_DEVOTE'],[('first','RUN_VIP_GIFT',None,False),('second','RUN_DEVOTE',None,False)],report_dir=td)
         return report,flows
+    def test_early_failure_survives_long_output_and_later_tasks_still_run(self):
+        def first(flow):
+            flow.request(WRITE,{})
+            print('[测试] 结算回包未确认，停止不重发')
+            for _ in range(100):print('normal diagnostic '+('x'*240))
+        report,flows=self.run_fixture(first,wallet=True)
+        self.assertEqual([row['status'] for row in report['tasks']],['failed','complete'])
+        self.assertIn('结算回包未确认',report['tasks'][0]['message'])
+
     def test_preflight_guard_only_stops_current_task(self):
         report,flows=self.run_fixture(lambda flow:flow.deny('本项配置无效'))
         self.assertEqual([x['status'] for x in report['tasks']],['failed','complete'])

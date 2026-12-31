@@ -44,8 +44,8 @@ class BulletinTests(unittest.TestCase):
         keys=[(x["platform"],x["version"]) for x in result["items"]]
         self.assertEqual(len(keys),len(set(keys)))
         self.assertEqual(set(keys),{("windows","1.0"),("android","1.0")})
-        self.assertEqual(next((x["version"], x["build"]) for x in result["items"] if x["platform"]=="windows"),("1.0",11046))
-        self.assertEqual(next((x["version"], x["build"]) for x in result["items"] if x["platform"]=="android"),("1.0",11047))
+        self.assertEqual(next((x["version"], x["build"]) for x in result["items"] if x["platform"]=="windows"),("1.0",11048))
+        self.assertEqual(next((x["version"], x["build"]) for x in result["items"] if x["platform"]=="android"),("1.0",11049))
 
     def test_duplicate_build_not_duplicate_public_version(self):
         old={**item(100),"items":["old","shared"]}
@@ -73,6 +73,6 @@ class BulletinTests(unittest.TestCase):
         with patch.object(a,"urlopen",return_value=Response({"schema":1,"items":[row]})):
             result=a.read()
         latest=next(x for x in result["items"] if x["platform"]=="android")
-        self.assertEqual((latest["version"],latest["build"]),("1.0",11047))
+        self.assertEqual((latest["version"],latest["build"]),("1.0",11049))
         self.assertFalse(any(x["version"]=="1.3" for x in result["items"]))
         self.assertNotIn("stale",latest["items"])

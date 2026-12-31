@@ -210,7 +210,8 @@ class StorageAndPlanTests(WorkbenchCase):
         self.assertEqual(len(state["task_options"]), len(active))
         for key in active:
             from lanyue.catalog import numeric_daily_options
-            self.assertEqual(state["task_options"][key], numeric_daily_options(key, default_options(key)))
+            expected= numeric_daily_options(key,default_options(key)) if state.get('routine_scope',{}).get('active') else default_options(key)
+            self.assertEqual(state["task_options"][key],expected,key)
         for key in set(TASK_IDS) & RETIRED:
             self.assertNotIn(key, state["task_options"])
         self.assertEqual(state["logs"], [])

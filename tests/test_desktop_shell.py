@@ -60,8 +60,16 @@ class DesktopShellPackagingTests(unittest.TestCase):
             self.assertIn(token, self.source)
         self.assertLess(self.source.index('Path.Combine(root, "runtime", "python", "pythonw.exe")'),
                         self.source.index('Environment.GetEnvironmentVariable("LANYUE_PYTHONW")'))
-        self.assertTrue((ROOT / "runtime" / "python" / "pythonw.exe").is_file())
-        self.assertTrue((ROOT / "runtime" / "python" / "python312.dll").is_file())
+        # A source checkout doesn't contain the distributable interpreter.
+        # Verify the actual package in release audits, or a local runtime if present.
+        import os,zipfile
+        archive=os.getenv('LANYUE_TEST_PORTABLE_ARCHIVE')
+        if archive:
+            with zipfile.ZipFile(archive) as package:
+                self.assertTrue({'runtime/python/pythonw.exe','runtime/python/python312.dll','desktop/bin/LanyueWorkbench.exe'} <= set(package.namelist()))
+        elif (ROOT / 'runtime').is_dir():
+            self.assertTrue((ROOT / 'runtime/python/pythonw.exe').is_file())
+            self.assertTrue((ROOT / 'runtime/python/python312.dll').is_file())
 
     def test_navigation_and_process_tree_cleanup_are_bounded(self):
         for token in (
@@ -70,7 +78,9 @@ class DesktopShellPackagingTests(unittest.TestCase):
             "if (baseUrl == null || !e.Uri.StartsWith(baseUrl, StringComparison.OrdinalIgnoreCase)) e.Cancel = true;",
             "e.Handled = true;",
             "CloseReason.UserClosing",
-            "MessageBoxButtons.YesNo",
+            "AskClose();",
+            "closePending=true;",
+            "e.Cancel=true;",
             "taskkill",
             "killer.WaitForExit(3000)",
             "Local\\\\LanyueWorkbenchDesktopRealOnly",

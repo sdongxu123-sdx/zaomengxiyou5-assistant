@@ -9,6 +9,7 @@ from pathlib import Path
 
 from lanyue.catalog import normalize_options, TASKS
 from lanyue.engine import LegacyEngine
+from tests.test_controlled_action import make_bound_app
 from lanyue.service import ConflictError, ValidationError, Workbench
 
 
@@ -16,7 +17,7 @@ class FakeClearEngine(LegacyEngine):
     """In-memory engine boundary: records calls and never launches anything real."""
 
     def __init__(self, data_dir):
-        super().__init__(data_dir)
+        super().__init__(data_dir,app_dir=make_bound_app(data_dir))
         self.calls = []
         self.validations = []
         self.gate = threading.Event()

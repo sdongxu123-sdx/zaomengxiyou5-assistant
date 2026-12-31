@@ -71,7 +71,11 @@ def execute(flow,account,slot,jobs):
                     remaining=pet.free_quota(info)['remaining']
                     count=remaining if args.get('auto') else min(args['count'],remaining)
                     result=[]
-                    if count:result,info,user=pet.draw_free_cards(flow,info,user,count,lambda:enter(flow,slot))
+                    if not count:
+                        if remaining!=0:raise ValueError('妖王帖执行次数无效')
+                        row.update(phase='skipped',reason='今日免费次数已用完',result=[]);save()
+                        print('[妖王帖] 今日免费次数已用完，跳过，不提交抽取',flush=True);continue
+                    result,info,user=pet.draw_free_cards(flow,info,user,count,lambda:enter(flow,slot))
                     if any(not x.get('free_verified') for x in result):raise RuntimeError('妖王帖核对失败')
                 else:
                     if kind=='start':

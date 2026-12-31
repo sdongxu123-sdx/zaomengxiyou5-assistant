@@ -38,7 +38,7 @@ class ReleaseTests(unittest.TestCase):
     def test_collect_december21_new_materials_and_unknown_changes(self):
         import lanyue_pet_collect_runner as pets
         import lanyue_taskbook_runner as table
-        with patch('game_version.latest_config_folder', return_value=ROOT/'engine/core/cg_config_out_cg1_20261221_2'):
+        with patch('game_version.latest_config_folder', return_value=ROOT/'tests/fixtures/historical_config/cg_config_out_cg1_20261221_2'):
             rows = pets._policy_default()['rows']
             self.assertEqual(len(rows), 85)
             self.assertEqual(rows[101002003]['name'], '仙浆藤')
@@ -50,7 +50,7 @@ class ReleaseTests(unittest.TestCase):
     def test_winter_edition_is_bound_to_its_own_levels(self):
         import lanyue_celebration_claim_runner as c
         from test_celebration_claim_batch import FakePartyFlow, run_fake
-        with patch('game_version.latest_config_folder', return_value=ROOT/'engine/core/cg_config_out_cg1_20261221_2'):
+        with patch('game_version.latest_config_folder', return_value=ROOT/'tests/fixtures/historical_config/cg_config_out_cg1_20261221_2'):
             p = c._checked_policy(c._policy_default())
             self.assertEqual((len(p['tasks']), len(p['levels'])), (264, 200))
             self.assertEqual(p['levels'][1036]['item'], '101022093')
@@ -62,7 +62,7 @@ class ReleaseTests(unittest.TestCase):
             l['1036']['count'] += 1
             with self.assertRaises(ValueError):
                 c._policy(t, r, l, items)
-        with patch('game_version.latest_config_folder', return_value=ROOT/'engine/core/cg_config_out_cg1_20261214_1'):
+        with patch('game_version.latest_config_folder', return_value=ROOT/'tests/fixtures/historical_config/cg_config_out_cg1_20261214_1'):
             old, = c._tables('HolidayWelfare.json')
             with self.assertRaises(ValueError):
                 c._policy(t, r, old, items)
@@ -215,12 +215,16 @@ class ScopedTests(unittest.TestCase):
         b.engine.status = lambda: dict(original(), real_tasks=list(REAL_TASK_KEYS))
         b.engine.execution_order = lambda keys: keys
         b.engine.validate = lambda plan, options: None
-        plan = ['RUN_GROWTH_ACCEPTALL','RUN_VIP_GIFT']
+        # Growth acceptance has been intentionally retired from the product;
+        # it must not re-enter a routine confirmation from a stale plan.
+        with self.assertRaises(ValidationError):
+            b.set_plan(['RUN_GROWTH_ACCEPTALL','RUN_VIP_GIFT'])
+        plan=['RUN_VIP_GIFT']
         b.set_plan(plan)
         rev = b.bootstrap()['daily_revision']
         body = dict(routine_only=True, revision=rev, confirmed=['RUN_VIP_GIFT'])
         with self.assertRaises(ValidationError):
-            b.start_run(daily=dict(body, confirmed=plan))
+            b.start_run(daily=dict(body, confirmed=['RUN_GROWTH_ACCEPTALL','RUN_VIP_GIFT']))
         with self.assertRaises(ValidationError):
             b.start_run(daily=dict(body, confirmed=['RUN_LIVENESS']))
         with self.assertRaises(ValidationError):

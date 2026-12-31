@@ -4,7 +4,22 @@ from pathlib import Path
 from datetime import datetime
 from teacher_trial import enter,checked
 from game_version import latest_config_folder
+from lanyue_wire_values import wire_uint
 ROOT=Path(__file__).resolve().parent
+
+def pet_progress(reply):
+    pve=reply.get('petPve') if isinstance(reply,dict) else None
+    if not isinstance(pve,dict) or not isinstance(pve.get('copy'),dict):
+        raise RuntimeError('万兽秘境通关记录缺失或格式异常')
+    history={}
+    for key,value in pve['copy'].items():
+        mid=wire_uint(key,1);count=wire_uint(value)
+        if mid is None or count is None or str(mid) in history:raise RuntimeError('万兽秘境通关记录格式异常')
+        history[str(mid)]=count
+    used=wire_uint(pve.get('count',0))
+    if used is None:raise RuntimeError('万兽秘境免费次数格式异常')
+    return {'copy':history,'count':used}
+
 
 def run(flow,slot,mode='daily',*,report_dir=None,sleep=time.sleep,max_runs=None,target=0):
     if mode not in ('first','daily'):raise ValueError('未知万兽秘境模式')
@@ -42,35 +57,45 @@ def run(flow,slot,mode='daily',*,report_dir=None,sleep=time.sleep,max_runs=None,
         info=enter(flow,slot)
         if str(info['_id']).split('_r')[0]!=uid:raise RuntimeError('实际存档身份不符')
         before=query();money=wallet();report.update(before=before,before_wallet=money);save()
-        if mode=='first':targets=[mid for mid,row in stages if mid<=(target or last) and int(((before.get('petPve') or {}).get('copy') or {}).get(str(mid),0))<1]
+        pve=pet_progress(before);history=pve['copy']
+        if mode=='first':
+            targets=[mid for mid,row in stages if mid<=(target or last) and history.get(str(mid),0)<1]
+            if not targets:print('[万兽秘境] 所选范围首通均已完成，跳过',flush=True)
         else:
-            pve=before.get('petPve') or {};history=pve.get('copy') or {}
             chosen=target or next((mid for mid,_ in reversed(stages) if int(history.get(str(mid),0))>0),0)
             if not chosen or int(history.get(str(chosen),0))<1:
                 print('[万兽秘境] 所选关尚未首通；本项跳过',flush=True)
                 targets=[]
-            else:targets=[chosen]*max(0,limit-int(pve.get('count',0)))
+            else:
+                targets=[chosen]*max(0,limit-pve['count'])
+                if not targets:print('[万兽秘境] 今日免费次数已用完（%d/%d），跳过'%(pve['count'],limit),flush=True)
         if mode=='daily' and max_runs is not None:targets=targets[:max_runs]
         for mid in targets:
-            state=query();pve=state.get('petPve') or {};history=pve.get('copy') or {};used=int(pve.get('count',0));is_first=int(history.get(str(mid),0))<1
+            state=query();pve=pet_progress(state);history=pve['copy'];used=pve['count'];is_first=history.get(str(mid),0)<1
             if wallet()!=money:raise RuntimeError('余额变化，停止')
             if mode=='first' and not is_first:continue
-            if mode=='daily' and (is_first or used>=limit):break
+            if mode=='daily' and (is_first or used>=limit):
+                print('[万兽秘境] 所选关尚未首通，跳过' if is_first else '[万兽秘境] 今日免费次数已用完，跳过',flush=True);break
             prev=int(tables[str(mid)]['prevId'])
             if prev!=1 and int(history.get(str(prev),0))<1:raise RuntimeError('前置关卡未通关')
             write('scene.petPvpHandler.enterPveWait',{'copyId':mid})
             finished=False
             for round_index in range(5):
                 started=write('scene.petPvpHandler.startPveBattle',{})
-                session=int(started['session']);sleep(3)
+                session=wire_uint(started.get('session'),0)
+                if session is None:raise RuntimeError('本场会话编号格式异常，未提交结算')
+                sleep(3)
                 # 沿用已实测的结果参数；不将测试血量宣称为真实战斗模拟。
                 result=write('scene.petPvpHandler.endPveBattle',{'roomId':None,'btlResult':5,'hps':[1,0] if session%2 else [0,1]})
-                if result.get('finish'):
-                    if result.get('winType') not in (1,3):raise RuntimeError('本场未获胜，停止')
+                finished_flag=result.get('finish')
+                if finished_flag is not None and not (type(finished_flag) in (bool,int) and finished_flag in (0,1)):
+                    raise RuntimeError('万兽秘境结算完成标记格式异常，停止不重发')
+                if finished_flag:
+                    if wire_uint(result.get('winType')) not in (1,3):raise RuntimeError('本场未获胜，停止')
                     finished=True;break
                 sleep(2)
             if not finished:raise RuntimeError('五局后未结束，停止核查')
-            after=query();current=after.get('petPve') or {}
+            after=query();current=pet_progress(after)
             if wallet()!=money:raise RuntimeError('点券或元宝变化，停止')
             if int(current.get('count',0))!=used+(0 if is_first else 1):raise RuntimeError('免费次数变化不符')
             if int((current.get('copy') or {}).get(str(mid),0))!=int(history.get(str(mid),0))+1:raise RuntimeError('通关进度未核对通过')
@@ -80,7 +105,9 @@ def run(flow,slot,mode='daily',*,report_dir=None,sleep=time.sleep,max_runs=None,
             save()
             print('[万兽秘境] %s完成；奖励%s；今日已用%s/%s'%(tables[str(mid)]['name'],result.get('give',[]),current.get('count',0),limit),flush=True)
             sleep(3)
-        report.update(status='complete',after=query(),after_wallet=wallet());save()
+        final=query();pet_progress(final);final_wallet=wallet()
+        if final_wallet!=money:raise RuntimeError('万兽秘境结束时点券或元宝变化，停止')
+        report.update(status='complete',after=final,after_wallet=final_wallet);save()
         print('[万兽秘境] 本项结束，完成%s场；记录%s'%(len(report['completed']),path),flush=True)
         return report
     except Exception:

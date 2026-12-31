@@ -103,8 +103,9 @@ def _number(value):
 
 def _power(row, kind):
     if kind == "arena":
-        index = row.get("index")
-        if type(index) is not int or index not in (0, 1):
+        from lanyue_wire_values import wire_uint
+        index = wire_uint(row.get("index"),0,1)
+        if index is None:
             raise ValueError("index")
         player = row.get("p1" if index == 0 else "p2")
         if not isinstance(player, dict) or not _number(player.get("fightPower")):
@@ -288,7 +289,11 @@ def run(flow, info, record_index, kind, max_rounds=0, mode="lowest", *, sleep=ti
             break
         rid = _choose(flow, state["home"], kind, mode)
         if rid is None:
-            print("[%s] 首页没有可核验的推荐对手，跳过剩余场次；不刷新、不重试。" % label, flush=True)
+            own=state["home"].get("self")
+            own_rid=own.get("rid") if isinstance(own,dict) else None
+            only_self=all(isinstance(r,dict) and own_rid is not None and r.get("rid")==own_rid for r in state["home"]["recommend"])
+            if only_self:print("[%s] 首页没有可用的推荐对手，正常跳过；不刷新、不重试。" % label, flush=True)
+            else:print("[%s] 推荐对手信息缺失或格式异常，未发送战斗请求；请检查推荐列表。" % label, flush=True)
             break
         wallet = _wallet(flow)
         route = "scene.%sHandler." % kind

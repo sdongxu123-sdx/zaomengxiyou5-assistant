@@ -63,7 +63,7 @@ def run(flow,info,record_index,*,sleep=time.sleep,wait=10,mode="run_claim",max_l
         after=rt.state(refresh())
         if after["cur"]<initial["cur"]:
             _fail("挑战后进度回读异常，停止")
-        claimed=[]
+        claimed=[];eligible_seen=False
         for layer in (() if mode=="run_only" else rt.reward_layers(policy)):
             if stop_requested():break
             require_open("RUN_REBIRTH_REWARD")
@@ -71,6 +71,7 @@ def run(flow,info,record_index,*,sleep=time.sleep,wait=10,mode="run_claim",max_l
             rid=str(reward["id"])
             if state["cur"]<layer or state["reward"].get(rid)!=1:
                 continue
+            eligible_seen=True
             totals,free,runes=_inventory(fresh,flow)
             pid,qty,kind=reward["pid"],reward["count"],reward["kind"]
             if not _has_room(totals,free,{pid:kind}):
@@ -93,8 +94,10 @@ def run(flow,info,record_index,*,sleep=time.sleep,wait=10,mode="run_claim",max_l
                 _fail("领奖后钱包发生变化，停止")
             claimed.append(layer)
             print("[轮回试炼] 已领取并核对第%d层阶段奖励：%s×%d"%(layer,reward_name("item",pid),qty),flush=True)
+        if mode!='run_only' and not eligible_seen and not stop_requested():
+            print('[轮回试炼] 当前没有可领取的阶段奖励，跳过领奖',flush=True)
         print("[轮回试炼] 结束：当前第%d层，本次领取阶段奖励%s"%(rt.state(info)["cur"],"、".join(map(str,claimed)) or "无"),flush=True)
-        return {"completed":1,"layer":rt.state(info)["cur"],"claimed":claimed}
+        return {"completed":int(rt.state(info)["cur"]>initial["cur"] or bool(claimed)),"layer":rt.state(info)["cur"],"claimed":claimed}
     except RuntimeError:
         raise
     except (OSError,KeyError,TypeError,ValueError) as exc:

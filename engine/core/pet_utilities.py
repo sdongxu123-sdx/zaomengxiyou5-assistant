@@ -38,12 +38,16 @@ def scrolls():
     return {k:v for k,v in table('Shop').items() if str(v.get('type'))=='8' and v.get('consume_type')=='coin' and v.get('consume_subType')=='fairyMoney' and (int(v.get('dayPurchaseMaxNum') or -1)>0 or int(v.get('weekPurchaseMaxNum') or -1)>0) and _on_sale(v) and not v.get('extTicket')}
 
 def free_quota(info,card_id=1):
-    cfg=table('MonsterCardLottery')[str(card_id)];vip=int((info.get('vip') or {}).get('level',0));quotas=[int(v) for v in cfg['vipFreeNum'].split(';')]
-    if not 0<=vip<len(quotas):raise ValueError('VIP免费次数配置缺失')
+    from lanyue_wire_values import wire_uint
+    cfg=table('MonsterCardLottery')[str(card_id)];vip=wire_uint((info.get('vip') or {}).get('level',0),0,999);quotas=[wire_uint(v) for v in cfg['vipFreeNum'].split(';')]
+    if vip is None or not 0<=vip<len(quotas) or any(x is None for x in quotas):raise ValueError('VIP免费次数配置缺失或格式异常')
     daily=info.get('everyDaySetting')
     if not isinstance(daily,dict):raise ValueError('未读取到每日计数，禁止抽取')
-    data=daily.get('monsterCardLottery') or {};used=int(data.get('freeNum_'+str(card_id),0));limit_used=int(data.get('limit_'+str(card_id),0))
-    return {'vip':vip,'limit':quotas[vip],'used':used,'remaining':max(0,min(quotas[vip]-used,int(cfg['monsterCardLotteryDayNum'])-limit_used))}
+    data=daily.get('monsterCardLottery',{})
+    if not isinstance(data,dict):raise ValueError('妖王帖每日计数格式异常')
+    used=wire_uint(data.get('freeNum_'+str(card_id),0));limit_used=wire_uint(data.get('limit_'+str(card_id),0));daily_limit=wire_uint(cfg.get('monsterCardLotteryDayNum'))
+    if any(x is None for x in (used,limit_used,daily_limit)):raise ValueError('妖王帖次数格式异常，不抽取')
+    return {'vip':vip,'limit':quotas[vip],'used':used,'remaining':max(0,min(quotas[vip]-used,daily_limit-limit_used))}
 
 def bought(info,sid):
     cfg=scrolls().get(str(sid)) or {}

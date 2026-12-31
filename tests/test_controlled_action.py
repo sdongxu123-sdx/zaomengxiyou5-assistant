@@ -51,6 +51,7 @@ def make_action_app(data_dir: Path) -> Path:
     shutil.copytree(ACTION_FIXTURE, app_dir, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy2(ROOT / "engine" / "core" / "lanyue_taskbook_runner.py", app_dir / "lanyue_taskbook_runner.py")
     shutil.copy2(ROOT / "engine" / "core" / "lanyue_reward_names.py", app_dir / "lanyue_reward_names.py")
+    shutil.copy2(ROOT / "engine" / "core" / "lanyue_wire_values.py", app_dir / "lanyue_wire_values.py")
     (app_dir / "account.local.json").write_text(json.dumps({
         "uid": "100000001", "record_index": 0,
         "cookies": {"USESSIONID": "fixture-only-cookie-not-real"},
@@ -64,6 +65,21 @@ def make_action_app(data_dir: Path) -> Path:
 def make_engine(data_dir: Path, app_dir: Path | None = None) -> LegacyEngine:
     app_dir = app_dir or make_action_app(data_dir)
     return LegacyEngine(data_dir, app_dir=app_dir, deps_dir=ROOT / ".deps", python_exe=sys.executable)
+
+
+def make_bound_app(data_dir: Path) -> Path:
+    """Complete synthetic account and public runtime stubs for scope-sensitive tests."""
+    app=make_action_app(data_dir)
+    account={"uid":"100000001","username":"fixture-account","record_index":0,
+             "cookies":{k:"fixture-only-cookie-not-real-"+k for k in ("USESSIONID","Uauth","Pauth","Xauth")}}
+    raw=json.dumps(account,ensure_ascii=False)
+    (app/"account.local.json").write_text(raw,encoding="utf-8")
+    (app/"accounts"/"slot-0.json").write_text(raw,encoding="utf-8")
+    return app
+
+
+def make_bound_engine(data_dir: Path) -> LegacyEngine:
+    return LegacyEngine(data_dir,app_dir=make_bound_app(data_dir),deps_dir=ROOT/".deps",python_exe=sys.executable)
 
 
 def wait_until(predicate, timeout=12.0):

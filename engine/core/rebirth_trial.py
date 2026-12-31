@@ -92,6 +92,9 @@ def run(flow,initial,refresh,request,wait=10,sleep=time.sleep,log=print,max_laye
     if type(wait) is not int or not 0<=wait<=174:raise ValueError("结算等待须为0～174秒的整数")
     current=state(initial);current["score_source"]="query";_assert_period(current,policy)
     before=wallet(flow)
+    if current['cur']>=target:
+        log('[轮回试炼] 当前已完成第%d层，已达到本轮安全目标%d层，跳过挑战'% (current['cur'],target))
+        return current
     if target<max_layer:
         log("[轮回试炼] 官方目标%d层，本期%d层起存在未核实机制，本轮最多自动挑战%d层。"
             %(max_layer,target+1,target))
@@ -105,7 +108,7 @@ def run(flow,initial,refresh,request,wait=10,sleep=time.sleep,log=print,max_laye
         expected=fresh["cur"]+1
         actor=combat_power(flow,fresh_info);need=required_power(expected,policy)
         if actor["value"]<need:
-            log("[轮回试炼] 出战%sP战力%g不足第%s层要求%g，已停在%s层，未创建下一关。"
+            log("[轮回试炼] 出战%sP战力不足：当前%g，第%s层要求%g，已停在%s层，未创建下一关。"
                 %(actor["index"]+1,actor["value"],expected,need,fresh["cur"]))
             return current
         expected_identity=(fresh_info.get("uid"),fresh_info.get("_id") or fresh_info.get("rid"))

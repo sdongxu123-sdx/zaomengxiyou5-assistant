@@ -788,7 +788,7 @@ class ReadOnlyDefinitionTests(unittest.TestCase):
         self.assertIn({"label": "服务器当前层数", "value": "22 层"}, result["facts"])
         self.assertIn({"label": "出战参考战力", "value": "2,267,020（1P）"}, result["facts"])
         self.assertNotIn("下一层参考战力", [fact["label"] for fact in result["facts"]])
-        self.assertIn("只托管前 13 层", result["note"])
+        self.assertIn("配置未核实时不推断可挑战或可领奖状态", result["note"])
         self.assertNotIn("22 / 13", json.dumps(result, ensure_ascii=False))
 
     def test_large_lists_are_bounded_and_missing_fields_fail_closed(self):

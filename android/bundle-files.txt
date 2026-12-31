@@ -165,6 +165,7 @@ engine/core/lanyue_main_stage_status.py
 engine/core/lanyue_mirror_boss_runner.py
 engine/core/lanyue_nightmare_runner.py
 engine/core/lanyue_reward_names.py
+engine/core/lanyue_wire_values.py
 engine/core/lanyue_xianjing_runner.py
 engine/core/lanyue_wish_daily_runner.py
 engine/core/lanyue_pet_collect_runner.py

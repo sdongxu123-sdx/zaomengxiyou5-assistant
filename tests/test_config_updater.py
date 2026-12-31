@@ -152,7 +152,9 @@ class SyncBehaviourTests(unittest.TestCase):
         self.assertIn(("HEAD", CONFIG), calls)
         saved = sync.read_state(self.root)
         self.assertEqual(saved["manifest"], "gameresources_20261228_2.xml")
-        self.assertEqual(saved["checked_at"][:4], "2026")
+        from datetime import datetime, timezone
+        checked=datetime.fromisoformat(saved["checked_at"].replace('Z','+00:00'))
+        self.assertLess(abs((datetime.now(timezone.utc)-checked.astimezone(timezone.utc)).total_seconds()),120)
 
     def test_new_official_config_is_downloaded_and_installed(self):
         self.make_folder("cg_config_out_cg1_20261221_2")

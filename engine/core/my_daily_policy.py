@@ -197,7 +197,7 @@ class FreeDailyFlow:
         data=params or {};name=route.rsplit('.',1)[-1].lower()
         if any(x in name for x in ('withticket','withgem','fastbuy','pay','ticket')):
             self.deny_preflight('已拦截点券/付费路由：'+route)
-        for key in ('costGem','costTicket','useTicket','ticket','pay','double','must'):
+        for key in ('costGem','costTicket','useTicket','ticket','costYuanbao','useYuanbao','yuanbao','pay','double','must'):
             try:positive=float(data.get(key,0) or 0)>0
             except (TypeError,ValueError):positive=True
             if positive:self.deny_preflight('已拦截付费参数：'+key)
@@ -261,10 +261,14 @@ class FreeDailyFlow:
             if route=='scene.shopHandler.getMysteryShop' and reply.get('code')==200 and not reply.get('error'):
                 stall=(reply.get('mysteryShop') or {}).get('stall')
                 if isinstance(stall,dict):self._mystery_stall=dict(stall)
-            costs=reply.get('consume') or []
+            raw_costs=reply.get('consume')
+            costs=[] if raw_costs is None else raw_costs
             if not isinstance(costs,list) or any(not isinstance(cost,dict) for cost in costs):
                 self.deny_global('回包消耗字段格式不明，请核查记录')
             for cost in costs:
-                if str(cost.get('subType','')).lower() in ('ticket','gem'):
-                    self.deny_global('回包出现非预期点券消耗，请核查记录')
+                if str(cost.get('subType','')).lower() in ('ticket','gem','yuanbao'):
+                    # An explicit numeric zero echo is not a charge. Missing,
+                    # malformed or positive paid amounts still fail closed.
+                    if type(cost.get('count')) is int and cost['count']==0:continue
+                    self.deny_global('回包出现非预期'+('元宝' if str(cost.get('subType','')).lower()=='yuanbao' else '点券')+'消耗，请核查记录')
         return reply

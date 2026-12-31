@@ -42,6 +42,7 @@ class RecoveryTests(unittest.TestCase):
                     guard.request(WRITE,{})
                     if mode=='adapter':guard.deny('许愿池领奖回包未确认成功')
                     elif mode=='error':raise RuntimeError('本项解析异常')
+                    elif mode=='logged':print('[测试] 执行失败：本项回包未确认，未重发')
                 except Exception:
                     if mode=='error':raise
                     try:guard.request(WRITE,{})
@@ -53,7 +54,7 @@ class RecoveryTests(unittest.TestCase):
             report=runner.run_selected(da,['RUN_VIP_GIFT','RUN_DEVOTE'],[('first','RUN_VIP_GIFT',None,False),('second','RUN_DEVOTE',None,False)],report_dir=td)
         return report,flows,out.getvalue()
     def test_generic_adapter_refusal_and_transport_loss_have_no_replay(self):
-        for mode in ('adapter','timeout','malformed','error'):
+        for mode in ('adapter','timeout','malformed','error','logged'):
             with self.subTest(mode=mode):
                 report,flows,log=self.fixture(mode)
                 self.assertEqual([x['status'] for x in report['tasks']],['failed','complete'])

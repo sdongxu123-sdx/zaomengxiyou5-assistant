@@ -260,11 +260,12 @@ def _entities(flow, info, policy):
     for node in candidates:
         if not isinstance(node, dict):
             _fail(flow, "幻兽记录格式异常，停止")
-        eid, fid, step, name = node.get("entityId"), node.get("id"), node.get("step"), node.get("name")
+        from lanyue_wire_values import wire_uint
+        eid, fid, step, name = node.get("entityId"), wire_uint(node.get("id"),1), node.get("step"), node.get("name")
         if not isinstance(eid, str) or not eid or not isinstance(name, str) or not name or type(step) is not int or step < 1:
             _fail(flow, "幻兽编号或品阶异常，停止")
         parts = eid.split("_")
-        if len(parts) < 4 or not parts[-2].isdigit() or not isinstance(fid, str) or not fid.isdigit() or parts[-2] != fid:
+        if len(parts) < 4 or not parts[-2].isdigit() or fid is None or parts[-2] != str(fid):
             _fail(flow, "幻兽种类与编号不一致，停止")
         if eid in seen:
             _fail(flow, "幻兽记录重复，停止")
@@ -283,7 +284,8 @@ def _snapshot(flow, info, policy):
         row = raw[str(pos)]
         if not isinstance(row, dict):
             _fail(flow, "派遣档位资料异常，停止")
-        tid, expired, created, fairies = row.get("id"), row.get("expiredTime"), row.get("createTime"), row.get("fairy")
+        from lanyue_wire_values import wire_uint
+        tid, expired, created, fairies = wire_uint(row.get("id"),1), row.get("expiredTime"), row.get("createTime"), row.get("fairy")
         if type(tid) is not int or tid not in policy["tasks"] or type(expired) is not int or expired < 0:
             _fail(flow, "派遣任务编号或到期时间异常，停止")
         if type(created) is not int or created < 0 or not isinstance(fairies, list) or not isinstance(row.get("reward"), list):

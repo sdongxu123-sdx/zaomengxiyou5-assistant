@@ -33,7 +33,9 @@ class CountTests(unittest.TestCase):
                     config = execution_options(key, v)
                     self.assertEqual(v[o["key"]], n)
                     if o["type"] != "number":
-                        self.assertEqual(config[o["key"]], str(o["batch_window"] or 305))
+                        from lanyue.catalog import BOSS_KEYS,task_view
+                        window=next(x['batch_window'] for x in task_view(key)['options'] if x['key']==o['key']) if key in BOSS_KEYS else o['batch_window']
+                        self.assertEqual(config[o["key"]], str(window or 305))
                         for bad in ["0","-1","1.0","2e3","2147483648",True]:
                             with self.assertRaises(ValueError):
                                 normalize_options(key, {**context, o["key"]:bad})

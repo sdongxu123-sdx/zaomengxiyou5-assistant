@@ -56,6 +56,9 @@ class CoverageTests(ActivityFixture, unittest.TestCase):
         self.activity["12"] = {"id": 9012, "name": "节日登录-当期新名称", "shelfTime": "2026/12/20-00:00:00", "underTime": "2026/12/25-00:00:00"}
         self.write("Activity", self.activity)
         self.write("Common", {"1": {"relicTreasureActivityId": "9008", "landingRewardOther": "9012"}})
+        self.activity["13"]={"id":9013,"name":"轮回试炼-夹具","posName":"cyclicTrial","shelfTime":"2026/12/20-00:00:00","underTime":"2026/12/25-00:00:00"}
+        self.write("Activity", self.activity)
+        self.write("CyclicTrial", {"1":{"activityId":9013}})
 
     def test_every_rule_is_a_real_product_task_with_the_exact_declared_label(self):
         from lanyue.activity_intel import _availability_module
@@ -75,11 +78,11 @@ class CoverageTests(ActivityFixture, unittest.TestCase):
         rows = {row["id"]: row for row in radar["activities"]}
         self.assertEqual(radar["coverage_errors"], [])
         self.assertEqual(radar["coverage_rule_count"], len(PRODUCT_ACTIVITY_RULES))
-        self.assertEqual((radar["linked_count"], radar["unreviewed_count"]), (9, 2))
+        self.assertEqual((radar["linked_count"], radar["unreviewed_count"]), (10, 2))
         expected = {"9001": "RUN_ACT_GM", "9002": "RUN_ACT_XTANG", "9003": "RUN_ACT_XLONG",
                     "9004": "RUN_ANCIENT_FORMULA", "9005": "RUN_BEAST_INVASION", "9006": "RUN_CELEBRATION",
                     "9007": "RUN_CLOUD_LADDER", "9008": "RUN_RELIC_TREASURE",
-                    "9012": "RUN_THANKSGIVING_LOGIN"}
+                    "9012": "RUN_THANKSGIVING_LOGIN", "9013": "RUN_REBIRTH_TRIAL"}
         for activity_id, key in expected.items():
             with self.subTest(activity=activity_id):
                 cap = rows[activity_id]["capability"]
@@ -95,7 +98,7 @@ class CoverageTests(ActivityFixture, unittest.TestCase):
             self.assertIn("不会", rows[activity_id]["capability"]["note"])
         self.assertNotIn("9101", rows)
         self.assertNotIn("password", json.dumps(radar, ensure_ascii=False))
-        self.assertEqual(radar["open_count"], 11)
+        self.assertEqual(radar["open_count"], 12)
 
     def test_missing_or_dangling_official_reference_never_falls_back_to_name(self):
         self.write("StoveHelper", {"1": {"activityId": "999999"}})
@@ -109,7 +112,7 @@ class CoverageTests(ActivityFixture, unittest.TestCase):
         self.assertEqual(rows["9004"]["capability"]["state"], "unreviewed")
         self.assertEqual(rows["9100"]["capability"]["state"], "unreviewed")
         self.assertEqual(rows["9003"]["capability"]["task_keys"], ["RUN_ACT_XLONG"])
-        self.assertEqual(radar["linked_count"], 7)
+        self.assertEqual(radar["linked_count"], 8)
         self.assertEqual(radar["coverage_errors"], ["RUN_ANCIENT_FORMULA", "RUN_CLOUD_LADDER"])
 
     def test_mapping_failure_placeholder_is_explicit_unknown(self):

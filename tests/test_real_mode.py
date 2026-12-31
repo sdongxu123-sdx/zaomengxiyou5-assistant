@@ -85,6 +85,9 @@ class RedactionAndValidationTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, data_dir, True)
         engine = make_engine(data_dir)
         options = {key: default_options(key) for key in TASK_IDS_SUPPORTED()}
+        with self.assertRaisesRegex(ValueError,'轮回试炼'):
+            engine.validate(['RUN_REBIRTH_TRIAL'],options)
+        options['RUN_REBIRTH_TRIAL']={'mode':'run_only','target_layer':'1','wait':0}
         self.assertEqual(len(REAL_TASK_KEYS), 78)
         self.assertEqual(len(set(REAL_TASK_KEYS)), 78)
         for key in REAL_TASK_KEYS:
@@ -215,6 +218,7 @@ class BridgeProcessTests(unittest.TestCase):
         self.assertEqual(len(plan), 75)
         self.assertTrue({"RUN_ACT_XBAJIE","RUN_ACT_XBAILONG"} <= set(plan))
         options = {key: default_options(key) for key in plan}
+        options['RUN_REBIRTH_TRIAL']={'mode':'run_only','target_layer':'1','wait':0}
         events = self.drive(plan, options, run_id="run-all-free")
         report = [event for event in events if event["type"] == "finished"][0]["report"]
         self.assertEqual(report["status"], "complete")

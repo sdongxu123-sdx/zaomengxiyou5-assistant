@@ -5,6 +5,7 @@ from pathlib import Path
 from black_market import config,visible_goods,ROOT,ZONE
 from teacher_trial import connect,enter,checked
 from bag_warehouse import quantity,state,is_consume
+from lanyue_wire_values import wire_uint
 
 def soul_product(cfg):
     return isinstance(cfg,dict) and cfg.get('consume_type')=='coin' and cfg.get('consume_subType')=='spirit'
@@ -20,11 +21,12 @@ def run(flow,slot,account=None,report_dir=None,log=print):
         info=enter(flow,slot);user=checked(flow.request('connector.roleHandler.getUserInfo',{}),'读取余额')['user']
         ticket=user.get('ticket');yuanbao=user.get('yuanbao',info.get('yuanbao'));spirit=info.get('spirit')
         if any(x is None for x in (ticket,yuanbao,spirit)):raise RuntimeError('货币余额不完整，停止')
-        daily=info.get('everyDaySetting');vip=int((info.get('vip') or {}).get('level',0))
+        daily=info.get('everyDaySetting');vip=wire_uint((info.get('vip') or {}).get('level',0),0,999)
         if not isinstance(daily,dict) or str(vip) not in vips:raise RuntimeError('每日次数或VIP配置缺失')
         market=checked(flow.request(route('getBlackMarket'),{}),'读取黑市');raw=(market.get('blackMarket') or {}).get('data')
         if not isinstance(raw,dict):raise RuntimeError('黑市列表缺失')
-        used=int(daily.get(field,0));limit=int(vips[str(vip)]['freeblackMarketNum'])
+        used=wire_uint(daily.get(field,0));limit=wire_uint(vips[str(vip)]['freeblackMarketNum'])
+        if used is None or limit is None:raise RuntimeError('黑市免费刷新次数格式异常，停止')
         payload={'slot':slot,'username':(account or {}).get('username'),'vip':vip,'ticket':ticket,'yuanbao':yuanbao,'spirit':spirit,'free_used':used,'free_limit':limit,'free_remaining':max(0,limit-used),'rows':visible_goods(table,raw),'activity':active,'day':datetime.now(ZONE).strftime('%Y-%m-%d'),'reset':daily.get('resetTime')}
         return info,user,raw,payload
     def verify_wallet(before,after):
@@ -60,6 +62,8 @@ def run(flow,slot,account=None,report_dir=None,log=print):
             report['refreshes'].append({'before':current['free_used'],'after':after['free_used']});report['pending']=None
             info,user,raw,current=next_info,next_user,next_raw,after;report['after']=current;save();time.sleep(1.2)
         report.update(status='complete',after=current);save()
+        if not report['purchases'] and not report['refreshes']:
+            log('[黑市日常] 今日免费刷新次数已用完（%s/%s），当前没有可安全购买的灵魂商品，跳过' % (current['free_used'],target),flush=True)
         log('[黑市日常] 完成：购买%s项；本次免费刷新%s次，今日已刷新%s/%s。'%(len(report['purchases']),len(report['refreshes']),current['free_used'],target),flush=True)
         log('__BLACK_MARKET_STATE__'+json.dumps(current,ensure_ascii=False),flush=True)
         return report

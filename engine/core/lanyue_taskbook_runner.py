@@ -126,12 +126,9 @@ def _quest_list(flow):
     for row in rows:
         if not isinstance(row, dict):
             _fail(flow, "任务记录格式异常，停止")
-        raw = row.get("id")
-        if type(raw) is int:
-            qid = raw
-        elif isinstance(raw, str) and raw.isascii() and raw.isdigit():
-            qid = int(raw)
-        else:
+        from lanyue_wire_values import wire_uint
+        qid=wire_uint(row.get("id"),0)
+        if qid is None:
             _fail(flow, "任务编号格式异常，停止")
         if qid in out:
             _fail(flow, "任务列表出现重复编号，停止")
@@ -140,7 +137,7 @@ def _quest_list(flow):
             _fail(flow, "任务状态格式异常，停止")
         if "state" in row and "status" in row and row["state"] != row["status"]:
             _fail(flow, "任务状态字段互相矛盾，停止")
-        out[qid] = {"row": dict(row), "status": status, "taskClass": row.get("taskClass")}
+        out[qid] = {"row": {**row, "id":qid}, "status": status, "taskClass": row.get("taskClass")}
     return out
 
 

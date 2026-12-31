@@ -33,9 +33,10 @@ class SlotUnavailableError(ValueError):
 
 def check_slot_records(records, slot):
     if not isinstance(records,list):raise SlotUnavailableError('无法核实所选槽位状态，未进入存档')
-    rows=[row for row in records if isinstance(row,dict) and row.get('index')==slot]
+    from lanyue_wire_values import wire_uint
+    rows=[row for row in records if isinstance(row,dict) and wire_uint(row.get('index'),0,7)==slot]
     if len(rows)!=1:raise SlotUnavailableError('所选槽位未找到或记录不唯一，未进入存档')
-    status=rows[0].get('status')
+    status=wire_uint(rows[0].get('status'),0,3)
     if status==0:raise SlotUnavailableError('所选槽位为空，未创建存档，请选择已有角色的槽位')
     if status==3:raise SlotUnavailableError('所选存档已冻结，未进入存档')
     if status!=1:raise SlotUnavailableError('所选存档状态未知，未进入存档')

@@ -149,6 +149,7 @@ class CatalogTests(unittest.TestCase):
                     if k not in {"RUN_GROWTH_CLAIM_ONLY", "RUN_PERMANENT_FASHION"}]
         options = {k: default_options(k) for k in together}
         options["RUN_NIGHTMARE_SKY"] = {"times": "1"}
+        options["RUN_REBIRTH_TRIAL"]={"mode":"run_only","target_layer":"1","wait":0}
         config = engine.validate(together, options)
         self.assertEqual(config["NIGHTMARE_SKY_TIMES"], 1)
         for bad in ("0", "3", 2, True, None):

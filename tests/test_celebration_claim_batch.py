@@ -23,7 +23,7 @@ import lanyue_celebration_claim_runner as party
 # These receipt fixtures check the exact autumn voucher and task list.
 # Keep the historical edition fixed, independently of the latest bundled data.
 def setUpModule():
-    tables = ROOT / "engine/core/cg_config_out_cg1_20261214_1"
+    tables = ROOT / "tests/fixtures/historical_config/cg_config_out_cg1_20261214_1"
     pin = patch("game_version.latest_config_folder", return_value=tables)
     pin.start()
     unittest.addModuleCleanup(pin.stop)

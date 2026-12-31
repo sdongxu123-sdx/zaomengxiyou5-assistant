@@ -25,6 +25,7 @@ from lanyue.boat_execution_runner import _Boundary
 from lanyue.boat_engine import BoatExchangeRunner
 from lanyue.boat_notes import store_notes, with_notes
 from lanyue.engine import LegacyEngine
+from tests.test_controlled_action import make_bound_engine, make_bound_app
 from lanyue.service import ConflictError, ValidationError, Workbench
 from lanyue.storage import Storage
 from test_time_energy_batch import FakeTimeFlow
@@ -262,13 +263,15 @@ class ServiceTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="lanyue-boat-offline-")
         self.addCleanup(self.temp.cleanup)
         self.data = Path(self.temp.name)
-        self.engine = LegacyEngine(self.data)
+        self.engine = make_bound_engine(self.data)
         self.bench = self.new_bench()
+        self.scope=self.bench.storage.current_scope()
+        self.assertIsNotNone(self.scope)
         self.bench.real_only = True
         self.bench.boat_live_enabled = True
         self.runner = StubRunner()
         self.bench.boat_runner = self.runner
-        self.boat, _ = priced_boat(self.data)
+        self.boat, _ = priced_boat(self.data,scope=self.scope)
         self.install(self.boat)
         self.body = self.make_body()
 
@@ -278,7 +281,7 @@ class ServiceTests(unittest.TestCase):
     def install(self, boat, bench=None):
         bench = bench or self.bench
         bench._query_state = {"id": "time_energy_exchange", "status": "done",
-                              "scope": SCOPE, "boat": copy.deepcopy(boat)}
+                              "scope": self.scope, "boat": copy.deepcopy(boat)}
 
     def make_body(self, boat=None):
         summary = boat_batch.authorization_summary(boat or self.boat)
@@ -320,7 +323,7 @@ class ServiceTests(unittest.TestCase):
 
     def test_exact_confirmation_done_consumes_saved_budget_once(self):
         started = self.bench.start_boat_execution(self.body)
-        self.assertEqual(started["boat_execution"]["record"]["scope"], SCOPE)
+        self.assertEqual(started["boat_execution"]["record"]["scope"], self.scope)
         boot = self.wait_finished()
         record = boot["boat_execution"]["record"]
         self.assertEqual((record["status"], record["confirmed"], record["spent"], record["remaining"]), ("done", 5, 11, 0))
@@ -328,11 +331,11 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(len(self.runner.calls), 1)
         token, request = self.runner.calls[0]
         self.assertEqual(token, record["id"])
-        self.assertEqual((request["slot"], request["scope"]), (0, SCOPE))
+        self.assertEqual((request["slot"], request["scope"]), (0, self.scope))
         self.assertTrue(request["boat"]["saved"]["budget"] == 11)
         self.assertTrue(self.bench._query_state["boat"]["stale"])
         self.assertIsNone(self.bench._query_state["boat"]["saved"])
-        refreshed = with_notes(self.data, SCOPE, self.boat)
+        refreshed = with_notes(self.data, self.scope, self.boat)
         self.assertIsNone(refreshed["saved"])
         self.assertNotIn("stale", refreshed)
         self.assertEqual(Storage(self.data).snapshot()["boat_executions"][0]["status"], "done")
@@ -349,7 +352,7 @@ class ServiceTests(unittest.TestCase):
         self.assertIsNone(self.bench._boat_ctx)
         self.assertTrue(self.bench._query_state["boat"]["saved"])
         self.assertFalse(self.bench._query_state["boat"].get("stale"))
-        self.assertTrue(with_notes(self.data, SCOPE, self.boat)["saved"])
+        self.assertTrue(with_notes(self.data, self.scope, self.boat)["saved"])
         self.assertEqual(Storage(self.data).snapshot()["boat_executions"], [])
 
     def test_confirmation_cannot_be_replayed_or_edited(self):
@@ -368,7 +371,7 @@ class ServiceTests(unittest.TestCase):
                     self.bench.start_boat_execution(bad)
         self.assertEqual(self.runner.calls, [])
         self.assertTrue(self.bench._query_state["boat"]["saved"])
-        self.assertTrue(with_notes(self.data, SCOPE, self.boat)["saved"])
+        self.assertTrue(with_notes(self.data, self.scope, self.boat)["saved"])
         self.assertIsNone(self.bench._boat_ctx)
 
     def test_active_batch_excludes_tasks_plan_and_stop_before_boundary(self):
@@ -405,10 +408,10 @@ class ServiceTests(unittest.TestCase):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as other:
                 self.temp.cleanup = lambda: None  # old directory is removed by TemporaryDirectory above
                 self.data = Path(other)
-                self.engine = LegacyEngine(self.data)
+                self.engine = make_bound_engine(self.data)
                 self.bench = self.new_bench(); self.bench.real_only = True; self.bench.boat_live_enabled = True
                 self.runner = StubRunner(mode); self.bench.boat_runner = self.runner
-                self.boat, _ = priced_boat(self.data); self.install(self.boat)
+                self.boat, _ = priced_boat(self.data,scope=self.scope); self.install(self.boat)
                 self.bench.start_boat_execution(self.make_body())
                 boot = self.wait_finished()
                 record = boot["boat_execution"]["record"]
@@ -420,7 +423,7 @@ class ServiceTests(unittest.TestCase):
                 self.assertIsNone(record["remaining"])
                 self.assertEqual(len(self.runner.calls), 1)
                 self.assertEqual(Storage(self.data).snapshot()["boat_executions"][0]["status"], "unknown")
-                self.assertIsNone(with_notes(self.data, SCOPE, self.boat)["saved"])
+                self.assertIsNone(with_notes(self.data, self.scope, self.boat)["saved"])
         # Restore the primary fixture for unittest cleanup.
         self.temp = tempfile.TemporaryDirectory(prefix="lanyue-boat-offline-restore-")
         self.addCleanup(self.temp.cleanup)
@@ -434,7 +437,7 @@ class ServiceTests(unittest.TestCase):
         new_runner = StubRunner("done"); restarted.boat_runner = new_runner
         old = restarted.bootstrap()["boat_execution"]["record"]
         self.assertEqual(old["status"], "unknown")
-        fresh, _ = priced_boat(self.data)
+        fresh, _ = priced_boat(self.data,scope=self.scope)
         self.install(fresh, restarted)
         new_body = self.make_body(fresh)
         with self.assertRaisesRegex(ConflictError, "上一次逐项兑换结果仍未知"):
@@ -461,13 +464,13 @@ class ServiceTests(unittest.TestCase):
         self.assertIsNone(self.bench.bootstrap()["boat_execution"]["record"])
 
     def single_project_boat(self):
-        boat, _ = priced_boat(self.data)
+        boat, _ = priced_boat(self.data,scope=self.scope)
         first = boat_batch.authorization_summary(boat)["projects"][0]
         counts = {item["name"]: 0 for item in boat["items"]}
         counts[first["name"]] = first["count"]
         budget = boat["energy"]
         store_notes(self.data, boat, dict(snapshot=boat["snapshot"], budget=budget, counts=counts))
-        boat = with_notes(self.data, SCOPE, boat)
+        boat = with_notes(self.data, self.scope, boat)
         self.install(boat)
         return boat, first
 
@@ -492,7 +495,7 @@ class ServiceTests(unittest.TestCase):
         expected_counts = {item["name"]: 0 for item in boat["items"]}
         expected_counts[first["name"]] = first["count"]
         self.assertEqual(actual["boat"]["saved"]["counts"], expected_counts)
-        self.assertIsNone(with_notes(self.data, SCOPE, boat)["saved"])
+        self.assertIsNone(with_notes(self.data, self.scope, boat)["saved"])
 
     def test_play_mode_rejects_executed_count_mismatch_as_unknown(self):
         boat, first = self.single_project_boat()
@@ -510,7 +513,7 @@ class SubprocessTests(unittest.TestCase):
     def invoke(self, mode):
         temp = tempfile.TemporaryDirectory(prefix="lanyue-boat-process-")
         self.addCleanup(temp.cleanup)
-        engine = LegacyEngine(Path(temp.name))
+        engine = make_bound_engine(Path(temp.name))
         boat, _ = priced_boat(temp.name)
         script = ROOT / "tests" / "fixtures" / "boat_fake_worker.py"
         runner = BoatExchangeRunner(engine, timeout=30, runner_script=script)

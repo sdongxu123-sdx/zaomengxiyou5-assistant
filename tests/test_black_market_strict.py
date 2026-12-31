@@ -49,7 +49,10 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(during["market"][SOUL]["price"], 310)
         self.assertNotEqual(normal["fingerprint"], during["fingerprint"])
         self.assertTrue(normal["market"][TICKET]["four_fold_ticket"])
-        official = market.load_policy(now=datetime(2026, 12, 20, 14, 45, tzinfo=BEIJING))
+        from unittest.mock import patch
+        historical=ROOT/'tests/fixtures/historical_config/cg_config_out_cg1_20261214_1'
+        with patch('game_version.latest_config_folder',return_value=historical):
+            official = market.load_policy(now=datetime(2026, 12, 20, 14, 45, tzinfo=BEIJING))
         self.assertEqual(official["version"], "cg_config_out_cg1_20261214_1")
         self.assertFalse(official["active"])
         self.assertEqual(official["activity_id"], 1951)
