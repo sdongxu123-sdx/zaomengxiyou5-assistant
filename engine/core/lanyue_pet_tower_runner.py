@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """产品独立灵宠试炼适配器：只打当前周天当日剩余关卡，可选一次经核实的免费重置。
 
-不切层、不改阵容、不购买重置。每场协议通关后重新进档核对；免费重置计数缺失或
-结果不明时不猜测、不补发，由外层日常守卫停止后续任务。
+不切层、不改阵容、不购买重置。每场协议通关后重新进档核对；每日计数遵循原参考工具箱与真实存档相符的稀疏字段语义：未下发或 null 表示 0；
+畸形值或结算结果不明时不猜测、不补发，由外层日常守卫停止后续任务。
 """
 import json
 import time
@@ -113,8 +113,10 @@ def _parse(flow, info, rules):
     if day_reset is _MISSING or isinstance(day_reset, (dict, list, bool)) or day_reset is None or day_reset == "":
         _fail(flow, "每日重置标记缺失，停止")
     raw_used = eds.get("petDungeonResetCnt", _MISSING)
-    if raw_used is _MISSING:
-        reset_used = None  # 未下发时不猜测免费次数，只跳过可选重置。
+    # EveryDaySetting 每日计数初始化时可以省略/null，参考工具箱读取为 0。
+    # 非空的畸形计数仍禁止执行；重置后必须回读为明确的 +1。
+    if raw_used is _MISSING or raw_used is None:
+        reset_used = 0
     elif type(raw_used) is int and raw_used >= 0:
         reset_used = raw_used
     else:
@@ -168,6 +170,8 @@ def run(flow, info, record_index, rounds, *, sleep=time.sleep, max_stages=None):
     wallet = _wallet(flow)
     layer, day_reset, used = state["layer"], state["day_reset"], state["reset_used"]
     completed = 0
+    print("[灵宠试炼] 第%d周天，今日已通过%d/6关，免费重置已用%d/%d。" % (
+        layer, sum(stage["passed"] for stage in state["stages"]), used, state["reset_limit"]), flush=True)
 
     def verify_live(current, expected_used, stone_floor):
         _same_wallet(flow, wallet, "回读存档")
@@ -208,6 +212,7 @@ def run(flow, info, record_index, rounds, *, sleep=time.sleep, max_stages=None):
                 _fail(flow, "服务器未确认第%s关通关，停止且不重试" % stage["id"])
             current = fresh
             completed_count += 1
+            print("[灵宠试炼] 第%d关已通关，存档进度已核对。" % stage["id"], flush=True)
             sleep(POST_DELAY)
         return current, completed_count
 
@@ -215,8 +220,8 @@ def run(flow, info, record_index, rounds, *, sleep=time.sleep, max_stages=None):
 
     if max_stages is not None and completed >= max_stages:
         return completed
-    if rounds == 2 and state["reset_used"] is not None and state["reset_used"] < state["reset_limit"]:
-        # 只有官方配置允许、且服务器明确下发了尚未用尽的计数才发送重置。
+    if rounds == 2 and state["reset_used"] < state["reset_limit"]:
+        # 只有官方配置允许、每日计数明确尚有免费额度时才发送重置。
         if not all(stage["passed"] for stage in state["stages"]):
             _fail(flow, "当前六关尚未全部通关，不发送重置")
         if not _has_team(info):
@@ -232,5 +237,10 @@ def run(flow, info, record_index, rounds, *, sleep=time.sleep, max_stages=None):
                 or fresh["reset_used"] != state["reset_used"] + 1
                 or fresh["stone"] != stone or any(stage["count"] != 0 for stage in fresh["stages"])):
             _fail(flow, "免费重置后的次数、进度或试炼石不符合预期，停止后续请求")
+        print("[灵宠试炼] 免费重置已回读核对（%d/%d），继续今日六关。" % (fresh["reset_used"], fresh["reset_limit"]), flush=True)
         state, completed = clear(fresh, fresh["reset_used"], completed)
+    elif rounds == 2:
+        print("[灵宠试炼] 今日免费重置已用尽，不购买重置。", flush=True)
+    if completed == 0:
+        print("[灵宠试炼] 当前六关已完成，本次无可执行关卡。", flush=True)
     return completed

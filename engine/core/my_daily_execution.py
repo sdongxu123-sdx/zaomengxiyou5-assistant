@@ -8,19 +8,58 @@ FINISH = ('RUN_CELEBRATION', 'RUN_WEEKEND_ONLINE', 'RUN_WHITE_DRAGON',
           'RUN_CELEBRATION_ONLINE', 'RUN_PERMANENT_FASHION', 'RUN_FASHION_ONLINE',
           'RUN_RELIC_TREASURE', 'RUN_LIVENESS')  # 遗迹在其他任务后，活跃领奖仍最后；在线时长类置底（15/20分钟），活跃奖励仍最后领取
 
+UNKNOWN_RESULT = ('无法确认','无法核对','无法读取','缺少','缺失','格式异常','格式不明','格式无效',
+    '格式畸形','字段异常','配置无效','设置无效','不在支持列表','尚未核对','尚未确认',
+    '未确认','未核实','未返回','读取失败','查询失败','刷新失败','不一致','异常','不明','未取得确认')
+EXPECTED_SKIP = ('未完成','没有完成','已完成','已领取','已经领取','已领过','已全部领取','今天已领过',
+    '领取奖励已领取','任务已接受','已接取','次数已用尽','次数已用完','次数用完','次数用尽',
+    '免费已用完','共享免费次数已用','免费次数已满','次数已满','次数不足','次数超',
+    '已用尽','已达上限','达到上限','已达每日贡献次数上限','已达限购','尚未通关','前置关卡未通关',
+    '未解锁','不满足条件','条件不足','条件未满足','等级不足','未达标','未到领奖','未到开放',
+    '任务不存在','不存在该任务','没有该任务','未接受','未接取','不能接取','未开启','暂未开放',
+    '未开放','已结束','尚未报名','未设置阵容','阵容未设置','没有VIP等级','当前没有徒弟','当前没有师父',
+    '没有可领','没有可领取','没有到期','没有可用','今日已签到','今日已授课','当前已是至尊等级',
+    '灵魂不足','材料不足','丹引不足','玉珠不足','活跃点数不足','战力不足','背包已满','背包空间不足',
+    '背包不足','仓库已满','需各预留','预留1个','预留一个','格子数必须大于','daily_limit',
+    '没有符合条件的已通关候选关','没有已通关且仍有免费次数的关','没有可安全领取',
+    '没有可免费翻牌的机会','没有可安全喂养的目标','炉仍在冷却','没有可安全完成的炼丹任务',
+    '没有可安全推进或领取的任务','没有选中且到期、空位足够的采集档位',
+    '本存档未参与上期','当前没有待接取的免费 PvE 任务','当前六关已完成','免费重置已用尽',
+    '未设置出战幻兽','已达角色等级上限','没有到期可领取','没有可领取的采集奖励',
+    '当前没有可安全领取、派遣或免费刷新的项目','当前未下发在线任务','所选档位未下发','阵容为空','层段未解锁','已有中途进度','未在最高纪录起点','免费次数或执行上限已用尽')
+
 def is_expected_skip(message):
-    return any(text in str(message) for text in (
-        '未完成', '没有完成', '已领取', '已经领取', '已领过', '任务已接受',
-        '次数已', '次数用完', '次数不足', '次数超', '已用尽', '已达上限',
-        '达到上限', '已达每日贡献次数上限', '尚未', '未到', '不满足', '未达', '条件不足', '等级不足',
-        '任务不存在', '不存在该任务', '没有该任务', '未接受', '未接取',
-        '不能接取', '未开启', '暂未开放', '灵魂不足', '材料不足',
-        '活跃点数不足', '战力不足',
-        '背包已满', '背包空间不足', '背包不足', '仓库已满',
-        '背包格子', '需各预留', '预留1个', '预留一个', '格子数必须大于'))
+    msg=str(message)
+    return not any(marker in msg for marker in UNKNOWN_RESULT) and any(marker in msg for marker in EXPECTED_SKIP)
+
+def classify_task_output(output, writes, errors=(), skips=()):
+    if errors:
+        return {'status':'failed','message':'；'.join(dict.fromkeys(map(str,errors)))[:400]}
+    failures=('操作异常','执行失败','异常停止','异常跳过','已停止本轮日常','本项停止',
+              '入场失败','结算失败','失败：','失败:','无法确认','无法核对','未返回','缺少','缺失','格式异常','配置无效','设置无效','不在支持列表')
+    reasons=[]
+    expected=[]
+    for line in str(output).splitlines():
+        msg=line.strip()
+        if not msg:continue
+        if is_expected_skip(msg):
+            if msg not in expected:expected.append(msg)
+        elif any(marker in msg for marker in failures) and msg not in reasons:
+            reasons.append(msg)
+    if reasons:
+        return {'status':'failed','message':'；'.join(reasons[-3:])[:400]}
+    if writes:
+        return {'status':'complete','message':''}
+    actual=list(dict.fromkeys([*map(str,skips),*expected]))
+    if actual:
+        return {'status':'skipped','message':'；'.join(actual[-3:])[:400]}
+    return {'status':'failed','message':'未检测到可核实的执行或跳过结果，请检查本项条件与日志。'}
 
 
 class BatchFatal(RuntimeError):
+    pass
+
+class TaskLocalStop(RuntimeError):
     pass
 
 
@@ -44,10 +83,48 @@ class TaskFlow(FreeDailyFlow):
         self.rid = None
         self.begin_task()
 
+    @property
+    def batch_halted(self):
+        return self.halted and self.halt_scope != 'task'
+
     def begin_task(self):
+        if getattr(self,'halt_scope',None)=='task':
+            self.halted=False
+        self.halt_scope = 'batch' if self.halted else None
+        self.halt_reason = ''
         self.errors = []
         self.skips = []
         self.writes = 0
+        self.write_attempts = 0
+
+    def before_transport(self,readonly):
+        if not readonly:self.write_attempts += 1
+
+    def deny_task(self,message):
+        # A verified task-local condition may stop this task without
+        # authorizing any more requests inside it.
+        if self.batch_halted:
+            raise BatchFatal(self.halt_reason or str(message))
+        self.halt_scope='task'
+        self.halt_reason=str(message)
+        self.halted=True
+        raise TaskLocalStop('[我的日常] '+str(message)+'；已停止本项请求')
+
+    def deny_preflight(self,message):
+        self.deny_task(message)
+
+    def deny_global(self,message):
+        self.halt_scope='batch'
+        self.halt_reason=str(message)
+        self.halted=True
+        raise BatchFatal('[我的日常] '+str(message)+'；已停止整批请求')
+
+    def deny(self,message):
+        # A pre-write validation failure is local. After a mutation has gone
+        # to the server, do not assume it was safely settled.
+        if self.write_attempts or self.batch_halted:
+            self.deny_global(message)
+        self.deny_task(message)
 
     def disconnect(self):
         # daily_auto.main每项都会断开；真正关闭由批量执行器统一负责。
@@ -58,17 +135,24 @@ class TaskFlow(FreeDailyFlow):
 
     def request(self, route, params=None, *args, **kwargs):
         readonly = is_readonly_route(route)
+        if self.halted:
+            if self.batch_halted:raise BatchFatal((self.halt_reason or '上一请求未确认，停止整批')+'；禁止继续请求')
+            raise TaskLocalStop(self.halt_reason or '本项已停止，禁止继续请求')
         try:
             reply = super().request(route, params, *args, **kwargs)
+        except TaskLocalStop:
+            raise
         except Exception as exc:
             if self.halted:
+                self.halt_scope='batch'
+                self.halt_reason=str(exc)
                 raise BatchFatal(str(exc)) from exc
             self.errors.append(str(exc))
             raise
         if not isinstance(reply, dict):
             if not readonly:
-                self.halted = True
-                raise BatchFatal('变更请求返回格式不明：' + route)
+                self.deny_global('变更请求返回格式不明：' + route)
+            self.errors.append('查询回包无效：' + route)
             raise RuntimeError('查询回包无效：' + route)
         if reply.get('error') or reply.get('code', 200) not in (None, 200):
             message = str(reply.get('error') or reply.get('code'))
@@ -79,8 +163,7 @@ class TaskFlow(FreeDailyFlow):
             info = reply.get('info') or {}
             rid = info.get('_id') or info.get('rid')
             if str(info.get('uid')) != self.uid or not rid or (self.rid is not None and self.rid != rid):
-                self.halted = True
-                raise BatchFatal('账号或实际存档已变化')
+                self.deny_global('账号或实际存档已变化')
             self.rid = rid
         return reply
 
@@ -118,6 +201,14 @@ def run_tasks(keys, execute, *, halted=lambda: False, save=lambda report: None, 
             save(report)
             return report
         except Exception as exc:
+            # Attribute an actual fatal condition to the task that caused it,
+            # not to the next task which was never attempted.
+            if halted():
+                row.update(status='fatal',message=str(exc))
+                report.update(status='stopped',unexecuted=keys[index+1:])
+                log('[我的日常] 必须停止：'+str(exc))
+                save(report)
+                return report
             row.update(status='failed', message=str(exc))
             log('[我的日常] 本项失败，继续后续：' + key + '：' + str(exc))
         save(report)

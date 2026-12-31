@@ -574,6 +574,20 @@ class TowerBehaviorTests(unittest.TestCase):
                 self.assertEqual((flow.count(END), flow.count(RUNES)), (5, 5))
                 self.assertTrue(flow.halted)
 
+    def test_confirmed_five_battles_with_terminal_or_unlocked_progress(self):
+        for cur, target in (({"layer":3,"index":4}, 3), ({"layer":4,"index":-1}, 4)):
+            with self.subTest(cur=cur, target=target):
+                flow = FakeTowerFlow()
+                def advance(f):
+                    if f.rewards == 5:
+                        f.info["demonTower"]["cur"] = dict(cur)
+                        f.info["demonTower"]["bestRecord"]["layer"] = target
+                flow.hooks["reward"] = advance
+                result, _ = run_tower(flow, 2)
+                self.assertEqual((result["completed"], result["battles"], flow.info["demonTower"]["count"]), (1,5,2))
+                self.assertEqual([flow.count(r) for r in (BEGIN, END, RUNES)], [5,5,5])
+                self.assertFalse(flow.halted)
+
     def test_changed_existing_rune_is_rejected(self):
         flow = FakeTowerFlow(initial_runes={"old": {"id": "333333", "count": 1}})
 

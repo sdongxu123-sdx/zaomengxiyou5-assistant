@@ -525,5 +525,20 @@ def run_fairy_dispatch(flow, info, record_index, *, claim_first=True, sleep=time
     result["sent"] = bool(result["claimed"] or result["dispatched"] or result["refreshed"])
     result["status"] = "completed" if result["sent"] else "no_action"
     if not result["sent"]:
-        print(LABEL + "当前没有可安全领取、派遣或免费刷新的项目")
+        reasons = []
+        if result["kept_for_space"]:
+            reasons.append("背包空间不足，保留%d档已到期奖励" % len(result["kept_for_space"]))
+        if not claim_first:
+            reasons.append("已关闭先领奖设置")
+        elif not any(slot["state"] == "claimable" for slot in state["slots"].values()):
+            reasons.append("没有到期可领取的派遣奖励")
+        if state["quota"][2] >= policy["help"]["send"]:
+            reasons.append("今日派遣次数已用完")
+        elif not any(state["slots"][p]["state"] == "idle" for p in positions):
+            reasons.append("所选档位没有空闲位置")
+        else:
+            reasons.append("没有满足要求的空闲幻兽或奖励偏好")
+            if state["quota"][0] >= policy["help"]["free_refresh"]:
+                reasons.append("免费刷新次数已用完")
+        print(LABEL + "当前没有可安全领取、派遣或免费刷新的项目：" + "；".join(reasons))
     return result

@@ -415,6 +415,8 @@ class PetCollectBehaviorTests(unittest.TestCase):
         self.assertEqual(sleeps, [])
         self.assertEqual(flow.server_info, before)
         self.assertIn("本次零写", out)
+        for reason in ("1档奖励已领取", "1档采集尚未到期", "1档尚未派遣采集"):
+            self.assertIn(reason, out)
 
     def test_exact_finish_boundary_is_due_and_missing_slot_records_are_idle(self):
         flow = FakeCollectFlow()

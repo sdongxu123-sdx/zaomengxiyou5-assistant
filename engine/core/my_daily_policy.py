@@ -184,15 +184,23 @@ class FreeDailyFlow:
     def __getattr__(self,name):return getattr(self.flow,name)
     def deny(self,message):
         self.halted=True;raise RuntimeError('[我的日常] '+message+'；已停止后续请求')
+    def deny_preflight(self,message):
+        # This request has not reached the transport. Standalone workflows
+        # retain their original fail-closed behavior.
+        self.deny(message)
+    def deny_global(self,message):
+        self.deny(message)
+    def before_transport(self,readonly):
+        pass
     def request(self,route,params=None,*args,**kwargs):
         if self.halted:raise RuntimeError('[我的日常] 上一请求未确认或触发付费拦截，禁止继续请求')
         data=params or {};name=route.rsplit('.',1)[-1].lower()
         if any(x in name for x in ('withticket','withgem','fastbuy','pay','ticket')):
-            self.deny('已拦截点券/付费路由：'+route)
+            self.deny_preflight('已拦截点券/付费路由：'+route)
         for key in ('costGem','costTicket','useTicket','ticket','pay','double','must'):
             try:positive=float(data.get(key,0) or 0)>0
             except (TypeError,ValueError):positive=True
-            if positive:self.deny('已拦截付费参数：'+key)
+            if positive:self.deny_preflight('已拦截付费参数：'+key)
         if 'buy' in name or 'purchase' in name:
             verified_maze_bread=False
             if route=='scene.mazeHandler.buy':
@@ -200,7 +208,7 @@ class FreeDailyFlow:
                 # 只允许单次指定 index；回包若出现点券/宝石消耗由下方统一拦截。
                 index=data.get('index')
                 if set(data)!={'index'} or type(index) is not int or index not in self._maze_bread:
-                    self.deny('星斗幻境商店仅允许经列表确认的星币馒头')
+                    self.deny_preflight('星斗幻境商店仅允许经列表确认的星币馒头')
                 self._maze_bread.discard(index)
                 shop={'_verified_maze_bread':True}
                 verified_maze_bread=True
@@ -209,34 +217,35 @@ class FreeDailyFlow:
                 _,active,table,_,_=config()
                 expected='scene.shopHandler.buyBlackMarket'+('_activity' if active else '')
                 shop=table.get(str(data.get('shopId')))
-                if route!=expected or not shop or shop.get('consume_type')!='coin' or shop.get('consume_subType')!='spirit':self.deny('黑市仅允许当前配置的灵魂商品')
+                if route!=expected or not shop or shop.get('consume_type')!='coin' or shop.get('consume_subType')!='spirit':self.deny_preflight('黑市仅允许当前配置的灵魂商品')
             elif route=='scene.shopHandler.buyMysteryShop':
                 # 只能购买本连接最近一次查询确认的格位；每次购买后必须重新查询。
                 stall=self._mystery_stall;self._mystery_stall=None
                 if set(data)!={'stallNum'} or not isinstance(data.get('stallNum'),int) or isinstance(data['stallNum'],bool):
-                    self.deny('神秘商店购买参数未确认')
+                    self.deny_preflight('神秘商店购买参数未确认')
                 item=(stall or {}).get(str(data['stallNum']))
-                if item is None:self.deny('神秘商店格位尚未查询确认')
+                if item is None:self.deny_preflight('神秘商店格位尚未查询确认')
                 import json
                 from game_version import latest_config_folder
                 root=latest_config_folder()
-                if root is None:self.deny('神秘商店配置未知')
+                if root is None:self.deny_preflight('神秘商店配置未知')
                 table=json.loads((root/'MysteryShop.json').read_text(encoding='utf-8-sig'))
                 shop=table.get(str(item))
                 if (not shop or shop.get('consume_type')!='coin' or shop.get('consume_subType')!='spirit'
                         or int(shop.get('stallNum',-1))!=data['stallNum'] or float(shop.get('consume_count',0))<=0):
-                    self.deny('神秘商店仅允许已确认的灵魂商品')
+                    self.deny_preflight('神秘商店仅允许已确认的灵魂商品')
             elif route=='scene.shopHandler.buy':shop=self.shops.get(str(data.get('shopId')))
-            else:self.deny('此购买入口未经我的日常确认：'+route)
+            else:self.deny_preflight('此购买入口未经我的日常确认：'+route)
             if not verified_maze_bread:
-                if not shop:self.deny('商品价格配置未知')
+                if not shop:self.deny_preflight('商品价格配置未知')
                 if shop.get('consume_type') not in ('coin','item') or not str(shop.get('consume_subType','')):
-                    self.deny('商品货币类型未知')
+                    self.deny_preflight('商品货币类型未知')
                 if str(shop.get('consume_subType','')).lower() in ('ticket','gem') or str(shop.get('consume_type','')).lower() in ('ticket','gem') or float(shop.get('extTicket') or 0)>0:
-                    self.deny('商品需要点券')
+                    self.deny_preflight('商品需要点券')
         if route=='scene.shopHandler.getMysteryShop':self._mystery_stall=None
         if route=='scene.mazeHandler.getShopData':self._maze_bread=set()
         readonly=is_readonly_route(route)
+        self.before_transport(readonly)
         try:reply=self.flow.request(route,params,*args,**kwargs)
         except Exception:
             if not readonly:self.halted=True
@@ -252,7 +261,10 @@ class FreeDailyFlow:
             if route=='scene.shopHandler.getMysteryShop' and reply.get('code')==200 and not reply.get('error'):
                 stall=(reply.get('mysteryShop') or {}).get('stall')
                 if isinstance(stall,dict):self._mystery_stall=dict(stall)
-            for cost in reply.get('consume') or []:
+            costs=reply.get('consume') or []
+            if not isinstance(costs,list) or any(not isinstance(cost,dict) for cost in costs):
+                self.deny_global('回包消耗字段格式不明，请核查记录')
+            for cost in costs:
                 if str(cost.get('subType','')).lower() in ('ticket','gem'):
-                    self.deny('回包出现非预期点券消耗，请核查记录')
+                    self.deny_global('回包出现非预期点券消耗，请核查记录')
         return reply

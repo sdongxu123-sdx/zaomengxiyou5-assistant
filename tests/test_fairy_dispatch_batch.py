@@ -401,8 +401,9 @@ class FairyBehaviorTests(unittest.TestCase):
 
     def test_quota_exhaustion_stops_without_refresh(self):
         flow = FakeFairyFlow(); flow.info["everyDaySetting"]["fairySendDayNum"] = 2
-        result, _, _, _ = self.run_fake(flow)
+        result, _, out, _ = self.run_fake(flow)
         self.assertEqual(flow.writes, []); self.assertEqual(result["refreshed"], 0)
+        self.assertIn("今日派遣次数已用完", out)
 
     def test_free_refresh_exhausted_without_match_never_pays(self):
         flow = FakeFairyFlow(); flow.refresh_plan = [[8, 7, 8], [7, 8, 7]]

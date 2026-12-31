@@ -109,6 +109,11 @@ def _power(row, kind):
         if not isinstance(player, dict) or not _number(player.get("fightPower")):
             raise ValueError("fightPower")
         return player["fightPower"]
+    # 官方推荐列表也会仅下发总战力和阵容以外的战力；参考工具箱按差值取斗宠战力。
+    if row.get("totalScore") is not None and row.get("battleScore") is not None:
+        total, battle = row["totalScore"], row["battleScore"]
+        if _number(total) and _number(battle) and total >= battle:
+            return total - battle
     pets = row.get("pets")
     if not isinstance(pets, list) or not pets:
         raise ValueError("pets")
@@ -147,6 +152,34 @@ def _choose(flow, home, kind, mode):
     return chosen["rid"]
 
 
+def _is_correlated_game_flow(flow):
+    """Production Pomelo request correlation: callback is dispatched by the request message ID."""
+    from my_daily_policy import FreeDailyFlow
+    from pypomelo.flow import GameLoginFlow
+    from pypomelo.client import PomeloClient
+    # Only unwrap the known free-execution wrappers; an arbitrary fake transport
+    # with a generic code=200 does not prove which request was accepted.
+    while isinstance(flow, FreeDailyFlow):
+        flow = flow.flow
+    return type(flow) is GameLoginFlow and type(flow.game) is PomeloClient
+
+
+def _verify_begin_target(flow, begin, rid, label):
+    # Official replies can omit duplicate role IDs. Accept only known target
+    # fields, and never treat an unrelated scalar `data` as an opponent ID.
+    actual_values = [begin.get("rid"), begin.get("targetId")]
+    for key in ("userData", "data"):
+        if isinstance(begin.get(key), dict):
+            actual_values.append(begin[key].get("rid"))
+    actual_values = [value for value in actual_values if value is not None]
+    if actual_values and any(not isinstance(value, str) or value != rid for value in actual_values):
+        _fail(flow, "开战回包明确返回的实际对手不一致；不结算、不重试")
+    if not actual_values:
+        if not _is_correlated_game_flow(flow):
+            _fail(flow, "开战回包缺少实际对手，且无法证明请求响应关联；不结算、不重试")
+        print("[%s] 开战成功回执已按 Pomelo 消息ID关联至此次指定对手请求；回包未重复提供角色ID，按原指定目标结算。" % label, flush=True)
+
+
 def _state(flow, info, kind, day, schedule, label):
     """校验每日额度、周计数、报名、余额与重置标记；首页只读。"""
     spec = KINDS[kind]
@@ -157,6 +190,13 @@ def _state(flow, info, kind, day, schedule, label):
         _fail(flow, "服务器每日免费额度与官方 Challenge 配置不一致")
     limit = schedule[day]
     week = info.get("everyWeekSetting")
+    home_week = home.get("everyWeekSetting")
+    if ((week is not None and not isinstance(week, dict))
+            or (home_week is not None and not isinstance(home_week, dict))):
+        _fail(flow, "存档或首页每周竞技资料畸形")
+    # 首页是更新的官方快照；部分账号只在 getArenaInfo 下发竞技计数。
+    week = dict(week or {})
+    week.update(home_week or {})
     if not isinstance(week, dict) or not isinstance(week.get(spec["setting"]), dict) or not isinstance(week[spec["setting"]].get("week"), dict):
         _fail(flow, "存档缺少每周竞技计数")
     counts = week[spec["setting"]]["week"]
@@ -169,11 +209,12 @@ def _state(flow, info, kind, day, schedule, label):
     if not isinstance(info.get("everyDaySetting"), dict) or type(info["everyDaySetting"].get("resetTime")) is not int or info["everyDaySetting"]["resetTime"] <= 0:
         _fail(flow, "存档缺少有效的每日重置标记")
     flag = week.get(spec["flag"])
-    if flag not in (None, 0) and (type(flag) is not int or flag < 0):
+    if flag is not None and (type(flag) is not int or flag < 0):
         _fail(flow, "本周报名标记畸形")
-    enrolled = type(flag) is int and flag > 0
+    own_rank = home.get("self", {}).get("rank") if isinstance(home.get("self"), dict) else None
+    enrolled = (type(flag) is int and flag > 0) or (type(own_rank) is int and own_rank >= 0)
     if kind == "petArena":
-        team = info.get("petTeam")
+        team = home.get("petTeam", info.get("petTeam"))
         if not isinstance(team, list):
             _fail(flow, "斗宠阵容字段畸形")
         if not team:
@@ -225,8 +266,7 @@ def run(flow, info, record_index, kind, max_rounds=0, mode="lowest", *, sleep=ti
     fresh = _refresh(flow, info, record_index, label)
     state = _state(flow, fresh, kind, day, schedule, label)
     if not state["enrolled"]:
-        print("[%s] 本周尚未报名，不为无排名/功勋的对战消耗免费次数；跳过。" % label, flush=True)
-        return {"kind": kind, "completed": 0, "gain_money": 0, "status": "not_enrolled"}
+        print("[%s] 本周尚未报名，仍可使用当日免费次数；不自动报名，不计排名/赛季奖励。" % label, flush=True)
     if not state["team_ok"]:
         print("[%s] 游戏内斗宠阵容为空，跳过；不发送战斗。" % label, flush=True)
         return {"kind": kind, "completed": 0, "gain_money": 0, "status": "no_team"}
@@ -240,8 +280,8 @@ def run(flow, info, record_index, kind, max_rounds=0, mode="lowest", *, sleep=ti
     completed, gained = 0, 0
     while completed < budget:
         state = _state(flow, info, kind, day, schedule, label)
-        if not state["enrolled"] or not state["team_ok"]:
-            _fail(flow, "对战中报名或阵容状态变化，停止")
+        if not state["team_ok"]:
+            _fail(flow, "对战中阵容状态变化，停止")
         if state["used"] >= state["limit"]:
             break
         rid = _choose(flow, state["home"], kind, mode)
@@ -253,11 +293,7 @@ def run(flow, info, record_index, kind, max_rounds=0, mode="lowest", *, sleep=ti
         begin = _read(flow, route + "beginArenaBattle", {"targetId": rid})
         _no_consume(flow, begin, "创建战斗回包")
         _same_wallet(flow, wallet, "创建战斗后")
-        actual_values = [(begin.get(k) or {}).get("rid") if isinstance(begin.get(k), dict) else begin.get(k) for k in ("userData", "data")]
-        actual_values.append(begin.get("rid"))
-        actual_values = [v for v in actual_values if v is not None]
-        if not actual_values or any(not isinstance(v, str) or v != rid for v in actual_values):
-            _fail(flow, "开战回包未确认实际对手一致；不结算、不重试")
+        _verify_begin_target(flow, begin, rid, label)
         _same_wallet(flow, wallet, "等待结算前")
         sleep(spec["battle_wait"])
         end = _read(flow, route + "endArenaBattle", {"targetId": rid, "win": 1})
@@ -272,8 +308,10 @@ def run(flow, info, record_index, kind, max_rounds=0, mode="lowest", *, sleep=ti
         if after["counts"] != expected or after["used"] != state["used"] + 1:
             _fail(flow, "结算后当日免费次数未恰好增加一次，停止")
         gain = after["money"] - state["money"]
-        if gain <= 0:
-            _fail(flow, "结算后竞技币余额未增加；不假定胜利或奖励到账，停止")
+        if gain < 0 or (gain == 0 and state["enrolled"]):
+            _fail(flow, "结算后竞技币余额异常或已报名却未增加；不假定奖励到账，停止")
+        if gain == 0:
+            print("[%s] 本周未报名；免费对战计数已核对，未见币/功勋奖励到账。" % label, flush=True)
         if _wallet(flow) != wallet:
             _fail(flow, "结算回读时钱包与基线不符，停止")
         completed += 1

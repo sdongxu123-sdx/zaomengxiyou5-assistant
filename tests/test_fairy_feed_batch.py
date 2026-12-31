@@ -468,6 +468,9 @@ class FairyFeedBehaviorTests(unittest.TestCase):
                 self.assertEqual(sleeps, [])
                 self.assertEqual(flow.info, flow.server_info)
                 self.assertIn("未写入", out)
+                self.assertIn({"role_unavailable": "角色未解锁或不存在", "no_fairy": "未设置出战幻兽",
+                               "level_cap": "已达角色等级上限", "daily_quota": "今日灵魂喂养次数已用完",
+                               "insufficient_spirit": "灵魂不足"}[reason], out)
 
     def test_activity_quota_uses_daily_or_activity_plus_vip(self):
         closed = datetime(2026, 5, 18, 23, 0, 0)

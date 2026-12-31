@@ -42,7 +42,7 @@ def _prompt_account():
         idx = input("存档槽位(0-7, 回车默认0, 主存档不在1号位就填它所在槽): ").strip()
         acc = {"uid": uid, "username": cks.get("Puser") or username,
                "record_index": int(idx) if idx.isdigit() else 0, "cookies": cks}
-        print("账密登录成功: uid=%s, USESSIONID=%s ..." % (uid, cks.get("USESSIONID", "")[:8]))
+        print("账号登录成功")
     else:
         print("\n请输入你自己的账号(从浏览器F12->Cookies->ptlogin.4399.com复制):")
         uid = input("数字uid (如 266089266): ").strip()
@@ -64,12 +64,14 @@ def _prompt_account():
     return acc
 
 
-def _load_account():
+def _load_account(*, interactive=False):
     here = os.path.dirname(os.path.abspath(__file__))
     enc = os.path.join(here, "account.enc")
     if os.path.exists(enc):
         pwd = os.environ.get("ACCOUNT_PASSWORD")
         if not pwd:
+            if not interactive:
+                return None
             import getpass
             pwd = getpass.getpass("输入账号加密密码: ")
         from account_crypto import decrypt_bytes
@@ -78,16 +80,18 @@ def _load_account():
     if os.path.exists(local):
         with open(local, encoding="utf-8") as f:
             return json.load(f)
-    return _prompt_account()
+    return _prompt_account() if interactive else None
 
-_ACC = _load_account()
-COOKIES = _ACC["cookies"]
-UID = _ACC["uid"]; USERNAME = _ACC["username"]
+# 加载配表或列举选项时不能读取终端，也不能在缺失账号时假定为存档 1。
+_ACC = _load_account(interactive=__name__ == "__main__")
+COOKIES = _ACC["cookies"] if _ACC is not None else None
+UID = _ACC["uid"] if _ACC is not None else None
+USERNAME = _ACC["username"] if _ACC is not None else None
 GATE_IPS = ["82.157.236.253", "101.43.232.80", "101.42.229.203",
             "101.43.164.20", "82.157.236.99", "43.143.171.37",
             "82.157.238.37", "43.143.246.102"]
 PORT = 3010
-RECORD_INDEX = int(_ACC.get("record_index", 0))  # 存档槽位(0起), 在账号文件 account.enc/local.json 里配 "record_index"
+RECORD_INDEX = int(_ACC.get("record_index", 0)) if _ACC is not None else None  # 存档槽位(0起), 在账号文件 account.enc/local.json 里配 "record_index"
 
 RUN_VIP_GIFT = True
 RUN_ARENA_REWARD = False
@@ -507,6 +511,8 @@ def list_slots(flow, record_index=None):
 
 
 def login(record_index=None):
+    if _ACC is None:
+        raise RuntimeError("尚未加载账号，请先登录并选择存档。")
     slot_index = RECORD_INDEX if record_index is None else int(record_index)
     if not 0 <= slot_index <= 7:
         raise ValueError("存档槽位须为 0～7")
@@ -519,6 +525,7 @@ def login(record_index=None):
             list_slots(flow, slot_index)   # 先确定号+存档, 再进对应槽位
             ent = flow.request("connector.entryHandler.entry",
                                {"index": slot_index, "userAgent": flow.user_agent})
+            flow._lanyue_slot = slot_index
             print("已进游戏(存档槽位 %d)" % slot_index)
             return flow, ent.get("info", {})
         except Exception as e:
@@ -3110,14 +3117,20 @@ def run_wanxiang(flow, info):
         if user.get("ticket") is None:
             raise RuntimeError("[万象古树] 无法读取点券余额")
         return int(user["ticket"])
+    def remaining(save):
+        treasure = save.get("dungeonTreasure")
+        record = treasure.get("1400600") if isinstance(treasure, dict) else None
+        value = record.get("remainCnt") if isinstance(record, dict) else None
+        if type(value) is not int or not 0 <= value <= 2:
+            raise RuntimeError("[万象古树] 无法确认共享宝箱剩余次数")
+        return value
     before_ticket = points()
     for number in range(1, min(MAX_TIMES, 2, WANXIANG_PLAN_TIMES or 2) + 1):
         info = checked(flow.request("connector.entryHandler.entry", {
             "index": RECORD_INDEX, "userAgent": flow.user_agent}), "读取存档").get("info") or {}
-        record = (info.get("dungeonTreasure") or {}).get("1400600") or {}
-        remain = int(record.get("remainCnt") or 0)
+        remain = remaining(info)
         if remain <= 0:
-            if WANXIANG_PLAN_TIMES and type(record.get("remainCnt")) is int and record["remainCnt"]==0:
+            if WANXIANG_PLAN_TIMES and remain == 0:
                 from game_version import quota_notice
                 quota_notice("RUN_WANXIANG",min(MAX_TIMES,2,WANXIANG_PLAN_TIMES)-number+1,before_ticket,1400600,info)
             print("[万象古树] 共享宝箱次数不足，已停止")
@@ -3157,7 +3170,7 @@ def run_wanxiang(flow, info):
             finished = True
             after = checked(flow.request("connector.entryHandler.entry", {
                 "index": RECORD_INDEX, "userAgent": flow.user_agent}), "核对存档").get("info") or {}
-            after_remain = int(((after.get("dungeonTreasure") or {}).get("1400600") or {}).get("remainCnt") or 0)
+            after_remain = remaining(after)
             after_ticket = points()
             if after_ticket != before_ticket or after_remain != remain - 1:
                 raise RuntimeError("[万象古树] 核对异常：点券%s→%s；次数%s→%s" %
@@ -3830,10 +3843,10 @@ def main():
         _step('藏宝洞', run_card_cave, flow, info)
     if RUN_HALO:
         _step('十绝阵', run_halo, flow, info)
-        if MANHUANG_ADAPTER:
-            from lanyue_weekly_pve_runner import run_manhuang as run_manhuang_free
-            _step('蛮荒自选关卡', run_manhuang_free, flow, info, RECORD_INDEX, MANHUANG_SOLO_ROUNDS,
-                  target_mid=(MANHUANG_MANUAL_GOAL - 10000) if MANHUANG_MANUAL_GOAL else None)
+    if MANHUANG_ADAPTER:
+        from lanyue_weekly_pve_runner import run_manhuang as run_manhuang_free
+        _step('蛮荒自选关卡', run_manhuang_free, flow, info, RECORD_INDEX, MANHUANG_SOLO_ROUNDS,
+              target_mid=(MANHUANG_MANUAL_GOAL - 10000) if MANHUANG_MANUAL_GOAL else None)
     elif RUN_MANHUANG:
         _step('蛮荒', run_manhuang, flow, info)
     if RUN_FOREST:

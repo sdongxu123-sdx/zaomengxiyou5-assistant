@@ -1132,7 +1132,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   /* ── 今日任务 ───────────────────────────────────────────────────── */
   // 方案全局共享；切换执行对象时重新读取已保存方案。
   const desk = { tasks: [], plan: new Set(), edits: {}, group: '', query: '', busy: false,
-    warning: '', timer: null, logQuery: '', uncertain: false };
+    warning: '', timer: null, logQuery: '', logKind: 'all', uncertain: false };
   const disabled = yes => yes ? 'disabled' : '';
   const selected = yes => yes ? 'selected' : '';
   const checked = yes => yes ? 'checked' : '';
@@ -2357,7 +2357,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   function resetView(b,old){
     const changed=scopeId(b)!==scopeId(old);
     if(changed){
-      desk.query='';extra.filter='';desk.logQuery='';
+      desk.query='';extra.filter='';desk.logQuery='';desk.logKind='all';
       Object.assign(refView,{draft:null,preference:null,waitOpen:false,start:0,end:0,missing:false,common:'RUN_FOREST',dungeonKind:'elite',dungeonMid:30010,
         bagKind:'全部',store:'warehouse',bagFind:'',bagLock:false,page:[0,0]});
       state.modal=null;
@@ -3702,7 +3702,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.3 · 11038';
+    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.3 · 11040';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(softwareUpdate.error?'<p role="status" style="color:var(--muted);font-size:13px;line-height:1.6">'+esc(softwareUpdate.error)+'</p>':'')+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');
@@ -4528,8 +4528,18 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   function logTrigger(){
     return `<button type="button" class="lx-top-tool ly-log-trigger" data-float-toggle aria-controls="dailyLog" aria-expanded="${logFloat.open}" title="打开或收起运行日志">${icon('terminal',16)}日志${runtime.boot?.active_run?'<i></i>':''}</button>`;
   }
+  const logKinds=[['all','全部'],['failed','失败'],['skipped','跳过'],['pending','未执行']];
+  // Match task-result records, not ordinary worker text mentioning a failed attempt,
+  // a skipped sub-step, or a batch summary. Historical runner summary lines are retained.
+  function logTaskKind(l){
+    const msg=String(l.text||'');
+    if(/^\[真实\]\s*-\s+.*[（(]未执行[）)]\s*[：:]/.test(msg)||/^\[真实\]\s*未执行[：:]/.test(msg))return 'pending';
+    if(/^\[真实\]\s*(?:失败|已中止)[：:]/.test(msg)||/^\[真实\]\s*-\s+.*[（(](?:失败|中止)[）)]\s*[：:]/.test(msg))return 'failed';
+    if(/^\[真实\]\s*已跳过[：:]/.test(msg)||/^\[真实\]\s*-\s+.*[（(]跳过[）)]\s*[：:]/.test(msg))return 'skipped';
+    return 'other';
+  }
   function floatingLog(logs,alerts){
-    const body=logs.map(l=>`<div><time>${esc(l.time)}</time><span class="${l.level==='error'?'dy-error':''}">${esc(l.text)}</span></div>`).join('');
+    const body=logs.map(l=>`<div data-log-kind="${logTaskKind(l)}"><time>${esc(l.time)}</time><span class="${l.level==='error'?'dy-error':''}">${esc(l.text)}</span></div>`).join('');
     return `${alerts?`<div class="ly-run-alerts">${alerts}</div>`:''}
       <button type="button" data-log-orb aria-label="展开运行日志" title="运行日志 · 拖动可移动" aria-controls="dailyLog" ${logFloat.open?'hidden':''}>${icon('terminal',20)}</button>
       <aside id="dailyLog" aria-label="运行日志" ${logFloat.open?'':'hidden'}>
@@ -4539,6 +4549,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
           <button type="button" data-log-home title="恢复默认位置" aria-label="恢复默认位置"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M8 3v14"/></svg></button>
           <button type="button" data-float-toggle aria-label="收起运行日志" title="收起 (Esc)"><svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8"><path d="M3 10h14"/></svg></button>
         </header>
+        <div class="ly-log-filters" role="group" aria-label="任务日志筛选">${logKinds.map(([key,label])=>`<button type="button" data-log-kind-filter="${key}" aria-pressed="${desk.logKind===key}">${label}</button>`).join('')}</div>
         <div class="lx-search-wrap" ${logFloat.search||desk.logQuery?"":"hidden"}>${icon('search',15)}<input data-log-find class="lx-input" type="search" aria-label="搜索本存档日志" placeholder="搜索本存档日志" value="${esc(desk.logQuery)}"></div>
         <div class="lx-log-lines">${body}<p hidden>没有匹配的日志</p></div>
         <span data-log-size title="拖动调整大小"></span>
@@ -4549,10 +4560,11 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     if(!lines)return;
     let any=false;
     for(const line of $$('div',lines)){
-      line.hidden=!line.textContent.includes(desk.logQuery);
+      line.hidden=!(desk.logKind==='all'||line.dataset.logKind===desk.logKind)||!line.textContent.includes(desk.logQuery);
       if(!line.hidden)any=true;
     }
-    $('p',lines).hidden=any;$('p',lines).textContent=desk.logQuery?'没有匹配的日志':'暂无日志';
+    $('p',lines).hidden=any;$('p',lines).textContent=desk.logQuery?'没有匹配的日志':desk.logKind==='all'?'暂无日志':`暂无${logKinds.find(([key])=>key===desk.logKind)?.[1]||''}任务日志`;
+    for(const button of $$('[data-log-kind-filter]'))button.setAttribute('aria-pressed',String(button.dataset.logKindFilter===desk.logKind));
   }
   let orbPoint=logFloat.orb||null,orbDrag=null;
   function placeOrb(){
@@ -4640,7 +4652,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   function renderLogDock() {
     const b=runtime.boot;
     const ids=new Set([b?.active_run,...(b?.runs||[])].filter(r=>r?.routine_scope && r.routine_scope===scopeId(b)).map(r=>r.id));
-    const logs=(b?.logs||[]).filter(l=>ids.has(l.run_id)).slice(-200).map(l=>({text:l.message,time:new Date(l.ts).toLocaleTimeString(),level:l.level}));
+    const logs=(b?.logs||[]).filter(l=>ids.has(l.run_id)).map(l=>({text:l.message,time:new Date(l.ts).toLocaleTimeString(),level:l.level}));
     const f=b?.farm;
     if(f?.id&&f.scope===scopeId(b)){
       const rows=[...(f.lines||[]),f.summary];
@@ -5338,6 +5350,12 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       renderApp();return;
     }
     if(target.closest('[data-log-orb]')){if(event.detail===0)toggleFloatingLog();return;}
+    const logKindButton=target.closest('[data-log-kind-filter]');
+    if(logKindButton){
+      desk.logKind=logKindButton.dataset.logKindFilter;filterLog();
+      const lines=$('#dailyLog .lx-log-lines');lines.scrollTop=lines.scrollHeight;
+      return;
+    }
     if(target.closest('[data-search-log]')){
       const field=$('[data-log-find]'),wrap=field.parentElement;
       logFloat.search=wrap.hidden;wrap.hidden=!logFloat.search;

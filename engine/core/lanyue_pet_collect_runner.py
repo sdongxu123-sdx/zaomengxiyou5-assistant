@@ -224,7 +224,14 @@ def run_pet_collect(flow, info, record_index, position="all", *,
         totals, free, runes, before = fresh_totals, expected_free, fresh_runes, after
         print(LABEL + "已免费领取档位%s：%s ×%d" % (int(pos) + 1, row["name"], quantity))
     if not claimed:
-        print(LABEL + "没有选中且到期、空位足够的采集档位，本次零写")
+        reasons = []
+        for n, reason in ((counters["already_claimed"], "档奖励已领取"),
+                          (counters["running"], "档采集尚未到期"),
+                          (counters["idle"], "档尚未派遣采集"),
+                          (len(kept), "档背包空间不足")):
+            if n:
+                reasons.append(str(n) + reason)
+        print(LABEL + "没有可领取的采集奖励：" + "；".join(reasons) + "，本次零写")
     return {"status": "claimed" if claimed else "nothing_to_claim",
             "claimed_slots": tuple(claimed), "gains": gains,
             "kept_for_space": tuple(kept),

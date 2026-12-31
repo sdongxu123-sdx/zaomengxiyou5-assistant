@@ -25,8 +25,25 @@ def run(flow, info, part='all', *, wait=False, sleep=None, log=print, progress=N
 
     def fetch():
         reply = checked(flow.request('scene.questHandler.getQuestList', {}), '周末在线任务查询')
-        return {int(q['id']): q for q in reply.get('quest') or []
-                if 960001 <= int(q.get('id', 0)) <= 960006}
+        rows = reply.get('quest')
+        if not isinstance(rows, list):
+            raise RuntimeError('周末在线任务列表缺失或格式异常，未提交领奖')
+        quests = {}
+        for q in rows:
+            if not isinstance(q, dict):
+                raise RuntimeError('周末在线任务记录格式异常，未提交领奖')
+            qid = q.get('id')
+            if isinstance(qid, str) and qid.isascii() and qid.isdecimal() and len(qid) <= 12:
+                qid = int(qid)
+            if type(qid) is not int or not 960001 <= qid <= 960006:
+                continue
+            status = q.get('status')
+            if type(status) is not int or not 0 <= status <= 3 or ('state' in q and q['state'] != status):
+                raise RuntimeError('周末在线任务状态格式异常，未提交领奖')
+            if qid in quests and (quests[qid].get('status'), quests[qid].get('progress')) != (status, q.get('progress')):
+                raise RuntimeError('周末在线任务记录重复且状态不一致，未提交领奖')
+            quests[qid] = q
+        return quests
 
     def live():
         if datetime.now(BEIJING).date() != day:
@@ -48,10 +65,15 @@ def run(flow, info, part='all', *, wait=False, sleep=None, log=print, progress=N
     if any(v is None for v in before.values()):
         raise RuntimeError('无法确认点券元宝，未提交领奖')
     claimed, waiting = [], []
+    absent, already = [], []
     for tid in ids:
         quests = fetch()
         q = quests.get(tid)
-        if q is None or q.get('status') == 3:
+        if q is None:
+            absent.append(tid)
+            continue
+        if q.get('status') == 3:
+            already.append(tid)
             continue
         target = int(cfg[str(tid)]['targetNum'])
         total = clock.total(q)
@@ -90,5 +112,11 @@ def run(flow, info, part='all', *, wait=False, sleep=None, log=print, progress=N
         log('[周末在线] %s领取成功：%s' %
             ('累计礼包' if tid == 960006 else '第%d档' % (tid - 960000),
              json.dumps(reply.get('give') or [], ensure_ascii=False)))
+    if already:
+        log('[周末在线] 已领取%d档，跳过重复领取' % len(already))
+    if waiting:
+        log('[周末在线] %d档在线时长或累计奖励条件未达标' % len(waiting))
+    if absent:
+        log('[周末在线] 服务器当前未下发%d个所选档位' % len(absent))
     return {'status': 'complete' if not waiting else 'waiting', 'claimed': claimed,
             'waiting': waiting, 'estimated_seconds': clock.total(sample)}

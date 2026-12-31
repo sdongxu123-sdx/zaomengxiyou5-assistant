@@ -401,8 +401,16 @@ def run_tower(flow, info, record_index, rounds, *, target_layer="best", sleep=ti
         after = _tower_state(current, flow)
         if after["marker"] != state["marker"]:
             _fail(flow, "镇妖塔结算跨过每日重置，停止且不重试")
-        if (after["layer"], after["index"], after["target"]) != (goal, -1, highest):
-            _fail(flow, "镇妖塔整轮结算后未回到目标层段起点，停止且不重试")
+        # 最后一场结束可能保留末场纪录 index=4，或解锁下一层段后前进至其起点。
+        # 完整五场成功、免费次数及实际奖励独立核对；不能把合法的新进度误判为整轮失败。
+        # 若没有回到原目标起点，只记本轮已完成并在下一轮前停止，从不盲目重开。
+        allowed_target = {highest}
+        if goal == highest and highest < max(TOWER_LAYERS):
+            allowed_target.add(highest + 1)
+        legal_progress = ((after["layer"] == goal and after["index"] in (-1, TOWER_BATTLES - 1))
+                          or (after["layer"] == goal + 1 and after["index"] == -1))
+        if (not legal_progress or after["target"] not in allowed_target or after["layer"] > after["target"]):
+            _fail(flow, "镇妖塔五场结算后的层段或纪录不符合已完成状态，停止且不重试")
         if after["count"] != before_count - 1:
             _fail(flow, "镇妖塔结算后免费次数未恰减1，停止且不重试")
         after_totals, after_free = _inventory(current, flow)
@@ -417,8 +425,12 @@ def run_tower(flow, info, record_index, rounds, *, target_layer="best", sleep=ti
         totals, free, runes_before, state = after_totals, after_free, after_runes, after
         total_items.update(round_items)
         total_runes.update(round_runes)
-        print("[镇妖塔·第%d层] 完成第%d轮5场，领奖并核对灵符%d个、物品%d件；今日剩余免费次数%d" % (
-            state["target"], completed, sum(round_runes.values()), sum(round_items.values()), state["count"]))
+        print("[镇妖塔·第%d层段] 完成第%d轮5场，领奖并核对灵符%d个、物品%d件；今日剩余免费次数%d，最新层段%d/进度%d，最高纪录%d" % (
+            goal, completed, sum(round_runes.values()), sum(round_items.values()), state["count"],
+            state["layer"], state["index"], state["target"]))
+        if (state["layer"], state["index"]) != (goal, -1) and completed < rounds:
+            print("[镇妖塔] 本轮已完成，服务器保留末场或推进层段；不盲目开启下一轮。")
+            break
     print("[镇妖塔] 结束：完成%d轮，共%d场；今日剩余免费次数%d，未购买、未切层" % (
         completed, completed * TOWER_BATTLES, state["count"]))
     return {"completed": completed, "battles": completed * TOWER_BATTLES,

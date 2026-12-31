@@ -114,10 +114,15 @@ def _fresh_quests(flow):
 
 def _fresh_info(flow):
     try:
-        from daily_auto import RECORD_INDEX
+        slot = getattr(flow, "_lanyue_slot", None)
+        if slot is None:
+            from daily_auto import RECORD_INDEX
+            slot = RECORD_INDEX
+        if type(slot) is not int or not 0 <= slot <= 7:
+            raise ValueError("当前存档未确认")
         reply = flow.request(
             "connector.entryHandler.entry",
-            {"index": RECORD_INDEX, "userAgent": flow.user_agent},
+            {"index": slot, "userAgent": flow.user_agent},
         )
     except Exception:
         raise RuntimeError("刷新当前存档失败，未发送后续领取")
@@ -132,13 +137,23 @@ def claim_liveness(flow, info=None):
     """Claim completed tasks and reached milestones, with no blind id scans."""
     tasks, tiers = _tables()
     rows = _fresh_quests(flow)
-    ready = set()
+    known = {}
     for row in rows:
         if not isinstance(row, dict):
             continue
         qid, status = row.get("id"), row.get("status")
-        if isinstance(qid, int) and not isinstance(qid, bool) and isinstance(status, int) and not isinstance(status, bool) and qid in tasks and status == 2:
-            ready.add(qid)
+        # Server quest IDs may be integers or digit strings. Do not coerce
+        # fractional numbers, booleans or other types into a configured ID.
+        if isinstance(qid, str) and qid.isascii() and qid.isdecimal() and len(qid) <= 12:
+            qid = int(qid)
+        if type(qid) is not int or qid not in tasks:
+            continue
+        if type(status) is not int or status not in (0, 1, 2, 3):
+            raise RuntimeError("服务器活跃任务状态格式异常，未发送领取")
+        if qid in known and known[qid] != status:
+            raise RuntimeError("服务器活跃任务状态不一致，未发送领取")
+        known[qid] = status
+    ready = {qid for qid, status in known.items() if status == 2}
     print("[成长活跃] 新列表确认可领任务 %d 项（只匹配官方 Liveness 配置）" % len(ready), flush=True)
     claimed_tasks = 0
     for qid in sorted(ready):
@@ -152,18 +167,19 @@ def claim_liveness(flow, info=None):
             continue
         claimed_tasks += 1
         print("[成长活跃] 已领取任务「%s」，配置活跃点 +%d" % (task["name"], task["point"]), flush=True)
-    if claimed_tasks:
-        # Never infer the points or claim markers from local arithmetic when
-        # deciding which milestone rewards to submit.
-        info = _fresh_info(flow)
+    # Even a zero-ready or rejected-task result is not proof that the
+    # caller's earlier snapshot still represents current eligibility. Use the
+    # current slot's server snapshot before choosing any milestone.
+    info = _fresh_info(flow)
     state = _state(info)
     print("[成长活跃] 服务器核对：今日 %d 分、本周 %d 分" % (state["daily"], state["weekly"]), flush=True)
-    claimed_tiers = 0
+    claimed_tiers = attempted_tiers = 0
     # Daily tiers first, then weekly. Recheck every tier against current state.
     for rid, kind, need in sorted(tiers, key=lambda x: (x[1], x[2], x[0])):
         key = "weekly" if kind == 1 else "daily"
         if str(rid) in state[key + "_claimed"] or state[key] < need:
             continue
+        attempted_tiers += 1
         try:
             reply = flow.request("scene.livenessHandler.getReward", {"rewardId": rid})
         except Exception:
@@ -175,5 +191,7 @@ def claim_liveness(flow, info=None):
         _sync(state, reply)
         claimed_tiers += 1
         print("[成长活跃] 已领取%s活跃度 %d 分档" % ("本周" if kind else "今日", need), flush=True)
+    if not ready and not attempted_tiers:
+        print("[成长活跃] 服务器确认没有可领取的任务或里程碑", flush=True)
     print("[成长活跃] 本次领取任务 %d 项、里程碑 %d 档；仅已达标奖励，不购买活跃度" % (claimed_tasks, claimed_tiers), flush=True)
     return {"tasks_claimed": claimed_tasks, "milestones_claimed": claimed_tiers}

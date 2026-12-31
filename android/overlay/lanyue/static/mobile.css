@@ -1194,3 +1194,8 @@ html[data-plan-locked="true"] .lx-task-name{cursor:default}
     border-radius:0!important;border-top:1px solid var(--edge)!important;box-sizing:border-box;
   }
 }
+
+@media(max-width:760px){
+  .mobile-shell #dailyLog .ly-log-filters{padding:4px 12px;gap:4px}
+  .mobile-shell #dailyLog .ly-log-filters button{min-width:48px;min-height:44px;font-size:14px;padding:3px 8px}
+}

@@ -146,7 +146,7 @@ class FakePetFlow:
 
     def _reset(self):
         eds = self.info["everyDaySetting"]
-        eds["petDungeonResetCnt"] = eds.get("petDungeonResetCnt", 0) + self.reset_advance
+        eds["petDungeonResetCnt"] = (eds.get("petDungeonResetCnt") or 0) + self.reset_advance
         if self.reset_clears:
             for row in self.info["petDungeonSetting"]["dungeonHistory"].values():
                 row["dailyCnt"] = 0
@@ -177,7 +177,7 @@ class PetTowerCatalogPolicyTests(unittest.TestCase):
         self.assertEqual(summarize_options(task, default_options(KEY)), "今日剩余 → 可核实免费重置再一轮 · 全部可用")
         self.assertEqual(summarize_options(task, {"rounds": "1", "times": "3"}), "只打今日剩余六关 · 本次最多3关")
         rules = "\n".join(task["rules"])
-        for phrase in ("官方配置", "重新进档", "明确下发", "不重试"):
+        for phrase in ("官方配置", "重新进档", "字段缺省", "不重试"):
             self.assertIn(phrase, rules)
         self.assertIn(KEY, {row[0] for row in PURE_TASKS})
 
@@ -250,14 +250,24 @@ class PetTowerBehaviorTests(unittest.TestCase):
         self.assertEqual(sleeps, [2, 1.2] * 6)
         self.assertEqual(flow.info["petDungeonSetting"]["trialStone"], 130)
 
-    def test_missing_reset_counter_is_never_guessed_or_spent(self):
-        for counts in ({sid: 1 for sid in range(1, 7)}, {**{sid: 1 for sid in range(1, 6)}, 6: 0}):
-            with self.subTest(counts=counts):
-                flow = FakePetFlow(counts, reset_used=OMIT)
-                completed, _ = run_pet(flow, 2)
-                self.assertEqual(completed, 0 if counts[6] else 1)
-                self.assertEqual(flow.count(RESET), 0)
-                self.assertNotIn("petDungeonResetCnt", flow.info["everyDaySetting"])
+    def test_sparse_zero_reset_counter_uses_only_one_verified_free_reset(self):
+        for reset_value in (OMIT, None):
+            for counts in ({sid: 1 for sid in range(1, 7)}, {**{sid: 1 for sid in range(1, 6)}, 6: 0}):
+                with self.subTest(counts=counts, reset_value=reset_value):
+                    flow = FakePetFlow(counts, reset_used=reset_value)
+                    completed, _ = run_pet(flow, 2)
+                    self.assertEqual(completed, 6 + (not counts[6]))
+                    self.assertEqual(flow.count(RESET), 1)
+                    self.assertEqual(flow.info["everyDaySetting"]["petDungeonResetCnt"], 1)
+                    self.assertEqual(flow.wallet, {"ticket": 88, "yuanbao": 77})
+
+    def test_sparse_reset_must_become_explicit_after_request(self):
+        flow = FakePetFlow(reset_used=OMIT)
+        flow.reset_advance = 0
+        with self.assertRaises(RuntimeError):
+            run_pet(flow, 2)
+        self.assertEqual(flow.count(RESET), 1)
+        self.assertEqual(flow.count(BEGIN), 0)
 
     def test_used_up_reset_or_round_one_never_requests_reset(self):
         for rounds, used in ((2, 1), (1, 0)):

@@ -234,6 +234,22 @@ class FormulaClaimTests(unittest.TestCase):
         self.assertEqual(flow.count(QUEST), 5)
         self.assertEqual(flow.wallet, {"ticket": 88, "yuanbao": 77})
 
+    def test_invalid_or_conflicting_task_status_is_not_misclassified_as_not_ready(self):
+        for status in ({}, {"status": 99}, {"state": 2, "status": 3}, {"status": True}):
+            with self.subTest(status=status):
+                flow = FakeFormulaFlow()
+                original = flow.request
+                def request(route, params):
+                    if route == QUEST:
+                        flow.requests.append((route, copy.deepcopy(params)))
+                        return {"code": 200, "quest": [{"id": "901255", **status}]}
+                    return original(route, params)
+                flow.request = request
+                with self.assertRaises(RuntimeError):
+                    run_formula(flow)
+                self.assertEqual(flow.count(CLAIM), 0)
+                self.assertEqual(flow.count(REFINE), 0)
+
     def test_no_ready_task_makes_zero_write_requests(self):
         flow = FakeFormulaFlow()
         result = run_formula(flow)

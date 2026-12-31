@@ -1934,3 +1934,11 @@ dialog.ly-question footer button{min-width:88px;min-height:39px;border-radius:11
 dialog.ly-question footer button:focus:not(:focus-visible){outline:none}
 @media(max-width:600px){dialog.ly-question{padding:18px}dialog.ly-question footer button{flex:1;min-height:43px}}
 
+
+/* Task-result filters stay above the scrolling log and separate from search. */
+#dailyLog .ly-log-filters{display:flex;flex:none;gap:4px;padding:5px 9px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+#dailyLog .ly-log-filters::-webkit-scrollbar{display:none}
+#dailyLog .ly-log-filters button{flex:1 0 auto;min-width:36px;min-height:30px;padding:3px 6px;border:1px solid transparent;border-radius:7px;background:none;color:var(--ink-2);font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+#dailyLog .ly-log-filters button:hover{background:var(--blue-soft)}
+#dailyLog .ly-log-filters button[aria-pressed="true"]{color:var(--blue);background:var(--blue-soft);border-color:var(--line)}
+#dailyLog .ly-log-filters button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}

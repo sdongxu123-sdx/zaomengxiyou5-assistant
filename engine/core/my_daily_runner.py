@@ -5,7 +5,7 @@ import contextlib
 import sys
 from datetime import datetime
 from pathlib import Path
-from my_daily_execution import TaskFlow, BatchFatal, FATAL_EXIT, load_shops, run_tasks, is_expected_skip
+from my_daily_execution import TaskFlow, BatchFatal, TaskLocalStop, FATAL_EXIT, load_shops, run_tasks, classify_task_output
 
 
 def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_errors=None):
@@ -75,6 +75,7 @@ def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_
             return getattr(self.stream, name)
 
     def execute(key):
+        nonlocal guard
         if key in plan_errors or (key in BY_KEY and key not in job_map):
             reason = plan_errors.get(key, '原页面未设置或未确认当前存档的目标')
             print('[我的日常] 设置不足，跳过本项：' + labels.get(key,key) + '：' + reason, flush=True)
@@ -93,26 +94,29 @@ def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_
             guard.begin_task()
         print('[我的日常] 执行：' + labels.get(key, key), flush=True)
         output = TaskOutput(sys.stdout)
-        with contextlib.redirect_stdout(output):
-            da.main()
+        try:
+            with contextlib.redirect_stdout(output):
+                da.main()
+        except Exception:
+            if guard is None or guard.batch_halted or not guard.halted:
+                raise
+        if guard is not None and guard.batch_halted:
+            raise BatchFatal(guard.halt_reason or '请求未确认或触发付费保护')
         if guard is not None and guard.halted:
-            raise BatchFatal('请求未确认或触发付费保护')
-        if guard is not None and guard.errors:
-            return {'status': 'failed', 'message': '；'.join(guard.errors)}
-        failures = ('操作异常', '执行失败', '异常停止', '异常跳过', '已停止本轮日常', '本项停止', '入场失败', '结算失败', '失败：', '失败:')
-        reasons = []
-        for line in output.tail.splitlines():
-            text = line.strip()
-            if any(marker in text for marker in failures) and not is_expected_skip(text) and text not in reasons:
-                reasons.append(text)
-        if reasons:
-            return {'status': 'failed', 'message': '；'.join(reasons[-3:])[:400]}
-        return {'status': 'complete' if guard is not None and guard.writes else 'skipped',
-                'message': '' if guard is not None and guard.writes else '无需变更：已完成、次数已用尽或条件未满足'}
+            reason=guard.halt_reason or '本项保护条件未满足'
+            # Discard the stopped task's connection; a subsequent task must
+            # perform a fresh login and confirm the same account/save identity.
+            try:guard.close()
+            except Exception:pass
+            guard=None
+            return {'status':'failed','message':reason}
+        return classify_task_output(output.tail,guard.writes if guard is not None else 0,
+                                    guard.errors if guard is not None else (),
+                                    guard.skips if guard is not None else ())
 
     da.login = shared_login
     try:
-        report = run_tasks(keys, execute, halted=lambda: guard is not None and guard.halted, save=save)
+        report = run_tasks(keys, execute, halted=lambda: guard is not None and guard.batch_halted, save=save)
         counts = {name: sum(r['status'] == name for r in report['tasks']) for name in ('complete', 'skipped', 'failed', 'fatal')}
         print('[我的日常汇总] 成功{complete}、跳过{skipped}、失败{failed}、中止{fatal}；未执行{n}项。记录：{path}'.format(**counts, n=len(report['unexecuted']), path=path), flush=True)
         problems = [r for r in report['tasks'] if r['status'] in ('failed', 'fatal')]

@@ -241,9 +241,11 @@ def _quests(flow, tasks, helper):
     for row in listed:
         if not isinstance(row, dict) or str(row.get("id")) not in {str(x) for x in active}:
             continue
-        state = row.get("state", row.get("status", 0))
-        if type(state) is not int:
-            _fail(flow, "丹方任务状态无效，停止")
+        state = row.get("state", row.get("status"))
+        if type(state) is not int or state not in (0, 1, 2, 3):
+            _fail(flow, "丹方任务状态缺失或格式异常，停止")
+        if "state" in row and "status" in row and row["state"] != row["status"]:
+            _fail(flow, "丹方任务状态字段不一致，停止")
         qid = int(row["id"])
         if qid in states:
             _fail(flow, "丹方任务列表重复，停止")

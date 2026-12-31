@@ -342,7 +342,11 @@ def run_fairy_feed(flow, info, record_index, scope="both", count="all", *, sleep
         reports.append(report)
     status = "fed" if total_feeds else "not_executed"
     if not total_feeds:
-        print("%s 当前范围没有可安全喂养的目标；未写入。" % LABEL, flush=True)
+        reasons = {"role_unavailable": "角色未解锁或不存在", "no_fairy": "未设置出战幻兽",
+                   "level_cap": "已达角色等级上限", "daily_quota": "今日灵魂喂养次数已用完",
+                   "insufficient_spirit": "灵魂不足", "count_limit": "已达本次计划次数"}
+        print("%s %s；未写入。" % (LABEL, "；".join(
+            item["role"] + "：" + reasons[item["stop"]] for item in reports)), flush=True)
     return {"status": status, "scope": scope, "count": count, "attempted": total_feeds,
             "gains": {"spirit_spent": total_spent, "fairy_exp": total_exp}, "roles": reports,
             "activity_open": active, "writer_called": total_feeds > 0}

@@ -641,13 +641,13 @@ TASKS["RUN_PET_TOWER"].update({
     "rules": [
         "周天与六关来自当前官方配置。只处理服务器所在周天的今日剩余关卡，已有可用出战阵容才开局；今日已达六关上限则跳过，不切层、不改阵容。",
         "每关使用内置开局及结算协议，等待后提交胜场参数，并非实时手操；成功后必须重新进档看到该关次数达到当日上限，试炼石不回退、点券元宝不变才继续。奖励数量以服务器实际结果为准。",
-        "选择「免费重置再一轮」时先清完当前六关；只有服务器明确下发每日重置计数、计数未达官方免费上限且仍有可用阵容，才免费重置一次并核对计数加一、六关清零、试炼石不变，再清一轮。计数缺失、已用尽或不明即不重置，不花点券或元宝购买。",
+        "选择「免费重置再一轮」时先清完当前六关；每日重置计数未达官方免费上限且仍有可用阵容（参考客户端，字段缺省或 null 视为 0），才免费重置一次并核对计数加一、六关清零、试炼石不变，再清一轮。计数畸形、已用尽或不明即不重置，不花点券或元宝购买。",
         "每次回包检查成功、错误、消耗及余额；出现正消耗、次数或进度不符、跨日、异常回包或请求结果不明即停止且不重试、不补发结算。",
     ],
     "options": [
         _choice("rounds", "本轮做法", "2", _choices(
             ("2", "今日剩余 + 免费重置再打一轮",
-             "先清当前周天今日剩余六关；仅当服务器明确给出未用尽的免费重置计数，才免费重置一次，再清新一轮。计数缺失或已用尽时只完成自然剩余，不付费、不猜次数。", "默认"),
+             "先清当前周天今日剩余六关；只在官方免费重置额度未用尽时重置一次，再清新一轮；回读确认计数加一。计数畸形或已用尽时只完成自然剩余，不付费。", "默认"),
             ("1", "只打今日剩余六关",
              "只补当前周天今天尚未通关的关卡，保留免费重置机会，不发送重置请求。"),
         ), "两种做法都只打当前周天，不切层；免费重置是可选上限，不是购买次数。"),
@@ -1424,19 +1424,19 @@ _ARENA_MODE_CHOICES = (
 
 for _arena_key, _arena_kind, _arena_label, _arena_note, _arena_short in (
     ("RUN_ARENA", "arena", "竞技场 · 每日免费对战与结算",
-     "仅本周已报名、服务器仍有今日免费次数 · 从现成推荐中选对手 · 不花点券续战",
+     "服务器仍有今日免费次数 · 从现成推荐中选对手 · 不花点券续战",
      "仅免费次数 · 优先挑战低战力对手 · 不花点券续战"),
     ("RUN_PET_ARENA", "petArena", "斗宠大会 · 每日免费对战与结算",
-     "仅本周已报名且已有斗宠阵容、仍有今日免费次数 · 从现成推荐中选对手 · 不花点券续战",
-     "已报名且有阵容才执行 · 仅免费次数 · 不花点券续战"),
+     "已有斗宠阵容且仍有今日免费次数 · 从现成推荐中选对手 · 不花点券续战",
+     "有阵容即可执行 · 仅免费次数 · 不花点券续战"),
 ):
     TASKS[_arena_key].update({
         "label": _arena_label, "original_name": _arena_label, "note": _arena_note,
         "short_summary": _arena_short, "paid": False,
         "rules": [
-            "只从 scene.%sHandler.getArenaInfo 的现成推荐中选择非本人、编号有效的对手；本周未报名、斗宠阵容为空、无推荐或免费次数用尽均零写跳过，不自动报名、不刷新对手、不布阵、不出售、不领奖。" % _arena_kind,
+            "只从 scene.%sHandler.getArenaInfo 的现成推荐中选择非本人、编号有效的对手；斗宠阵容为空、无推荐或免费次数用尽均零写跳过；未报名仍可使用免费次数，不自动报名、不刷新对手、不布阵、不出售、不领奖。" % _arena_kind,
             "每日免费额度来自 Challenge.json 与服务器首页的七日额度，按北京时间当日读取已用计数；默认打完全部剩余免费次数，也可输入计划场数，绝不超过剩余额度。对手可按可核验的显示战力较低、较高或首页首项选择，显示战力不保证胜负或排名。",
-            "每场依次检查创建战斗与胜利结算均成功、无消耗且点券、元宝不变；回包须确认实际对手与所选一致。等待后刷新存档与首页，必须当日计数恰增一次、竞技币或斗宠币实际增加且基础钱包不变，否则停止不重试。",
+            "每场依次检查创建战斗与胜利结算均成功、无消耗且点券、元宝不变；回包须确认实际对手与所选一致。等待后刷新存档与首页，必须当日计数恰增一次、基础钱包不变；已报名须实际增加竞技币或斗宠币，未报名允许币不变但不宣称奖励到账，否则停止不重试。",
             "本版只含离线隔离测试与结构只读，未真写验证实际开战、胜负、功勋或排名、奖励到账；不发送付费续战或扫荡。开战等待较长（斗宠较短），每场两个写请求，结算异常不会用第二次提交猜测结果。",
         ],
         "options": [
@@ -1446,7 +1446,7 @@ for _arena_key, _arena_kind, _arena_label, _arena_note, _arena_short in (
         "summary": lambda values, _lab=_arena_kind: (
             ("全部剩余免费次数" if values.get("rounds", "all") == "all" else "最多%s场" % values.get("rounds")) +
             " · " + {row[0]: row[1] for row in _ARENA_MODE_CHOICES}.get(values.get("opponent", "lowest"), "优先挑战低战力对手") +
-            (" · 斗宠需已报名且有阵容" if _lab == "petArena" else " · 不花点券续战")),
+            (" · 斗宠需有阵容" if _lab == "petArena" else " · 不花点券续战")),
     })
 
 _DAILY_ACCEPT_NAMES = {str(row["id"]): row["name"] for row in _ELITE_DAILY_ROWS}
@@ -1562,8 +1562,8 @@ _CELEBRATION_SCOPE_CHOICES = (
 )
 _CELEBRATION_SCOPE_TEXT = {row[0]: row[1] for row in _CELEBRATION_SCOPE_CHOICES}
 TASKS["RUN_CELEBRATION"].update({
-    "label": "秋枫盛典 · 已完成任务与免费普通档领奖",
-    "original_name": "秋枫盛典 · 已完成任务与免费普通档领奖",
+    "label": "限时盛典 · 已完成任务与免费普通档领奖",
+    "original_name": "限时盛典 · 已完成任务与免费普通档领奖",
     "note": "只领已完成盛典任务积分与已解锁免费普通档 · 不接取不补做不碰高级档不购买",
     "short_summary": "先领任务积分，再领已解锁免费普通档 · 不补做不购买",
     "paid": False,
@@ -2117,6 +2117,8 @@ def _read_limits(folder,stamp):
 
 def execution_options(key, values):
     window = _COUNT_WINDOWS.get(key)
+    if key in BOSS_KEYS:
+        window = next(o["batch_window"] for o in task_view(key)["options"] if o["key"] == "rounds")
     if window:
         for option in TASKS[key]["options"]:
             name = option["key"]

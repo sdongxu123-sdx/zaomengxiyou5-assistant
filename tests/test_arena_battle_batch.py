@@ -104,7 +104,7 @@ class FakeArenaFlow:
             return {"code": 200, "user": copy.deepcopy(self.wallet)}
         if label == "home":
             return {"code": 200, "jjcChallengeNum": ";".join(map(str, self.policy["schedule"])),
-                    "self": {"rid": "self-r", "rank": 2}, "recommend": copy.deepcopy(self.rows), "everyWeekSetting": {"arenaWinNumCurr": 0}}
+                    "self": {"rid": "self-r", "rank": 2 if self.enrolled else -1}, "recommend": copy.deepcopy(self.rows), "everyWeekSetting": {"arenaWinNumCurr": 0}}
         if label == "begin":
             if self.halted:
                 raise RuntimeError("guard stopped begin")
@@ -183,8 +183,8 @@ class ArenaBattleBehaviorTests(unittest.TestCase):
         self.assertEqual((result["completed"], f.counts["0"]), (1, 1))
         self.assertEqual(f.counts, {"0": 1, **{str(i): 0 for i in range(1, 7)}})
 
-    def test_pet_requires_enrollment_then_team_then_free_quota(self):
-        for kw, status in (({"enrolled": False}, "not_enrolled"), ({"enrolled": False, "team": False}, "not_enrolled"),
+    def test_pet_requires_team_then_free_quota_not_enrollment(self):
+        for kw, status in (({"enrolled": False, "team": False}, "no_team"),
                            ({"team": False}, "no_team"), ({"used": 10}, "no_free_attempts")):
             with self.subTest(status=status, kw=kw):
                 f = FakeArenaFlow("petArena", **kw)
@@ -192,6 +192,51 @@ class ArenaBattleBehaviorTests(unittest.TestCase):
                 self.assertEqual((result["status"], result["completed"], result["gain_money"]), (status, 0, 0))
                 self.assertEqual([l for l, _ in f.calls if l == "wallet"], [])
                 self.assertEqual(sleeps, [])
+
+    def test_unregistered_free_battles_do_not_submit_registration(self):
+        for kind in ("arena", "petArena"):
+            f = FakeArenaFlow(kind, used=9, enrolled=False)
+            result, _, out = run_fake(f)
+            self.assertEqual((result["completed"], f.counts["0"]), (1, 10))
+            self.assertIn("不自动报名", out)
+            self.assertFalse(any(label not in ("home", "wallet", "begin", "end") for label, _ in f.calls))
+            self.assertEqual(f.wallet, {"ticket": 88, "yuanbao": 77})
+
+    def test_unregistered_unchanged_balance_is_valid_only_with_confirmed_free_count(self):
+        for kind in ("arena", "petArena"):
+            f = FakeArenaFlow(kind, used=9, enrolled=False)
+            f.gain = 0
+            result, _, out = run_fake(f)
+            self.assertEqual((result["completed"], result["gain_money"], f.counts["0"]), (1,0,10))
+            self.assertIn("未见币/功勋奖励到账", out)
+            f = FakeArenaFlow(kind, used=9, enrolled=False)
+            f.gain = -1
+            with self.assertRaises(RuntimeError):
+                run_fake(f)
+            self.assertTrue(f.halted)
+
+    def test_home_only_week_counter_and_pet_display_power(self):
+        class HomeOnly(FakeArenaFlow):
+            def info(self):
+                data = super().info()
+                data.pop("everyWeekSetting")
+                data.pop("petTeam", None)
+                return data
+            def request(self, route, params):
+                result = super().request(route, params)
+                if route.endswith(".getArenaInfo"):
+                    result["everyWeekSetting"][self.kind + "Setting"] = {"week": copy.deepcopy(self.counts)}
+                    result["petTeam"] = copy.deepcopy(self.team)
+                return result
+        f = HomeOnly("petArena", used=9, enrolled=False)
+        f.rows = [{"rid":"r-low", "totalScore":1000, "battleScore":950},
+                  {"rid":"r-high", "totalScore":1000, "battleScore":100}]
+        result, _, _ = run_fake(f, 5, "highest")
+        self.assertEqual(result["completed"], 1)
+        self.assertEqual([p for label,p in f.calls if label=="begin"], [{"targetId":"r-high"}])
+        f = HomeOnly("petArena", used=10)
+        self.assertEqual(run_fake(f)[0]["status"], "no_free_attempts")
+        self.assertFalse(any(l in ("begin", "end") for l,_ in f.calls))
 
     def test_pet_success_uses_pet_wallet_and_waits(self):
         f = FakeArenaFlow("petArena", used=9)
@@ -296,6 +341,34 @@ class ArenaBattleFaultTests(unittest.TestCase):
                 self.assertEqual(f.counts_by["begin"], 1)
                 self.assertEqual(f.counts_by["end"], 1)
                 self.assertEqual(f.entry_calls, 1)  # only initial refresh; no blind post-success settlement
+
+    def test_real_pomelo_correlated_sparse_ack_but_not_conflicting_id(self):
+        from pypomelo.flow import GameLoginFlow
+        from pypomelo.client import PomeloClient
+        from my_daily_policy import FreeDailyFlow
+        c = PomeloClient()
+        c._running = True
+        base = GameLoginFlow("fixture", "fixture")
+        base.game = c
+        flow = FreeDailyFlow(base, {})
+        sent = []
+        def send_in_memory(package_type, payload):
+            # Actual production codec and request-ID callback dispatch, but no socket.
+            request_id = c._req_id
+            sent.append(c._pending[request_id]["route"])
+            response = lambda msg_id, body: bytes([4]) + c.codec._write_varint(msg_id) + body
+            # A response for an unrelated ID must not release this pending request.
+            c._on_data(response(request_id + 10, b'{"code":200,"rid":"other"}'))
+            self.assertIn(request_id, c._pending)
+            c._on_data(response(request_id, b'{"code":200,"data":1}'))
+        c._send_package = send_in_memory
+        reply = base._request_sync(c, "scene.arenaHandler.beginArenaBattle", {"targetId":"r-1"})
+        self.assertEqual(sent, ["scene.arenaHandler.beginArenaBattle"])
+        arena._verify_begin_target(flow, reply, "r-1", "竞技场")
+        self.assertFalse(flow.halted)
+        with self.assertRaises(RuntimeError):
+            arena._verify_begin_target(flow, {"code":200,"userData":{"rid":"wrong"}}, "r-1", "竞技场")
+        self.assertTrue(flow.halted)
 
     def test_bad_or_missing_actual_target_never_sends_end(self):
         for mode in ("bad-rid", "no-rid"):

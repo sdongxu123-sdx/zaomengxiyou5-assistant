@@ -13,7 +13,7 @@ from urllib.error import HTTPError
 REPO = "sdongxu123-sdx/zaomengxiyou5-assistant"
 API = "https://api.github.com/repos/" + REPO + "/releases/latest"
 FEED = "https://raw.githubusercontent.com/" + REPO + "/main/windows-release-feed.json"
-BUILD = 11038
+BUILD = 11040
 PLATFORM_FILES = {"windows": "Lanyue-Windows-update.zip", "android": "Lanyue-Android.apk"}
 MAX_ASSET = 512 * 1024 * 1024
 _LOCK = threading.Lock()
@@ -28,9 +28,13 @@ def platform():
 def _request(url):
     return Request(url, headers={"User-Agent":"LanyueWorkbench-Updater/1.1","Accept":"application/vnd.github+json"})
 
-def _read_release(url, host, timeout=15):
-    with urlopen(_request(url), timeout=timeout) as stream:
-        if urlsplit(stream.geturl()).hostname != host:
+def _read_release(url, host, timeout=10):
+    req=_request(url)
+    if host=="api.github.com" and "/contents/" in url:
+        req.add_header("Accept","application/vnd.github.raw+json")
+    with urlopen(req, timeout=timeout) as stream:
+        dest=urlsplit(stream.geturl())
+        if dest.scheme!="https" or dest.hostname != host:
             raise ValueError("发行版接口地址异常")
         raw = stream.read(1024*1024+1)
         if len(raw)>1024*1024:
@@ -46,19 +50,13 @@ _last=None
 class UpdateNotice(ValueError):pass
 def _release():
     try:
-        return _read_release(FEED, "raw.githubusercontent.com",10)
+        return _read_release(FEED, "raw.githubusercontent.com")
     except (OSError,ValueError,http.client.HTTPException):
         pass
     # Different build numbers and releases for each platform, never rely on /latest.
     path=FEED.rsplit("/",1)[1]
     try:
-        req=_request("https://api.github.com/repos/"+REPO+"/contents/"+path+"?ref=main")
-        req.add_header("Accept","application/vnd.github.raw+json")
-        with urlopen(req,timeout=12) as stream:
-            if urlsplit(stream.geturl()).hostname!="api.github.com":raise ValueError()
-            data=json.loads(stream.read(1024*1024))
-            if not isinstance(data,dict) or not data.get("tag_name"):raise ValueError()
-            return data
+        return _read_release("https://api.github.com/repos/"+REPO+"/contents/"+path+"?ref=main","api.github.com",12)
     except (OSError,ValueError,http.client.HTTPException):
         raise UpdateNotice("未能连接 GitHub 更新清单，请切换网络后重试。若使用了电脑共享代理，请检查代理是否可用。") from None
 
@@ -68,7 +66,6 @@ def _download(release,part):
     if not mark.exists() or mark.read_text("utf8")!=digest:
         part.unlink(missing_ok=True)
         mark.write_text(digest,"utf8")
-    bad=False
     for attempt in range(3):
         try:
             req=_request(release["url"])
@@ -86,17 +83,18 @@ def _download(release,part):
                 dest=urlsplit(response.geturl())
                 if dest.scheme!="https" or dest.hostname not in ("github.com","release-assets.githubusercontent.com","objects.githubusercontent.com","api.github.com"):
                     raise UpdateNotice("下载来源异常，已停止更新。")
-                if response.status==206:
+                # 仅允许带有明确 206 响应和匹配区间的流追加；完整流始终重新核验。
+                status=getattr(response,"status",None)
+                if status==206:
                     if not response.headers.get("Content-Range","").startswith("bytes %d-"%offset):continue
-                elif response.status==200:offset=0
+                elif status in (None,200):offset=0
                 else:continue
                 with part.open("ab" if offset else "wb") as f:
                     while True:
                         block=response.read(128*1024)
                         if not block:break
                         if f.tell()+len(block)>release["size"]:
-                            bad=True
-                            break
+                            raise UpdateNotice("更新包超过已核验大小，已中止下载。")
                         f.write(block)
                     f.flush();os.fsync(f.fileno())
                 if part.stat().st_size<release["size"]:continue
@@ -104,12 +102,11 @@ def _download(release,part):
                     if hashlib.file_digest(f,"sha256").hexdigest()==digest:
                         mark.unlink(missing_ok=True)
                         return
-                bad=True
                 part.unlink(missing_ok=True)
+                raise UpdateNotice("安装包与发布记录不一致，已停止安装，请重新检查版本。")
         except (OSError,http.client.HTTPException) as exc:
             if getattr(exc,"errno",None) in (28,13):raise UpdateNotice("无法写入更新包，请检查可用空间和目录权限。") from None
             continue
-    if bad:raise UpdateNotice("安装包与发布记录不一致，已停止安装，请重新检查版本。")
     raise UpdateNotice("更新包下载中断。已保留下载进度，可切换网络后重试；无需连接电脑。")
 
 
