@@ -214,10 +214,10 @@ class FairyFeedPolicyTests(unittest.TestCase):
         from my_daily_policy import configure
         import daily_auto
         self.assertEqual(c.VERSION, "1.0")
-        self.assertEqual(len(c.TASKS), 101)
-        self.assertEqual(len(c._TASKS), 101)
+        self.assertEqual(len(c.TASKS), 102)
+        self.assertEqual(len(c._TASKS), 102)
         self.assertEqual(len(REAL_TASK_KEYS), 78)
-        self.assertEqual(len(set(REAL_TASK_KEYS)), 77)
+        self.assertEqual(len(set(REAL_TASK_KEYS)), 78)
         self.assertEqual(REAL_TASK_KEYS[-11], KEY)
         self.assertEqual(REAL_TASK_KEYS[-10], "RUN_PET_COLLECT")
         self.assertEqual(tuple(REAL_TASK_KEYS[-13:-9]), ("RUN_TIME_ENERGY", "RUN_LANDING_NEW", KEY, "RUN_PET_COLLECT"))

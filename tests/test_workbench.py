@@ -75,17 +75,17 @@ class CatalogAndOptionTests(unittest.TestCase):
             [g["id"] for g in catalog["groups"]],
             ["daily-1", "daily-2", "growth-tasks", "daily-dungeons", "limited-events", "weekly", "extras"],
         )
-        self.assertEqual([len(g["tasks"]) for g in catalog["groups"]], [15, 4, 20, 17, 33, 10, 2])
+        self.assertEqual([len(g["tasks"]) for g in catalog["groups"]], [15, 5, 20, 17, 33, 10, 2])
         self.assertEqual(catalog["groups"][0]["tasks"][0], "RUN_FUN_CARD_CAVE")
         self.assertEqual(catalog["groups"][-1]["tasks"], ["RUN_FUN_BLACK_MARKET", "RUN_FUN_MONSTER_CARD"])
         flattened = [key for group in catalog["groups"] for key in group["tasks"]]
-        self.assertEqual(len(flattened), 101)
-        self.assertEqual(len(set(flattened)), 101)
+        self.assertEqual(len(flattened), 102)
+        self.assertEqual(len(set(flattened)), 102)
         self.assertEqual(set(flattened), set(TASK_IDS))
         configurable = [task["key"] for task in catalog["tasks"] if task["options"]]
         self.assertEqual(
             configurable,
-            ["RUN_FUN_CARD_CAVE", "RUN_FLUSHOU", "RUN_FAIRY_REWARD", "RUN_FOREST", "RUN_PET_TOWER", "RUN_ELITE", "RUN_DEMON_TOWER", "RUN_HALO", "RUN_DEMON_TOWER2", "RUN_MANHUANG", "RUN_NIGHTMARE_SKY", "RUN_TEN", "RUN_ACCEPT_DAILY_TASKS", "RUN_ARENA", "RUN_PET_ARENA", "RUN_ACT_DRAGON", "RUN_ACT_GM", "RUN_ACT_FIGHT_GM", "RUN_ACT_XWUKONG", "RUN_ACT_XYAOYAO", "RUN_ACT_XTANG", "RUN_ACT_XLONG", "RUN_ACT_XYANGJIAN", "RUN_ACT_XBAJIE", "RUN_ACT_XSHASENG", "RUN_ACT_XBAILONG", "RUN_NINE_TOWER", "RUN_SKY", "RUN_PET_PVE_DAILY", "RUN_STAR_MAZE", "RUN_CLOUD_LADDER", "RUN_THANKSGIVING_LOGIN", "RUN_BEAST_INVASION", "RUN_ANCIENT_FORMULA", "RUN_ELITE_STONE", "RUN_WANXIANG", "RUN_FREE_MAZE", "RUN_GROWTH_DUNGEON", "RUN_GROWTH_MANHUANG", "RUN_GROWTH_HALO", "RUN_GROWTH_DAN", "RUN_CELEBRATION", "RUN_HALO_SOLO", "RUN_ELITE_FREE", "RUN_ADVANCED_ELITE", "RUN_NIGHTMARE_FREE", "RUN_TIME_ENERGY", "RUN_FAIRY_FEED", "RUN_PET_COLLECT", "RUN_RIVER_ROB", "RUN_ACT_CHRISTMAS", "RUN_REBIRTH_TRIAL"],
+            ["RUN_FUN_CARD_CAVE", "RUN_FLUSHOU", "RUN_FAIRY_REWARD", "RUN_FOREST", "RUN_PET_TOWER", "RUN_ELITE", "RUN_DEMON_TOWER", "RUN_HALO", "RUN_DEMON_TOWER2", "RUN_MANHUANG", "RUN_NIGHTMARE_SKY", "RUN_TEN", "RUN_ACCEPT_DAILY_TASKS", "RUN_ARENA", "RUN_PET_ARENA", "RUN_ACT_DRAGON", "RUN_ACT_GM", "RUN_ACT_FIGHT_GM", "RUN_ACT_XWUKONG", "RUN_ACT_XYAOYAO", "RUN_ACT_XTANG", "RUN_ACT_XLONG", "RUN_ACT_XYANGJIAN", "RUN_ACT_XBAJIE", "RUN_ACT_XSHASENG", "RUN_ACT_XBAILONG", "RUN_NINE_TOWER", "RUN_SKY", "RUN_PET_PVE_DAILY", "RUN_STAR_MAZE", "RUN_CLOUD_LADDER", "RUN_THANKSGIVING_LOGIN", "RUN_BEAST_INVASION", "RUN_ANCIENT_FORMULA", "RUN_ELITE_STONE", "RUN_WANXIANG", "RUN_FREE_MAZE", "RUN_GROWTH_DUNGEON", "RUN_GROWTH_MANHUANG", "RUN_GROWTH_HALO", "RUN_GROWTH_DAN", "RUN_CELEBRATION", "RUN_WISH_POOL_REWARD", "RUN_HALO_SOLO", "RUN_ELITE_FREE", "RUN_ADVANCED_ELITE", "RUN_NIGHTMARE_FREE", "RUN_TIME_ENERGY", "RUN_FAIRY_FEED", "RUN_PET_COLLECT", "RUN_RIVER_ROB", "RUN_ACT_CHRISTMAS", "RUN_REBIRTH_TRIAL"],
         )
         short_labels = {
             "RUN_FUN_CARD_CAVE": ("藏宝洞 · 每日五次免费挑战", "藏宝洞免费挑战"),

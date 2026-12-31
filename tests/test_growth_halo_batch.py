@@ -256,7 +256,7 @@ def run_fake(flow, rounds=0, sleeps=None, **kwargs):
 class HaloCatalogPolicyTests(unittest.TestCase):
     def test_catalog_engine_and_required_user_choices(self):
         self.assertEqual(catalog.VERSION, "1.0")
-        self.assertEqual(len(catalog.TASKS), 101)
+        self.assertEqual(len(catalog.TASKS), 102)
         self.assertEqual(len(REAL_TASK_KEYS), 78)
         self.assertEqual(REAL_TASK_KEYS[-16], KEY)
         self.assertEqual(REAL_TASK_KEYS[-15], "RUN_WHITE_DRAGON")
@@ -265,7 +265,7 @@ class HaloCatalogPolicyTests(unittest.TestCase):
         self.assertEqual(REAL_TASK_KEYS[-12], "RUN_LANDING_NEW")
         self.assertEqual(REAL_TASK_KEYS[-11], "RUN_FAIRY_FEED")
         self.assertEqual(REAL_TASK_KEYS[-10], "RUN_PET_COLLECT")
-        self.assertEqual(len(set(REAL_TASK_KEYS)), 77)
+        self.assertEqual(len(set(REAL_TASK_KEYS)), 78)
         task = TASKS[KEY]
         self.assertEqual(task["label"], "成长挑战 · 十绝阵免费补打与领奖")
         self.assertEqual(task["original_name"], task["label"])

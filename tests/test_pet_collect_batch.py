@@ -219,10 +219,10 @@ class PetCollectPolicyTests(unittest.TestCase):
         from my_daily_policy import configure
         import daily_auto
         self.assertEqual(c.VERSION, "1.0")
-        self.assertEqual(len(c.TASKS), 101)
-        self.assertEqual(len(c._TASKS), 101)
+        self.assertEqual(len(c.TASKS), 102)
+        self.assertEqual(len(c._TASKS), 102)
         self.assertEqual(len(REAL_TASK_KEYS), 78)
-        self.assertEqual(len(set(REAL_TASK_KEYS)), 77)
+        self.assertEqual(len(set(REAL_TASK_KEYS)), 78)
         self.assertEqual(REAL_TASK_KEYS[-10], KEY)
         self.assertEqual(tuple(REAL_TASK_KEYS[-15:-9]), (
             "RUN_WHITE_DRAGON", "RUN_CELEBRATION", "RUN_TIME_ENERGY",

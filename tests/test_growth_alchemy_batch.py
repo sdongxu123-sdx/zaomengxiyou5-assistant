@@ -210,7 +210,7 @@ class AlchemyCatalogPolicyTests(unittest.TestCase):
         self.assertEqual(REAL_TASK_KEYS[-12], "RUN_LANDING_NEW")
         self.assertEqual(REAL_TASK_KEYS[-11], "RUN_FAIRY_FEED")
         self.assertEqual(REAL_TASK_KEYS[-10], "RUN_PET_COLLECT")
-        self.assertEqual(len(catalog.TASKS), 101)
+        self.assertEqual(len(catalog.TASKS), 102)
         task = TASKS[KEY]
         self.assertEqual(task["original_name"], "成长挑战 · 免费炼丹与领奖")
         self.assertFalse(task["paid"])

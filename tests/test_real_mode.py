@@ -86,7 +86,7 @@ class RedactionAndValidationTests(unittest.TestCase):
         engine = make_engine(data_dir)
         options = {key: default_options(key) for key in TASK_IDS_SUPPORTED()}
         self.assertEqual(len(REAL_TASK_KEYS), 78)
-        self.assertEqual(len(set(REAL_TASK_KEYS)), 77)
+        self.assertEqual(len(set(REAL_TASK_KEYS)), 78)
         for key in REAL_TASK_KEYS:
             with self.subTest(single=key):
                 self.assertIsInstance(engine.validate([key], options), dict)
@@ -167,7 +167,7 @@ class BridgeProcessTests(unittest.TestCase):
             "RUN_VIP_GIFT", "RUN_MONTHCARD_REWARD", "RUN_FLUSHOU", "RUN_DEVOTE", "RUN_FOREST",
         ])
         self.assertEqual(status["execution_order"]["prepare"], ["RUN_FLUSHOU", "RUN_GROWTH_BUFF", "RUN_WEEKEND_BUFF", "RUN_GROWTH_ACCEPTALL", "RUN_ACCEPT_DAILY_TASKS"])
-        self.assertEqual(status["execution_order"]["finish"], ["RUN_CELEBRATION", "RUN_WEEKEND_ONLINE", "RUN_PERMANENT_FASHION", "RUN_FASHION_ONLINE", "RUN_RELIC_TREASURE", "RUN_LIVENESS"])
+        self.assertEqual(status["execution_order"]["finish"], ["RUN_CELEBRATION", "RUN_WEEKEND_ONLINE", "RUN_PERMANENT_FASHION", "RUN_FASHION_ONLINE", "RUN_RELIC_TREASURE", "RUN_XIANJING_CLAIM", "RUN_LIVENESS"])
         self.assertEqual([group["keys"] for group in status["exclusive_groups"]], [
             ["RUN_GROWTH_CLAIM_ONLY", "RUN_GROWTH_POINT"],
             ["RUN_PERMANENT_FASHION", "RUN_FASHION_ONLINE"],
@@ -212,7 +212,7 @@ class BridgeProcessTests(unittest.TestCase):
         # Protocol-level isolation test only; it does not pretend to exercise
         # the original game's network handlers.
         plan = [k for k in REAL_TASK_KEYS if k not in {"RUN_GROWTH_CLAIM_ONLY", "RUN_PERMANENT_FASHION", "RUN_ELITE_STONE"}]
-        self.assertEqual(len(plan), 74)
+        self.assertEqual(len(plan), 75)
         self.assertTrue({"RUN_ACT_XBAJIE","RUN_ACT_XBAILONG"} <= set(plan))
         options = {key: default_options(key) for key in plan}
         events = self.drive(plan, options, run_id="run-all-free")

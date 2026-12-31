@@ -772,7 +772,7 @@ class DailyFreeCatalogPolicyTests(unittest.TestCase):
         self.assertEqual(len(TASKS), 102)
         self.assertEqual(len(REAL_TASK_KEYS), 78)
         # 三项仍按周常顺序注册（中间可能插入后加入的日常/周常任务），用相邻锚点而非旧绝对下标。
-        for key, after in (("RUN_DEMON_TOWER2", "RUN_WISH_POOL_REWARD"),
+        for key, after in (("RUN_DEMON_TOWER2", "RUN_XIANJING_CLAIM"),
                            ("RUN_SKY", "RUN_MANHUANG"), ("RUN_FREE_MAZE", "RUN_SKY")):
             with self.subTest(key=key):
                 self.assertEqual(REAL_TASK_KEYS[REAL_TASK_KEYS.index(after) + 1], key)
