@@ -1,21 +1,21 @@
 {
-  "tag_name": "v1.3-build11038",
+  "tag_name": "v1.3-build11040",
   "draft": false,
   "prerelease": false,
-  "body": "统一工作台确认弹窗；改进两端独立检查更新、下载重试和断点续传。",
-  "published_at": "2026-12-30T15:27:06Z",
+  "body": "修复日常任务失败时的隔离、多个玩法的状态与次数判定；新增失败、跳过和未执行日志筛选。",
+  "published_at": "2026-12-31T18:53:20Z",
   "assets": [
     {
       "name": "Lanyue-Windows-portable.zip",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11038/Lanyue-Windows-portable.zip",
-      "digest": "sha256:925e8d6d55cffa9e1d84173ec300d2e6158c77c505353308b36bf869af9a1c40",
-      "size": 34737653
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11040/Lanyue-Windows-portable.zip",
+      "digest": "sha256:e1a4af9db2d52a85774505c5ddc905b3442a8def3a7dba501a12de2a733d1f07",
+      "size": 34743552
     },
     {
       "name": "Lanyue-Windows-update.zip",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11038/Lanyue-Windows-update.zip",
-      "digest": "sha256:7430d40c8bb49d41f6b73154e814bddd6975b671b2d2415098ae26a483d6f3f1",
-      "size": 15325151
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11040/Lanyue-Windows-update.zip",
+      "digest": "sha256:79ac72e13d2adab7445e161651e91dd3e10c6e5f3102a7da00590fd5add5456c",
+      "size": 15331050
     }
   ]
 }
