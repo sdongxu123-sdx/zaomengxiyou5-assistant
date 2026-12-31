@@ -1,4 +1,5 @@
 """永久时装在线任务：保存进度与当前有效连接计时，领取以服务器核验为准。"""
+from lanyue_reward_names import format_reward_rows
 import argparse
 import json
 import time
@@ -149,7 +150,7 @@ def claim_online(flow,info,slot,*,wait=False,sleep=None,output=emit,log=print):
     after,quest=read_status(flow,info,slot);output(after)
     if wallet()!=before:raise RuntimeError('在线领奖点券或元宝变化')
     if not after['claimed']:raise RuntimeError('在线领奖成功回包但领取标志未确认，未重发')
-    log('[永久时装] 在线任务领奖成功：'+json.dumps(reply.get('give') or [],ensure_ascii=False))
+    log('[永久时装] 在线任务领奖成功：'+format_reward_rows(reply.get('give')))
     return {'status':'claimed','state':after,'give':reply.get('give') or []}
 
 def main():

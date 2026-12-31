@@ -16,6 +16,7 @@
 只用免费领奖及普通reset；不调用点券额外奖励、复活或购买体力。
 重置仅用于确实无路/体力耗尽，或通关且领奖确认后的收尾；网络异常不当作重置理由。
 """
+from lanyue_reward_names import format_reward_rows, reward_name
 import json
 import copy
 import time
@@ -365,7 +366,7 @@ def _shop_buy_bread(flow, bag, log):
         if isinstance(br, dict) and br.get("code") == 200:
             for it in (br.get("give") or []):
                 bag["%s" % it.get("subType")] += int(it.get("count") or 0)
-            log("    商店买馒头 id=%s -> %s" % (gid, br.get("give")))
+            log("    商店购买%s：%s" % (reward_name("mazeProp",gid), format_reward_rows(br.get("give"))))
             bought += 1
         else:
             log("    商店馒头 id=%s 未买(星币不足/限购): %s"
@@ -401,8 +402,7 @@ def _claim_pass_reward(flow, bag, log):
         return "fail", cr
     for it in (cr.get("give") or []):
         bag["%s" % it.get("subType")] += int(it.get("count") or 0)
-    log("    过关奖励 选 index=%d (%s) -> %s"
-        % (idx, chosen.get("subType"), cr.get("give") if isinstance(cr, dict) else cr))
+    log("    过关奖励：%s" % format_reward_rows(cr.get("give")))
     return "ok", cr
 
 
@@ -421,7 +421,7 @@ def _handle_node(flow, event_type, bag, log):
             return "fail", fin
         for it in (fin.get("give") or []):
             bag["%s" % it.get("subType")] += int(it.get("count") or 0)
-        log("    战斗胜利 event=%s 掉落=%s" % (event_type, fin.get("give") or "无"))
+        log("    战斗胜利；掉落：%s" % format_reward_rows(fin.get("give")))
         # 过关奖励: 每战打完后 getRewardList -> chooseReward 选一个(优先馒头=体力)
         return _claim_pass_reward(flow, bag, log)
 
@@ -431,7 +431,7 @@ def _handle_node(flow, event_type, bag, log):
             return "money_err", r
         if not _ok(r):
             return 'fail', r
-        log("    事件选择 index=1 -> %s" % (r.get("give") if isinstance(r, dict) else r))
+        log("    事件选择第一项；奖励：%s" % format_reward_rows(r.get("give")))
         return "ok", r
 
     if event_type == 301:  # 商店: 花星币(迷宫币100, 战斗掉落/本局清零)买馒头补体力

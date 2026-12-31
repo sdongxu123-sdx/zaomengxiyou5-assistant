@@ -1,5 +1,6 @@
 """通天河抢船：10 秒刷新候选；海舰优先；首分钟等待；战斗中短间隔重试。"""
 
+from lanyue_reward_names import format_reward_rows
 import argparse
 import json
 import time
@@ -206,7 +207,7 @@ def _attack(flow, ship, deadline):
         finish = flow.request('scene.tongtianHandler.endAttack', {'targetId':rid,'win':1})
         print('[抢船结算] code=%s error=%s' % ((finish or {}).get('code'),(finish or {}).get('error')), flush=True)
         if isinstance(finish, dict) and finish.get('give'):
-            print('[抢船奖励] %s' % json.dumps(finish['give'],ensure_ascii=False), flush=True)
+            print('[抢船奖励] %s' % format_reward_rows(finish['give']), flush=True)
         if not isinstance(finish,dict) or finish.get("code")!=200 or _error(finish):
             raise RuntimeError('已入场但结算失败，停止其他候选，需核对实际状态')
         return True
@@ -302,7 +303,7 @@ def _single_action(flow, info, action, slot):
           (slot, "发船" if action == "escort" else "领奖",
            result.get("code"), result.get("error")), flush=True)
     if result.get("give"):
-        print("[到账] %s" % json.dumps(result["give"], ensure_ascii=False), flush=True)
+        print("[到账] %s" % format_reward_rows(result["give"]), flush=True)
 
 
 def _river_hours():

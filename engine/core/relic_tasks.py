@@ -1,4 +1,5 @@
 """遗迹四项日常任务领奖；不进入寻宝、不消耗藏宝图残页。"""
+from lanyue_reward_names import format_reward_rows
 import json
 from activity_availability import require_open,availability_snapshot
 from game_version import config_table_path
@@ -35,5 +36,5 @@ def claim(flow,slot):
         after=query().get(str(task['id']))
         if not after or after.get('status')!=3:raise RuntimeError('遗迹领奖标志未确认，不重发')
         claimed.append(task['id'])
-        print('[遗迹任务] 已领取：%s；奖励%s'%(task['describe'],reply.get('give',[])),flush=True)
+        print('[遗迹任务] 已领取：%s；奖励%s'%(task['describe'],format_reward_rows(reply.get('give'))),flush=True)
     return {'claimed':claimed,'pending':pending}

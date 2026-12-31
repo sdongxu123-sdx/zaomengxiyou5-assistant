@@ -1,4 +1,5 @@
 """重阳采菊：自定义分数，默认100，只使用当天剩余免费机会。"""
+from lanyue_reward_names import format_reward_rows
 import time
 from new_player_rewards import config
 from teacher_trial import enter
@@ -74,6 +75,6 @@ def run(flow, info, slot, score=100):
             raise RuntimeError('黄菊入包数量不符（%s→%s），停止以便检查' % (before_count, after_count))
         completed += 1
         print('[重阳采菊] 第%s次完成：%s分，黄菊%s→%s，奖励%s；免费已用%s/%s' %
-              (completed, score, before_count, after_count, result.get('give'), current, limit))
+              (completed, score, before_count, after_count, format_reward_rows(result.get('give')), current, limit))
         time.sleep(3)
     print('[重阳采菊] 本轮完成%s次，点券%s→%s' % (completed, initial, ticket()))

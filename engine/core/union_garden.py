@@ -1,4 +1,5 @@
 """联盟药园：仅本账号已开放土地，普通收获和已有种子种植。"""
+from lanyue_reward_names import format_reward_rows
 import json
 import time
 from game_version import feature_config_path
@@ -59,7 +60,7 @@ def run_garden(account,slot,label,options):
         def mutate(action,param):
             reply=checked(flow.request('scene.gardenHandler.'+action,param))
             if wallet()!=original: raise RuntimeError('点券发生变化，停止后续操作')
-            print('[%s] %s 地块%s；奖励%s；点券不变'%(label,action,param['soilIndex'],reply.get('give') or []),flush=True)
+            print('[%s] %s 地块%s；奖励%s；点券不变'%(label,action,param['soilIndex'],format_reward_rows(reply.get('give'))),flush=True)
             time.sleep(2)
             return read()
         garden=read()

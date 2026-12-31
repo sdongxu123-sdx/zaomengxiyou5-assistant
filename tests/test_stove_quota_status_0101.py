@@ -10,12 +10,13 @@ from contextlib import redirect_stdout
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'engine'/'core'),str(ROOT)]
 from my_daily_execution import classify_task_output
+from lanyue_reward_names import format_reward_rows
 
 def stove_runner():
     path=ROOT/'engine'/'core'/'daily_auto.py'
     tree=ast.parse(path.read_text(encoding='utf-8-sig'))
     node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='run_stove')
-    scope={'json':json,'RECORD_INDEX':0}
+    scope={'json':json,'RECORD_INDEX':0,'format_reward_rows':format_reward_rows}
     exec(compile(ast.Module(body=[node],type_ignores=[]),str(path),'exec'),scope)
     return scope['run_stove']
 

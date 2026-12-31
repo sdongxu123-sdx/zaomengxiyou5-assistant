@@ -14,6 +14,7 @@
 连续次数（--times N）：登录一次后连续打 N 局，每局重新建房/战斗/结算/领奖；
 每局开始前重新拉存档核对剩余奖励次数；0次数成员跟队但不领奖，全员不足才停。
 """
+from lanyue_reward_names import format_reward_rows, format_legacy_rewards
 import argparse
 import json
 import sys
@@ -231,8 +232,8 @@ def _play_round(sessions, claim, claim_flags, log):
             if result.get("code") != 200 or session["score"] < TARGET_SCORE:
                 log("[十绝阵组队] %s 结算未达档: %s" % (session["tag"], _brief(result, 400)))
                 return "fail"
-            log("[十绝阵组队] %s 服务器结算 score=%s drops=%s"
-                % (session["tag"], session["score"], _brief(result.get("drops"), 400)))
+            log("[十绝阵组队] %s 服务器结算：%s分；掉落列表：%s"
+                % (session["tag"], session["score"], format_reward_rows(result.get("drops"))))
 
         for session in sessions:
             if not session["claim"]:
@@ -260,7 +261,7 @@ def _play_round(sessions, claim, claim_flags, log):
             log("[十绝阵组队] %s（%s）奖励次数 %s→%s（本次减少 %s 次）背包新增 %s 十绝阵新增 %s %s"
                 % (session["tag"], "领奖" if session["claim"] else "未领奖",
                    session["remain"], after_remain, decrease,
-                   gained or "无", halo_gained or "无", "✓" if ok else "✗"))
+                   format_legacy_rewards(gained), format_legacy_rewards(halo_gained), "✓" if ok else "✗"))
             if not ok:
                 all_ok = False
         return "ok" if all_ok else "fail"

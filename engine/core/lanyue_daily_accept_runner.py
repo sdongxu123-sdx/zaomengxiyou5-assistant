@@ -272,7 +272,8 @@ def run(flow, info, record_index, task_choice="all", limit=0, *, sleep=time.slee
             _fail(flow, "刷新后每日接取计数未恰好增加一次，停止")
         accepted.append(qid)
         before, bag, quota = after, after_bag, qa
-        print("[每日任务] 已由刷新确认接取精英任务 %d；今日接取 %d/%d。" % (qid, qa["used"], qa["limit"]), flush=True)
+        title = next((t["name"] for t in cfg["tasks"] if t["id"] == qid), "任务编号%d" % qid)
+        print("[每日任务] 已由刷新确认接取精英任务「%s」；今日接取 %d/%d。" % (title, qa["used"], qa["limit"]), flush=True)
         if pending and len(accepted) < budget:
             sleep(0.5)
     print("[每日任务] 本次确认接取 %d 项；只接取不战斗不领奖不购买%s。" % (len(accepted), "；额度已用尽" if quota["remaining"] == 0 else ""), flush=True)

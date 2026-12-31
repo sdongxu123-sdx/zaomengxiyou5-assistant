@@ -1202,10 +1202,16 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   const allGroups=()=>[...new Map(desk.tasks.map(t=>[t.group_id,t.group])).entries()];
   const fullList=()=>state.catalogGroup?desk.tasks.filter(t=>t.group_id===state.catalogGroup):desk.tasks;
   function queueKeys(){return [...desk.plan].filter(k=>findTask(k)&&!blocked(k));}
+  // Both daily tabs use the same catalog order, including stable ties.
+  // The execution engine still owns preparation/settlement sequencing.
+  function sortDailyTasks(tasks){
+    const prep=runtime.boot?.engine?.execution_order?.prepare||[];
+    const rank=t=>prep.includes(t.key)?prep.indexOf(t.key):lowPriority.has(t.key)?4000+[...lowPriority].indexOf(t.key):rewardOrder.includes(t.key)?3000+rewardOrder.indexOf(t.key):timedTask(t)?2000+dailyRank(t):t.key==='RUN_RIVER_ROB'?3500:dailyEnd.includes(t.key)?1000+dailyEnd.indexOf(t.key):100+dailyRank(t);
+    return [...tasks].sort((a,b)=>rank(a)-rank(b));
+  }
   function queueRows(){
-    const keys=queueKeys(),order=runtime.boot?.engine?.execution_order||{};
-    const start=order.prepare||[],end=order.finish||[];
-    return [...start.filter(k=>keys.includes(k)),...keys.filter(k=>!start.includes(k)&&!end.includes(k)),...end.filter(k=>keys.includes(k))].map(findTask);
+    const keys=new Set(queueKeys());
+    return sortDailyTasks(desk.tasks.filter(t=>keys.has(t.key)));
   }
   const scopeTasks=()=>isLegacyDesk()?fullList():dailyTab()==='all'?routineTasks():dailyTab()==='queue'?queueRows():routineTasks().filter(t=>
     state.taskFilter==='marks'?dailyTabOf(t)===dailyTab():onDailyTab(t,dailyTab()));
@@ -1471,9 +1477,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       return `<button type="button" role="tab" aria-selected="${active}" class="lx-daily-tab ${active?'is-active':''} ${chosen?'is-chosen':''}" data-daily-tab="${item.id}" title="${item.label} · 共 ${list.length} 项${chosen?`，已选 ${chosen} 项`:''}">${item.label}<b>${list.length}</b></button>`;
     }).join('')}</div>`;
     const withLive=!legacy&&!mine&&dailyTab()==='routine';
-    const order=b?.engine?.execution_order||{}, prep=order.prepare||[];
-    const allRank=t=>prep.includes(t.key)?prep.indexOf(t.key):lowPriority.has(t.key)?4000+[...lowPriority].indexOf(t.key):rewardOrder.includes(t.key)?3000+rewardOrder.indexOf(t.key):timedTask(t)?2000+dailyRank(t):t.key==='RUN_RIVER_ROB'?3500:dailyEnd.includes(t.key)?1000+dailyEnd.indexOf(t.key):100+dailyRank(t);
-    const sorted=[...tasks].sort((a,b)=>allRank(a)-allRank(b));
+    const sorted=sortDailyTasks(tasks);
     const events=withLive?sorted.filter(t=>liveEvent(t)&&!rewardOrder.includes(t.key)):[];
     const low=withLive?sorted.filter(t=>lowPriority.has(t.key)):[];
     const rewards=withLive?sorted.filter(t=>rewardOrder.includes(t.key)):[];
@@ -3715,7 +3719,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.0 · 11048';
+    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.0 · 11050';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(softwareUpdate.error?'<p role="status" style="color:var(--muted);font-size:13px;line-height:1.6">'+esc(softwareUpdate.error)+'</p>':'')+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');

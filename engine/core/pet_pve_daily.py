@@ -1,4 +1,5 @@
 """万兽秘境：补首通与第六关免费重复挑战，共用单连接结算流程。"""
+from lanyue_reward_names import format_reward_rows
 import json,time
 from pathlib import Path
 from datetime import datetime
@@ -103,7 +104,7 @@ def run(flow,slot,mode='daily',*,report_dir=None,sleep=time.sleep,max_runs=None,
             for row in report['requests']:
                 if row.get('phase')=='returned':row['phase']='confirmed'
             save()
-            print('[万兽秘境] %s完成；奖励%s；今日已用%s/%s'%(tables[str(mid)]['name'],result.get('give',[]),current.get('count',0),limit),flush=True)
+            print('[万兽秘境] %s完成；奖励%s；今日已用%s/%s'%(tables[str(mid)]['name'],format_reward_rows(result.get('give')),current.get('count',0),limit),flush=True)
             sleep(3)
         final=query();pet_progress(final);final_wallet=wallet()
         if final_wallet!=money:raise RuntimeError('万兽秘境结束时点券或元宝变化，停止')

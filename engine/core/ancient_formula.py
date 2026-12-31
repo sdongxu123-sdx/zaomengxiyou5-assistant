@@ -1,4 +1,5 @@
 """上古丹方限时活动：配置配比炼制、已完成任务领奖；不接付费路由。"""
+from lanyue_reward_names import format_reward_rows
 import argparse,json,time
 from pathlib import Path
 from game_version import config_table_path
@@ -111,7 +112,7 @@ def run(flow,info,slot,recipe_id=0,claim_only=False,claim_rewards=True):
     from formula_batch import completed
     if not completed(updated,recipe) or count(fresh,recipe['successProp'])!=product_before+1:
         raise RuntimeError('炼制成品或成功记录未确认，停止且不重发')
-    print('[上古丹方] 服务器返回奖励：'+json.dumps(reply.get('give') or [],ensure_ascii=False),flush=True)
+    print('[上古丹方] 服务器返回奖励：'+format_reward_rows(reply.get('give')),flush=True)
     if claim_rewards:claimed+=claim_ready(flow)
     return {'recipe':recipe['name'],'state':updated,'claimed':claimed}
 

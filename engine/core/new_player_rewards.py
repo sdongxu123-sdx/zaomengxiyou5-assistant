@@ -1,4 +1,5 @@
 """永久时装、八部天龙：仅签到和领取已完成奖励。"""
+from lanyue_reward_names import format_reward_rows
 import json
 from datetime import datetime,timezone,timedelta
 
@@ -21,7 +22,7 @@ def run(flow,info,slot,kind,only_claim_ids=None):
         if r.get('code')!=200 or r.get('error'):
             print('[%s] %s'%(label,r.get('error') or r.get('code')));return False
         if r.get('consume'):raise RuntimeError('新手活动出现非预期消耗')
-        print('[%s] 领取：%s'%(label,json.dumps(r.get('give') or [],ensure_ascii=False)))
+        print('[%s] 领取：%s'%(label,format_reward_rows(r.get('give'))))
         return True
     try:
         if kind=='fashion':

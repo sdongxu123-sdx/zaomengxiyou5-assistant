@@ -1,4 +1,5 @@
 """火鸡悬赏：主线追加活动怪，只领取服务器下发的目标怪掉落。"""
+from lanyue_reward_names import format_reward_rows
 import json,random,time
 from pathlib import Path
 
@@ -66,7 +67,7 @@ def run(flow,info,slot,*,activity_key='RUN_TURKEY_BOUNTY',label='火鸡悬赏',l
                     'key':salt^rnd})
                 if reply.get('code')!=200 or reply.get('error'):
                     raise RuntimeError('火鸡悬赏领取失败：%s'%(reply.get('error') or reply.get('code')))
-                print(f'[{label}] 实际领取：%s'%json.dumps(reply.get('give') or [],ensure_ascii=False))
+                print(f'[{label}] 实际领取：%s'%format_reward_rows(reply.get('give')))
             time.sleep(25)
             _finish(flow,*active,win=True);active=None
         finally:

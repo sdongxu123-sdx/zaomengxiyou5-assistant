@@ -369,6 +369,43 @@ class EliteBehaviorTests(unittest.TestCase):
                          [{"index": (i + 77) ^ (123 ^ 77), "key": 0} for i in (1,4)])
         self.assertEqual(f.count("scene.copyHandler.turnCard"),1)
 
+    def test_elite_reward_log_uses_named_confirmed_rewards_and_excludes_skipped_drops(self):
+        f = FakeEliteFlow()
+        f.create_reply = {"code": 200, "rnd": 123, "drops": [
+            {"type":"item","subType":"101003001","count":99},
+            {"type":"item","subType":"101005001","count":2},
+            {"type":"item","subType":"101005001","count":1}]}
+        f.sync_reply = {"code":200,"give":[{"type":"item","subType":"101005001","count":2}]}
+        f.finish_reply = {"code":200,"give":[{"type":"coin","subType":"spirit","count":100}]}
+        f.turn_reply = {"code":200,"give":[{"type":"item","subType":"101005009","count":3},
+            {"type":"item","subType":"unconfirmed"}]}
+        tables = {"Dungeon":{"30010":{"name":"碧玉径"}},"Prop":{
+            "101003001":{"name":"不应拾取"},"101005001":{"name":"万能强化石"},
+            "101005009":{"name":"黑曜石"}},"ObjectType":{"spirit":{"type":"coin","subType":"spirit","describe":"灵魂"}}}
+        output = io.StringIO()
+        with patch("lanyue_reward_names._table", side_effect=lambda name:tables.get(name,{})), contextlib.redirect_stdout(output):
+            self.assertEqual(elite.run_rounds(f,f.info,0,30010,"stone",1,sleep=lambda _:None),1)
+        line = output.getvalue()
+        self.assertIn("精英·碧玉径",line)
+        self.assertIn("场景拾取（只捡强化石）：万能强化石×4",line)
+        self.assertIn("通关奖励：灵魂×100",line)
+        self.assertIn("免费首翻：黑曜石×3",line)
+        self.assertIn("1项名称或数量明细暂缺",line)
+        self.assertNotIn("不应拾取",line)
+        self.assertNotIn("组奖励记录",line)
+        self.assertEqual(f.count("scene.copyHandler.syncDropInfo"),2)
+        self.assertEqual(f.count("scene.copyHandler.turnCard"),1)
+
+    def test_elite_missing_give_reports_only_confirmed_drop_list(self):
+        f=FakeEliteFlow()
+        f.create_reply={"code":200,"rnd":123,"drops":[{"type":"item","subType":"101005001","count":2}]}
+        f.sync_reply={"code":200}
+        f.turn_reply={"code":200,"give":[]}
+        with patch("lanyue_reward_names._table",side_effect=lambda name:{"101005001":{"name":"万能强化石"}} if name=="Prop" else {}), contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(elite.run_rounds(f,f.info,0,30010,"card",1,sleep=lambda _:None),1)
+        self.assertIn("成功领取，场景列表明细：万能强化石×2",output.getvalue())
+        self.assertIn("免费首翻：非经验奖励明细暂缺（操作已确认）",output.getvalue())
+
     def test_no_stone_still_flips(self):
         f=FakeEliteFlow()
         f.create_reply={"code":200,"rnd":123,"drops":[{"type":"item","subType":"101003001"}]}

@@ -11,6 +11,7 @@
 连续次数（--times N）：登录一次后连续打 N 局，每局重新建房/战斗/结算/领宝箱；
 每局开始前重新拉存档核对共享宝箱剩余次数；0次数成员跟队但不领宝箱，全员不足才停。
 """
+from lanyue_reward_names import format_legacy_rewards
 import argparse
 import json
 import random
@@ -265,7 +266,7 @@ def _play_round(sessions, mid, claim_flags, log):
                         key = str(row.get("subType"))
                         session["chest"][key] = session["chest"].get(key, 0) + int(row.get("count") or 0)
             log("[蛮荒组队] %s 宝箱掉落 %s 件，领取 %s"
-                % (session["tag"], len(drops), session["chest"] or "无"))
+                % (session["tag"], len(drops), format_legacy_rewards(session["chest"])))
 
         for session in sessions:
             fresh = teacher_trial.enter(session["flow"], session["slot"])

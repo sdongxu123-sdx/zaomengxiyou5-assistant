@@ -4,7 +4,7 @@
 竞技场/斗宠以刷新后的领奖时间、钱包、背包和奖励列表核对；
 许愿池没有已核实的到账回包，只核对刷新后的上期领奖标记。
 """
-from lanyue_reward_names import format_items, reward_name
+from lanyue_reward_names import format_items, reward_name, format_reward_rows
 import copy
 import re
 from collections import Counter
@@ -365,5 +365,5 @@ def claim_wish(flow, info, record_index):
     fresh = _wish_records(info, flow).get(last_key)
     if not isinstance(fresh, dict) or "reward" not in fresh:
         _fail(flow, "刷新后未见上期领奖记录，未确认成功，停止且不重发")
-    print("[许愿池] 上期 %s 已出现领奖记录；点券和元宝未变化。只确认领奖标记，尚未逐项核验实际奖品" % last_key)
+    print("[许愿池] 上期 %s 已出现领奖记录；点券和元宝未变化。回包奖励（到账尚未逐项核对）：%s" % (last_key, format_reward_rows(reply.get("give") or reply.get("drops"))))
     return {"status": "claimed", "period": last_key, "verification": "reward_marker"}

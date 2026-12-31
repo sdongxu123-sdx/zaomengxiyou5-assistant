@@ -1,4 +1,5 @@
 """魔玉兔：主线追加活动怪，只领取服务器下发的目标怪掉落。"""
+from lanyue_reward_names import format_reward_rows
 import json,random,time
 from pathlib import Path
 
@@ -55,7 +56,7 @@ def run(flow,info,slot):
                     'key':salt^rnd})
                 if reply.get('code')!=200 or reply.get('error'):
                     raise RuntimeError('魔玉兔领取失败：%s'%(reply.get('error') or reply.get('code')))
-                print('[魔玉兔] 实际领取：%s'%json.dumps(reply.get('give') or [],ensure_ascii=False))
+                print('[魔玉兔] 实际领取：%s'%format_reward_rows(reply.get('give')))
             time.sleep(25)
             _finish(flow,*active,win=True);active=None
         finally:

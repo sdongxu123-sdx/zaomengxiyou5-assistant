@@ -9,6 +9,7 @@ write stops the remainder of this task. No scans, purchases or retries.
 """
 
 import json
+from lanyue_reward_names import format_reward_rows, _table
 
 
 def _integer(value):
@@ -190,7 +191,14 @@ def claim_liveness(flow, info=None):
         state[key + "_claimed"].add(str(rid))
         _sync(state, reply)
         claimed_tiers += 1
-        print("[成长活跃] 已领取%s活跃度 %d 分档" % ("本周" if kind else "今日", need), flush=True)
+        rows = reply.get("give") or reply.get("drops")
+        detail = format_reward_rows(rows)
+        if not rows:
+            official = _table("LivenessReward").get(str(rid), {})
+            desc = official.get("describe") if isinstance(official,dict) else None
+            if isinstance(desc,str) and desc.strip():
+                detail += "；官方档位说明（非到账确认）：" + desc.strip()
+        print("[成长活跃] 已领取%s活跃度 %d 分档；奖励：%s" % ("本周" if kind else "今日", need, detail), flush=True)
     if not ready and not attempted_tiers:
         print("[成长活跃] 服务器确认没有可领取的任务或里程碑", flush=True)
     print("[成长活跃] 本次领取任务 %d 项、里程碑 %d 档；仅已达标奖励，不购买活跃度" % (claimed_tasks, claimed_tiers), flush=True)

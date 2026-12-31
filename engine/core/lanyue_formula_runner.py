@@ -3,7 +3,7 @@
 不升炉、不购买材料、不清冷却、不自动出售背包物品，也不重发结果不明的
 炼制请求。每次写后重新进档、读炉状态和点券元宝，核对实际变化。
 """
-from lanyue_reward_names import format_counts, reward_counts, reward_name
+from lanyue_reward_names import format_counts, reward_counts, reward_name, format_reward_rows
 import time
 
 
@@ -290,7 +290,8 @@ def _claim_ready(flow, info, record_index, helper, tasks, baseline):
         if qid not in active or after.get(qid) != 3:
             _fail(flow, "未确认丹方任务奖励已领，停止且不重发")
         count += 1
-        print("[上古丹方] 已确认领取一项已完成任务奖励；回包明细：" + (format_counts(reward_counts(reply.get("give"))) or "未下发可核对明细"))
+        title = next((row.get("name") for row in tasks.values() if isinstance(row,dict) and row.get("id") == qid and isinstance(row.get("name"),str)), "任务编号%d" % qid)
+        print("[上古丹方] 已确认领取「%s」奖励；回包明细：%s" % (title, format_reward_rows(reply.get("give"))))
 
 
 def run(flow, info, record_index, mode, recipe_id=0, *, now=time.time):

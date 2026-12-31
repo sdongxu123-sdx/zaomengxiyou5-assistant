@@ -1,5 +1,6 @@
 """Complete the free-maze daily activity using a ranked public maze."""
 
+from lanyue_reward_names import format_reward_rows
 import time
 
 
@@ -149,5 +150,5 @@ def run_free_maze(flow, mode="high", own_uid=0, target_code="", fingerprint="", 
     final_task = _task(flow)
     if final_task and int(final_task.get("status") or 0) == 2:
         reward = _checked(flow, "scene.questHandler.commitQuest", {"qId": TASK_ID})
-        print("[迷宫活跃] 任务奖励已领取：%s" % (reward.get("give") or []))
+        print("[迷宫活跃] 任务奖励已领取：%s" % format_reward_rows(reward.get("give")))
     return completed

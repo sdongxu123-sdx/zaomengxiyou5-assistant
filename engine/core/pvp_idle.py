@@ -331,7 +331,7 @@ def _one_match(flow, events, slot, before, match_seconds, battle_seconds,
         win_type = int((result.get("data") or {}).get("winType") or 0)
         reward = result.get("data") or {}
         if "addScore" in reward or "addPetBtlM" in reward:
-            print("[斗神大会] 机器人结算奖励：addScore=%s addPetBtlM=%s"
+            print("[斗神大会] 机器人结算奖励：积分变化%s，乱斗币变化%s"
                   % (reward.get("addScore"), reward.get("addPetBtlM")), flush=True)
         if instant_fail:
             print("[斗神大会] 机器人失败结算返回：winType=%d" % win_type, flush=True)
@@ -608,7 +608,7 @@ def _one_match(flow, events, slot, before, match_seconds, battle_seconds,
                          season.get("escape"), season.get("totalEscape"), model,
                          data.get("reportId")), flush=True)
                 if "addScore" in data or "addPetBtlM" in data:
-                    print("[斗神大会] 结算奖励：addScore=%s addPetBtlM=%s"
+                    print("[斗神大会] 结算奖励：积分变化%s，乱斗币变化%s"
                           % (data.get("addScore"), data.get("addPetBtlM")), flush=True)
                 for result in data.get("playerResult") or []:
                     if not isinstance(result, dict):

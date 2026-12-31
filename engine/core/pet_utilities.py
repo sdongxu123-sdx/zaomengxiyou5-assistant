@@ -1,5 +1,6 @@
 """宠物采集、妖王帖免费招募、藏宝仙魄限购卷轴（当前为周限）。"""
 import argparse,json,time,os
+from lanyue_reward_names import format_reward_rows, reward_name
 from pathlib import Path
 from datetime import datetime
 from bag_warehouse import quantity
@@ -188,6 +189,21 @@ def perform(flow,info,user,action,refresh,*,pos=0,collect_id=None,entity=None,ge
         print_photo_result(report['photos'])
         d=(after.get('collectData') or {}).get(str(pos),{}) or {}
         report['verified']=ok and report['ticket_unchanged'] and (not d or bool(d.get('reward')))
+    if report.get('verified',report.get('free_verified')) is True and action in ('card','reward','buy'):
+        label={'card':'妖王帖','reward':'灵宠采集','buy':'仙魄商店'}[action]
+        rows=reply.get('give') or reply.get('drops')
+        detail=format_reward_rows(rows)
+        if not rows:
+            gains=[]
+            for item in delta:
+                if type(item.get('delta')) is not int or item['delta']<=0:continue
+                record=after_items.get(item['key'],{})
+                name=reward_name(record.get('tab','item'),record.get('id',item['key']))
+                if name.startswith('未识别奖励') and isinstance(record.get('name'),str) and record['name']!=record.get('id'):
+                    name=record['name']
+                gains.append('%s×%d'%(name,item['delta']))
+            if gains:detail+='；背包净增：'+'、'.join(gains)
+        print('[%s] 奖励已核对：%s'%(label,detail),flush=True)
     return report,after,after_user
 
 def cycle(flow,info,user,refresh,out=print):

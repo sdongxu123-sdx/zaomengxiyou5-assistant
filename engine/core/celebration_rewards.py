@@ -1,4 +1,5 @@
 """盛典已完成任务积分与已解锁等级奖品，两个独立领取入口。"""
+from lanyue_reward_names import format_reward_rows
 import argparse
 import json
 import time
@@ -122,7 +123,7 @@ def claim_levels(flow, info, slot):
                 raise RuntimeError('等级奖品入包数量不符：%s' % key)
         completed += 1
         info.clear(); info.update(after)
-        print('[盛典等级奖励] %s（%s）已领取：%s' % (row['describe'], key, result.get('give')), flush=True)
+        print('[盛典等级奖励] %s（%s）已领取：%s' % (row['describe'], key, format_reward_rows(result.get('give'))), flush=True)
         time.sleep(0.5)
     print('[盛典等级奖励] 共领取%s档；只领取已解锁奖励，不购买等级或高级盛典。点券%s→%s' %
           (completed, before_ticket, ticket(flow)), flush=True)

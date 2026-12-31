@@ -1,4 +1,5 @@
 """幻兽派遣日常：先领取已完成奖励，再派遣空闲档位；按分档和档内顺序使用免费刷新，不召回、不使用点券。"""
+from lanyue_reward_names import format_reward_rows
 import argparse,json,time,copy
 from datetime import datetime
 from pathlib import Path
@@ -50,7 +51,7 @@ def run(flow,slot,positions=(0,1,2),*,apply=True,preferences=None,report_dir=Non
             for gift in reply.get('give') or []:
                 if gift.get('type')=='item' and quantity(info,'bag',str(gift['subType']))-quantity(pre_info,'bag',str(gift['subType']))!=int(gift['count']):raise RuntimeError('奖励入包数量不符，停止')
             report['claims'].append({'pos':pos,'give':reply.get('give',[])});report['pending']=None;save()
-            log('[幻兽日常] 已领取档位%s奖励'%(pos+1),flush=True)
+            log('[幻兽日常] 已领取档位%s奖励：%s'%(pos+1,format_reward_rows(reply.get('give'))),flush=True)
         for _ in range(20):
             info,current=snapshot()
             if current['wallet']!=report['before']['wallet'] or current['reset']!=report['before']['reset']:

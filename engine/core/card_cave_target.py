@@ -1,4 +1,5 @@
 """指定挑战码的正式藏宝洞挑战，只使用每日免费次数。"""
+from lanyue_reward_names import format_reward_rows
 import argparse,hashlib,json,re,time
 from datetime import datetime
 from pathlib import Path
@@ -88,7 +89,7 @@ def run_matches(flow,slot,matches=1,wait=2,mode='recommend',code='',fingerprint=
                 pass
             print('[藏宝洞] 本局未确认完成，已停止且不会自动重发；记录：'+str(path),flush=True);raise
         bag_after=item_count(after_info,101029001);row['item101029001_after']=bag_after;save()
-        print('[藏宝洞] 第%s局核对通过；乾金玉%s→%s（%+d）；奖励%s；免费次数%s/5；点券%s、元宝%s未变化'%(i+1,bag_before,bag_after,bag_after-bag_before,json.dumps(end.get('give') or [],ensure_ascii=False),after['used'],after['ticket'],after['yuanbao']),flush=True)
+        print('[藏宝洞] 第%s局核对通过；乾金玉%s→%s（%+d）；奖励%s；免费次数%s/5；点券%s、元宝%s未变化'%(i+1,bag_before,bag_after,bag_after-bag_before,format_reward_rows(end.get('give')),after['used'],after['ticket'],after['yuanbao']),flush=True)
         if i+1<int(matches):time.sleep(float(wait))
     save();print('[藏宝洞] 记录：'+str(path),flush=True);return report
 

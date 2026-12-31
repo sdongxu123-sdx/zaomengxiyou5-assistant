@@ -287,8 +287,9 @@ def run_devote(account, slot, label):
             print("[%s] 贡献未执行：%s；点券不变" %
                   (label, reply.get("error") or reply.get("code")), flush=True)
             return False
+        from lanyue_reward_names import format_reward_rows
         print("[%s] 灵魂贡献成功；奖励 %s；点券 %s→%s" %
-              (label, reply.get("give"), before["ticket"], after["ticket"]), flush=True)
+              (label, format_reward_rows(reply.get("give")), before["ticket"], after["ticket"]), flush=True)
         return True
     finally:
         flow.disconnect()
@@ -297,12 +298,13 @@ def run_devote(account, slot, label):
 def run_star_maze_account(account, slot, label):
     """星斗幻境：只走免费周箱与普通重置，不使用点券。"""
     from teacher_trial import connect
+    from lanyue_reward_names import format_legacy_rewards
     from star_maze import run_star_maze
     flow, info = connect(account, slot)
     try:
         chapters, bag = run_star_maze(flow, info, slot)
         print('[%s] 星斗幻境结束：本次已通大层%d，收获%s' %
-              (label, chapters, bag or '无'), flush=True)
+              (label, chapters, format_legacy_rewards(bag)), flush=True)
         return True
     except Exception as exc:
         print('[%s] 星斗幻境未完成：%s' % (label, exc), flush=True)

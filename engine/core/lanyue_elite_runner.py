@@ -9,6 +9,8 @@ manual 保留为明确选择的“通关但不翻牌”；sweep 是明确选择�
 import random
 import re
 import time
+from collections import Counter
+from lanyue_reward_names import format_counts, reward_counts, stage_name
 
 from version_adaptation import stage_ids
 STAGES = stage_ids("elite")
@@ -163,6 +165,20 @@ def _stop_local(flow, message):
     raise RuntimeError("[精英] " + message)
 
 
+def _unknown_reward_rows(rows):
+    if not isinstance(rows, list):
+        return int(rows is not None)
+    return sum(1 for row in rows if not (isinstance(row, dict) and row.get("type") == "coin" and row.get("subType") == "exp") and not reward_counts([row]))
+
+
+def _reward_summary(rows):
+    details = format_counts(reward_counts(rows))
+    unknown = _unknown_reward_rows(rows)
+    if unknown:
+        details += ("；" if details else "") + "%d项名称或数量明细暂缺" % unknown
+    return details or "非经验奖励明细暂缺（操作已确认）"
+
+
 def _claim_free_card(flow):
     """读取服务器本次牌面并只翻首张免费牌；不买牌、不续翻。"""
     cards = flow.request("scene.copyHandler.getCard", {})
@@ -189,7 +205,7 @@ def _claim_free_card(flow):
         give = []
     if not isinstance(give, list) or any(not isinstance(row, dict) for row in give):
         _fail(flow, "翻牌奖励字段格式异常，停止后续轮次")
-    return len(give)
+    return give
 
 
 def run_rounds(flow, info, record_index, mid, mode, times, *, end=0, sleep=time.sleep):
@@ -259,7 +275,7 @@ def _run_checked(flow, info, record_index, mid, mode, times, end, sleep):
             if not completed:
                 print("[精英] 所选范围没有已通关且仍有免费次数的关，跳过，不发送开局请求")
             break
-        tag = "精英·%s" % chosen
+        tag = "精英·%s" % stage_name(chosen)
         if mode in ("card", "stone"):
             full = _confirmed_full_bag(current)
             if full:
@@ -297,7 +313,7 @@ def _run_checked(flow, info, record_index, mid, mode, times, end, sleep):
                 _fail(flow, "扫荡后免费次数变化不符，停止且不重发")
             if type(left) is not int or left != energy - 10:
                 _fail(flow, "扫荡后能量扣除与预期不符，停止且不重发")
-            action = "耗能扫荡完成，剩余速通能量%d" % left
+            action = "耗能扫荡完成，剩余速通能量%d；扫荡奖励：%s" % (left, _reward_summary(reply.get("give")))
             settle_sleep = 1.2
         else:
             # card 与 manual 都只提交协议通关参数，由服务器判定胜负与掉落。
@@ -315,7 +331,9 @@ def _run_checked(flow, info, record_index, mid, mode, times, end, sleep):
             xor = server_rnd ^ rnd
             if _wallet(flow) != wallet:
                 _fail(flow, "开局后点券或元宝变化，已停止")
-            rewards = 0
+            scene_gains, scene_listed = Counter(), Counter()
+            scene_unknown = 0
+            scene_detail = ""
             if mode in ("card", "stone"):
                 drops = created.get("drops")
                 if drops is None:
@@ -324,9 +342,6 @@ def _run_checked(flow, info, record_index, mid, mode, times, end, sleep):
                     _fail(flow, "场景掉落列表格式异常，停止且不继续领取")
                 sleep(CARD_DELAY)
                 # 原版仅 sync 真实返回的非经验掉落，不虚构或补齐奖励。
-                if mode == "stone":
-                    print("[精英] 只捡强化石 · 本场匹配 %d 项，其他场景掉落跳过" %
-                          sum(is_stone_drop(drop) for drop in drops), flush=True)
                 for ordinal, drop in enumerate(drops):
                     if mode == "stone" and not is_stone_drop(drop):
                         continue
@@ -344,7 +359,30 @@ def _run_checked(flow, info, record_index, mid, mode, times, end, sleep):
                     _no_consume(flow, picked, "场景掉落领取出现非预期消耗，停止结算")
                     if _wallet(flow) != wallet:
                         _fail(flow, "领取场景掉落后点券或元宝变化，已停止")
-                    rewards += 1
+                    if picked.get("filtered"):
+                        continue
+                    rows = picked.get("give")
+                    confirmed = reward_counts(rows)
+                    if confirmed:
+                        scene_gains.update(confirmed)
+                        scene_unknown += _unknown_reward_rows(rows)
+                    elif rows is None:
+                        listed = reward_counts([drop])
+                        if listed:
+                            scene_listed.update(listed)
+                        else:
+                            scene_unknown += 1
+                    else:
+                        scene_unknown += _unknown_reward_rows(rows) or 1
+                label = "场景拾取（只捡强化石）" if mode == "stone" else "场景拾取"
+                details = []
+                if scene_gains:
+                    details.append(format_counts(scene_gains))
+                if scene_listed:
+                    details.append("成功领取，场景列表明细：" + format_counts(scene_listed))
+                if scene_unknown:
+                    details.append("%d项领取回执名称或数量明细暂缺" % scene_unknown)
+                scene_detail = label + "：" + ("；".join(details) or "无可拾取奖励")
                 finish_params = {
                     "win": 1, "rnd": xor, "star": 3, "starInfo": 7,
                     "sceneBuffScore": 0, "maxCombo": 0, "killMonsterCnt": 0,
@@ -368,7 +406,7 @@ def _run_checked(flow, info, record_index, mid, mode, times, end, sleep):
                 reset = daily.get("resetTime") if isinstance(daily, dict) else None
                 energy = current.get("sweepEnergy")
                 try:
-                    rewards += _claim_free_card(flow)
+                    card_rows = _claim_free_card(flow)
                 except _ConfirmedFlipRefusal as exc:
                     # The boss settlement succeeded, but the card request
                     # explicitly rejected an unmodified reward. Re-read the
@@ -384,6 +422,8 @@ def _run_checked(flow, info, record_index, mid, mode, times, end, sleep):
                             or type(energy) is not int or energy < 0 or updated.get("sweepEnergy") != energy
                             or _wallet(flow) != wallet):
                         _fail(flow, "免费翻牌明确拒绝（%s），但存档、次数、速通能量或钱包未确认，停止且不重发" % exc)
+                    if scene_detail:
+                        print("[%s] %s" % (tag, scene_detail), flush=True)
                     _stop_local(flow, "免费翻牌明确拒绝：%s；本关已结算、次数及点券元宝已核对，保留已获得奖励，不重发，停止剩余精英轮次" % exc)
                 if _wallet(flow) != wallet:
                     _fail(flow, "翻牌后点券或元宝变化，已停止")
@@ -392,10 +432,16 @@ def _run_checked(flow, info, record_index, mid, mode, times, end, sleep):
             now = _round_record(updated, chosen)
             if now is None or now["dailyCount"] != rec["dailyCount"] + 1:
                 _fail(flow, "结算后免费次数变化不符，停止且不重发")
+            details = [scene_detail] if scene_detail else []
+            if finished.get("give"):
+                details.append("通关奖励：" + _reward_summary(finished.get("give")))
             if flipped:
-                action = "协议通关与首张免费翻牌已核对，收到%d组奖励记录" % rewards
+                details.append("免费首翻：" + _reward_summary(card_rows))
+                action = "协议通关与首张免费翻牌已核对"
             else:
                 action = "协议通关已核对，未翻牌"
+            if details:
+                action += "；" + "；".join(details)
             settle_sleep = 1.2
         current = updated
         spent[chosen] = spent.get(chosen, 0) + 1

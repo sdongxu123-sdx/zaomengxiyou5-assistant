@@ -11,6 +11,7 @@
 
 反作弊: 游戏有 playerCheat 上报。单次、限速、别多号同节奏, 防封号。
 """
+from lanyue_reward_names import format_reward_rows, format_legacy_rewards, stage_name
 import time, random, json, os
 from arena_selection import MODES as ARENA_MODES, choose_opponent, opponent_power
 from collections import defaultdict
@@ -660,7 +661,7 @@ def sweep_forest(flow, info, mid, max_runs=4, *, raise_power_error=False):
         completed += 1
         _agg_drops(bag, result.get("give"))
         print("[神兽森林] 第%d次扫荡成功，剩余速通能量%d，奖励=%s" %
-              (completed, energy, result.get("give") or result.get("drops")))
+              (completed, energy, format_reward_rows(result.get("give") or result.get("drops"))))
         time.sleep(SLEEP)
     print("[神兽森林] 本次扫荡%d次" % completed)
     return dict(bag)
@@ -728,7 +729,7 @@ def sweep_shared(flow, info, mid, max_runs, prefix, pool, limit):
         completed += 1
         _agg_drops(bag, result.get("give"))
         print("[%s] 第%d次扫荡成功，剩余速通能量%d，奖励=%s" %
-              (prefix, completed, energy, result.get("give") or result.get("drops")))
+              (prefix, completed, energy, format_reward_rows(result.get("give") or result.get("drops"))))
         time.sleep(SLEEP)
     print("[%s] 本次扫荡%d次" % (prefix, completed))
     return dict(bag)
@@ -823,7 +824,7 @@ def sweep_nightmare(flow, info, mid, max_runs):
         completed += 1
         _agg_drops(bag, result.get("give"))
         print('[噩梦] 第%d次扫荡成功，剩余速通能量%d、共享次数%d，奖励=%s' %
-              (completed, info["sweepEnergy"], chest_remain(), result.get("give") or result.get("drops")))
+              (completed, info["sweepEnergy"], chest_remain(), format_reward_rows(result.get("give") or result.get("drops"))))
         time.sleep(SLEEP)
     print('[噩梦] 本次扫荡%d次' % completed)
     return dict(bag)
@@ -846,7 +847,7 @@ def claim_vip_gift(flow, info):
     if not isinstance(reply, dict) or reply.get("code") != 200 or reply.get("error"):
         print("[VIP礼包] 领取未成功：%s" % (reply.get("error") if isinstance(reply, dict) else reply))
         return
-    print("[VIP礼包] 领取成功：%s" % reply.get("give"))
+    print("[VIP礼包] 领取成功：%s" % format_reward_rows(reply.get("give")))
     for key in ("everyDaySetting", "everyWeekSetting", "gift"):
         if isinstance(reply.get(key), dict):
             info.setdefault(key, {}).update(reply[key])
@@ -935,7 +936,7 @@ def claim_landing_reward(flow, info, legacy=False):
     give = reply.get("give") or []
     print("[登录有礼] 第 %d 天领取成功：%s" % (
         day + 1,
-        "、".join("%s×%s" % (g.get("subType"), g.get("count")) for g in give) or "无道具"))
+        format_reward_rows(give)))
     if isinstance(reply.get("landingReward"), dict):
         info["landingReward"] = reply["landingReward"]
     return reply
@@ -1027,7 +1028,7 @@ def claim_new_player_rewards(flow, info, claim=True):
             rr = flow.request("scene.questHandler.commitQuest", {"qId": gid})
             if isinstance(rr, dict) and rr.get("code") == 200 and not rr.get("error"):
                 total_claimed += 1
-                print("[新手有礼] day%d 礼包领取成功（Reward %s）" % (day, gv.get("rewardId")))
+                print("[新手有礼] 第%d天礼包领取成功；奖励：%s" % (day, format_reward_rows(rr.get("give") if isinstance(rr,dict) else None)))
                 gst = 3
             else:
                 print("[新手有礼] day%d 礼包领取失败：%s" % (day, rr))
@@ -1168,8 +1169,7 @@ def claim_growth_dungeon_tasks(flow, info, qids=_USE_IDS):
                 print("[成长通关] %s 领奖失败: %s" % (name, reply.get("error") or reply.get("code")))
                 continue
             give = reply.get("give") or []
-            items = ", ".join("%s:%s×%s" % (g.get("type"), g.get("subType"), g.get("count"))
-                              for g in give if isinstance(g, dict)) or "无"
+            items = format_reward_rows(give)
             print("[成长通关] %s 领奖成功: %s" % (name, items))
             for key in ("everyDaySetting", "roleBuff"):
                 if isinstance(reply.get(key), dict) and isinstance(info.get(key), dict):
@@ -1264,8 +1264,7 @@ def _growth_commit(flow, info, qid, name):
         print("[成长挑战] %s 领奖失败: %s" % (name, err))
         return False
     give = r.get("give") or []
-    items = ", ".join("%s:%s×%s" % (g.get("type"), g.get("subType"), g.get("count"))
-                      for g in give if isinstance(g, dict)) or "无"
+    items = format_reward_rows(give)
     print("[成长挑战] %s 领奖成功: %s" % (name, items))
     for key in ("everyDaySetting", "roleBuff", "growthChallenge"):
         if isinstance(r.get(key), dict) and isinstance(info.get(key), dict):
@@ -1524,8 +1523,7 @@ def claim_growth_point_rewards(flow, info):
             continue
         give = r.get("give") or []
         print("[成长积分] 档%s(%s分) 领取成功: %s"
-              % (k, need, ", ".join("%s:%s×%s" % (g.get("type"), g.get("subType"), g.get("count"))
-                                    for g in give if isinstance(g, dict)) or "无"))
+              % (k, need, format_reward_rows(give)))
         if isinstance(r.get("growthChallenge"), dict) and isinstance(info.get("growthChallenge"), dict):
             info["growthChallenge"].update(r["growthChallenge"])
             got = info["growthChallenge"].get("rewards") or {}
@@ -1660,7 +1658,7 @@ def claim_fashion_signin(flow, info):
         return
     if r.get('consume'):
         print("[永久时装] 签到出现非预期消耗：%s" % r.get('consume'))
-    print("[永久时装] 签到成功：%s" % json.dumps(r.get('give') or [], ensure_ascii=False))
+    print("[永久时装] 签到成功：%s" % format_reward_rows(r.get('give')))
 
 
 def claim_fashion_online(flow, info):
@@ -1745,7 +1743,7 @@ def do_devote(flow):
             err = r.get("error") if isinstance(r, dict) else None
             if err:
                 print("[贡献] 档%s 停止: %s" % (tid, err)); break
-            print("[贡献] 档%s 成功: %s" % (tid, r.get("give")))
+            print("[贡献] 档%s 成功: %s" % (tid, format_reward_rows(r.get("give"))))
             time.sleep(SLEEP)
 
 
@@ -1872,7 +1870,7 @@ def battle_arena(flow, handler="arena", label="竞技场", max_rounds=None, info
             print("[%s] 结算停止: %s" % (label, err)); break
         n += 1
         previous_rid = actual_rid
-        print("[%s] 第%d场通关: %s" % (label, n, e.get("give") if isinstance(e, dict) else e))
+        print("[%s] 第%d场通关: %s" % (label, n, format_reward_rows(e.get("give") if isinstance(e, dict) else None)))
         if round_index + 1 < planned_rounds:
             time.sleep(round_wait)
     print("[%s] 共快速通关 %d/%d 次(免费)" % (label, n, limit))
@@ -2159,7 +2157,7 @@ def clear_dungeon(flow, info, mid, label, open_chest=False, quota=None, claim_ca
                 if isinstance(gift,dict) and gift.get('type')=='item':
                     pid=str(gift['subType'])
                     round_card_rewards[pid]=round_card_rewards.get(pid,0)+int(gift.get('count',0))
-            print("[%s] 第%d次免费翻牌: %s" % (label, n, turned.get("give")))
+            print("[%s] 第%d次免费翻牌: %s" % (label, n, format_reward_rows(turned.get("give"))))
         if sale_before is not None:
             from elite_material_sale import sell_round
             from teacher_trial import enter, checked
@@ -2177,10 +2175,10 @@ def clear_dungeon(flow, info, mid, label, open_chest=False, quota=None, claim_ca
             elite_count_after = int((dun.get(str(mid)) or {}).get('dailyCount') or 0)
             if elite_count_after != elite_count_before + 1:
                 raise RuntimeError('[精英] 服务器次数变化不符，停止且不重复计数或重发')
-        print("[%s] 第%d次通关 宝箱%d件" % (label, n, len(chest_drop or [])))
+        print("[%s] 第%d次通关；本轮已领取奖励：%s" % (label, n, format_legacy_rewards(round_rewards)))
         time.sleep(SLEEP)
     if bag:
-        print("[%s] 累计掉落: %s" % (label, dict(bag)))
+        print("[%s] 累计掉落: %s" % (label, format_legacy_rewards(bag)))
     return n, dict(bag)
 
 
@@ -2321,7 +2319,7 @@ def _claim_elite_quests(flow, mids):
                     print("[精英任务] 关%s 任务%s %s" % (mid, qid, err))
                 else:
                     print("[精英任务] 关%s 任务%s 领取成功: %s"
-                          % (mid, qid, json.dumps(r, ensure_ascii=False)[:120]))
+                          % (stage_name(mid), qid, format_reward_rows(r.get("give") if isinstance(r,dict) else None)))
             except Exception as e:
                 print("[精英任务] 关%s 任务%s 异常: %s" % (mid, qid, e))
             time.sleep(SLEEP)
@@ -2431,12 +2429,12 @@ def run_dungeons(flow, info):
             _agg_drops(cbag, r1.get("drops"))
             _agg_drops(cbag, r2.get("drops"))
             done += 1
-            print("[主线自定义] 第%d/%d次 完成 掉落: %s" % (done, custom_times, dict(cbag)))
+            print("[主线自定义] 第%d/%d次 完成 掉落: %s" % (done, custom_times, format_legacy_rewards(cbag)))
             time.sleep(SLEEP)
         # 刷新 dailyCount
         dun2 = info.get("dungeon", {}).get(str(custom_mid), {})
         print("[主线自定义] 完成%d次(计划%d次), dailyCount: %d -> %d, 掉落: %s"
-              % (done, custom_times, dc, dun2.get("dailyCount", 0), dict(cbag)))
+              % (done, custom_times, dc, dun2.get("dailyCount", 0), format_legacy_rewards(cbag)))
         if cbag:
             grand["主线自定义·%s" % custom_mid] = dict(cbag)
 
@@ -2626,7 +2624,7 @@ def run_activity(flow, info):
                     break
                 ok, drops, err = clear_activity_once(flow, mid, label)
                 if ok:
-                    print("[活动] %s 第%d次通关: %s" % (label, round_i+1, drops or "无掉落"))
+                    print("[活动] %s 第%d次通关: %s" % (label, round_i+1, format_legacy_rewards(drops)))
                     if drops:
                         grand[label] = drops
                     rec = dun.setdefault(str(mid), {"id": mid, "dailyCount": 0})
@@ -2676,7 +2674,7 @@ def clear_copy_once(flow, mid, label):
         print("[%s] mid=%s 结算失败: %s" % (label, mid, r2.get("error"))); return False
     print("[%s] mid=%s 通关 dailyCount=%s 掉落=%s"
           % (label, mid, r2.get("dungeon", {}).get("dailyCount"),
-             dict(bag) or "无(首通/任务奖另行结算)"))
+             format_legacy_rewards(bag)))
     return True
 
 
@@ -2887,7 +2885,7 @@ def run_mid_autumn(flow, info):
     elif "boCakeCnt" in r:
         daily["boCakeCnt"] = r["boCakeCnt"]
     print("[中秋博饼] 免费试掷完成，饼档=%s 积分=%s 奖励=%s"
-          % (r.get("bcId"), r.get("points"), r.get("give") or []))
+          % (r.get("bcId"), r.get("points"), format_reward_rows(r.get("give"))))
 
 
 JIN_QIU_ACTIVITY_ID = 2051
@@ -2970,7 +2968,7 @@ def run_jin_qiu(flow, info):
     used_after = daily.get("redPacketFreeGiftDayNum", used + 1)
     give = result.get("give") or result.get("drops") or []
     print("[金秋送福] 金秋蜜意免费开箱完成，今日次数=%s/%d，奖励=%s"
-          % (used_after, JIN_QIU_FREE_MAX, give))
+          % (used_after, JIN_QIU_FREE_MAX, format_reward_rows(give)))
     return True
 
 
@@ -2992,7 +2990,7 @@ def run_cloud_ladder(flow, info):
             if not isinstance(reward, dict) or reward.get("code") != 200 or reward.get("error") or reward.get("consume"):
                 print("[云梯寻宝] 档位%s领奖失败: %s" % (index, reward))
                 break
-            print("[云梯寻宝] 领取达到%s格的奖励: %s" % (threshold, reward.get("give")))
+            print("[云梯寻宝] 领取达到%s格的奖励: %s" % (threshold, format_reward_rows(reward.get("give"))))
             state = reward.get("cloudLadder") or state
             claimed = state.get("reward") or claimed
         return state
@@ -3016,7 +3014,7 @@ def run_cloud_ladder(flow, info):
         used = int(updated.get("cloudLadderCount", used))
         print("[云梯寻宝] 第%s次投掷，服务器点数=%s，当前位置=%s，格子奖励=%s" %
               (roll_num, [row.get("point") for row in operations],
-               ladder.get("pos"), [row.get("give") for row in operations]))
+               ladder.get("pos"), "；".join(format_reward_rows(row.get("give")) for row in operations)))
         ladder = claim_eligible(ladder)
         if int(ladder.get("pos") or 0) >= 120:
             break
@@ -3092,7 +3090,7 @@ def run_stove(flow, info=None):
     if after_used != used + 1 or after_ticket != before_ticket:
         raise RuntimeError("[聚灵池] 核对异常：次数%s→%s；点券%s→%s" % (used, after_used, before_ticket, after_ticket))
     print("[聚灵池] 免费聚灵成功；次数%s→%s；点券%s→%s；奖励%s" %
-          (used, after_used, before_ticket, after_ticket, reply.get("give")))
+          (used, after_used, before_ticket, after_ticket, format_reward_rows(reply.get("give"))))
     return reply
 
 
@@ -3115,7 +3113,7 @@ def buy_mystery_shop(flow):
             raise RuntimeError('神秘商店购买未完成：%s；停止且不重发'%reason)
         bought += 1
         cost = (buy.get('consume') or [{}])[0].get('count')
-        print('[神秘商店] 第%d次（格位%s 商品%s）花灵魂%s -> %s；下次重新查询格位' % (bought,sn,stall[sn],cost,buy.get('give')))
+        print('[神秘商店] 第%d次（格位%s）消耗灵魂%s；购买奖励：%s；下次重新查询格位' % (bought,sn,cost,format_reward_rows(buy.get('give'))))
         time.sleep(SLEEP)
     print('[神秘商店] 共购买%d次（目标%d次）'%(bought,MYSTERY_BUY_TIMES))
 
@@ -3196,7 +3194,7 @@ def run_wanxiang(flow, info):
                 raise RuntimeError("[万象古树] 核对异常：点券%s→%s；次数%s→%s" %
                                    (before_ticket, after_ticket, remain, after_remain))
             print("[万象古树] 第%s次通关；免费次数%s→%s；点券%s；领取%s" %
-                  (number, remain, after_remain, after_ticket, dict(bag)))
+                  (number, remain, after_remain, after_ticket, format_legacy_rewards(bag)))
             with open(DROPS_LOG, "a", encoding="utf-8") as stream:
                 stream.write(json.dumps({"ts": int(time.time()), "drops": {"万象古树": dict(bag)}}, ensure_ascii=False) + "\n")
         finally:
@@ -3291,7 +3289,7 @@ def run_xuanta_event(flow, info):
         if reward.get("code") == 200 and not reward.get("error"):
             verified = task_state()
             if verified and verified.get("status") == 3:
-                print("[玄塔有灵] 奖励领取成功并已核对: %s" % (reward.get("give") or []))
+                print("[玄塔有灵] 奖励领取成功并已核对: %s" % format_reward_rows(reward.get("give")))
             else:
                 print("[玄塔有灵] 领奖返回成功，但任务状态未核对为已领")
         else:
@@ -3432,7 +3430,7 @@ def run_demon_tower(flow, info):
             cur = (e.get("demonTower") or {}).get("cur", {})
             n += 1
             print("[镇妖塔] 第%d场过 layer=%s index=%s 已领取=%s"
-                  % (n, cur.get("layer"), cur.get("index"), dict(bag)))
+                  % (n, cur.get("layer"), cur.get("index"), format_legacy_rewards(bag)))
             if bag:
                 key = ("镇妖塔-第%d场" % n if runs == 1
                        else "镇妖塔-第%d轮-第%d场" % (run_index, n))
@@ -3582,7 +3580,7 @@ def claim_dragon_treasure_tasks(flow, info):
             continue
         claimed += 1
         give = result.get("give") or result.get("drops") or []
-        print("[龙宫寻宝] 任务%s奖励已领取: %s" % (qid, give))
+        print("[龙宫寻宝] 任务%s奖励已领取: %s" % (qid, format_reward_rows(give)))
         time.sleep(SLEEP)
     print("[龙宫寻宝] 已领取%d/%d个已完成任务" % (claimed, len(ready)))
     return claimed
@@ -3663,7 +3661,7 @@ def claim_liveness(flow, info=None):
         if isinstance(rr, dict) and not rr.get("error"):
             give = rr.get("give") or rr.get("drops") or rr
             print("[活跃任务] id%s%s 领取成功: %s"
-                  % (qid, "「%s」" % name if name else "", give))
+                  % (qid, "「%s」" % name if name else "", format_reward_rows(give)))
             n_task += 1
             time.sleep(SLEEP)
         else:
@@ -3700,7 +3698,7 @@ def claim_liveness(flow, info=None):
         err = r.get("error") if isinstance(r, dict) else None
         if err:
             print("[活跃里程碑] id%s 未到点/已领: %s" % (rid, err)); continue
-        print("[活跃里程碑] id%s 领取成功: %s" % (rid, r.get("give") or r.get("drops") or r))
+        print("[活跃里程碑] id%s 领取成功: %s" % (rid, format_reward_rows(r.get("give") or r.get("drops"))))
         time.sleep(SLEEP)
 
 

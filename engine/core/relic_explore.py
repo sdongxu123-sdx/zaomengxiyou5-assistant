@@ -1,4 +1,5 @@
 """手动遗迹选格：特殊事件等待10秒提交成功，与日常任务领奖分离。"""
+from lanyue_reward_names import format_reward_rows
 import argparse,json,contextlib,io,time
 from datetime import datetime
 from pathlib import Path
@@ -90,7 +91,7 @@ def explore(flow,slot,account,mid,act_id,folder=None,sleep=time.sleep):
         if wallet(flow)!=before or state['pages']-after['pages']!=node['cost'] or not record.get('win') or int(after['curId'])!=mid:
             raise RuntimeError('余额、残页或进度未通过核对，不重发')
         report.update(review=False,after=after,result=result);save()
-        print('[遗迹寻宝] 已完成%s；残页%s→%s；奖励%s'%(node['name'],state['pages'],after['pages'],result.get('give',[])),flush=True)
+        print('[遗迹寻宝] 已完成%s；残页%s→%s；奖励%s'%(node['name'],state['pages'],after['pages'],format_reward_rows(result.get('give'))),flush=True)
         return after
     finally:save()
 

@@ -37,12 +37,13 @@ def pet_trial_stage_name(sid):
 
 def reward_name(kind, subtype):
     subtype = str(subtype)
-    table_names = {"item": "Prop", "rune": "Rune", "equip": "Equipment", "equipment": "Equipment"}
+    table_names = {"item": "Prop", "rune": "Rune", "equip": "Equipment", "equipment": "Equipment", "pet": "Pet", "petElf": "PetElf",
+                   "fashion": "Fashion", "card": "Card", "monsterCard": "MonsterCard", "mazeProp": "MazeProp", "feather": "Feather", "formationFlag": "FormationFlag", "buff": "Buff"}
     if kind in table_names:
         label = _name(_table(table_names[kind]).get(subtype))
         if label:
             return label
-    if kind == "coin":
+    if kind in ("coin", "role", "petAttr"):
         for row in _table("ObjectType").values():
             if isinstance(row, dict) and row.get("type") == kind and str(row.get("subType")) == subtype:
                 label = _name(row, "describe")
@@ -79,3 +80,48 @@ def format_items(kind, counts):
 
 def tower_layer_name(segment):
     return "第%d–%d层" % ((segment - 1) * 10 + 1, (segment - 1) * 10 + 5)
+
+
+def format_reward_rows(rows):
+    """Human-readable server receipt. Preserve missing details rather than claiming them."""
+    if isinstance(rows, dict) and {"type", "subType", "count"}.issubset(rows):
+        rows = [rows]
+    if not isinstance(rows, list):
+        return "奖励明细暂缺（仅显示服务器回执）"
+    counts, unknown = Counter(), 0
+    for row in rows:
+        if not isinstance(row, dict):
+            unknown += 1
+            continue
+        kind, subtype, count = row.get("type"), row.get("subType"), row.get("count")
+        if not isinstance(kind, str) or not kind or type(subtype) not in (str, int) or not str(subtype) or type(count) is not int or count <= 0:
+            unknown += 1
+            continue
+        counts[(kind, str(subtype))] += count
+    details = format_counts(counts)
+    if unknown:
+        details += ("；" if details else "") + "%d项名称或数量明细暂缺" % unknown
+    return details or "奖励明细暂缺（仅显示服务器回执）"
+
+
+def format_legacy_rewards(amounts):
+    """Legacy aggregator discarded the type; resolve only unambiguous official IDs."""
+    if not isinstance(amounts, dict):
+        return "奖励明细暂缺（仅显示服务器回执）"
+    details = []
+    for key, amount in amounts.items():
+        if type(amount) is not int or amount <= 0:
+            continue
+        names = set()
+        for table in ("Prop", "Rune", "Equipment", "Pet", "PetElf", "Fashion", "Card", "MonsterCard", "MazeProp"):
+            label = _name(_table(table).get(str(key)))
+            if label:
+                names.add(label)
+        for row in _table("ObjectType").values():
+            if isinstance(row, dict) and row.get("type") in ("coin", "role", "petAttr") and str(row.get("subType")) == str(key):
+                label = _name(row, "describe")
+                if label:
+                    names.add(label)
+        label = next(iter(names)) if len(names) == 1 else "未识别奖励（编号%s）" % key
+        details.append("%s×%d" % (label, amount))
+    return "、".join(details) or "无可核对的奖励明细"

@@ -1,5 +1,6 @@
 """庆典每日任务：复用已验证的战斗、用药、炼丹与在线领奖流程。"""
 
+from lanyue_reward_names import format_reward_rows
 import random
 
 import time
@@ -121,7 +122,7 @@ def run(flow, info, slot, scope='all', allow_spirit_backup=False, password=''):
 
                 r = checked(flow.request('scene.questHandler.commitQuest', {'qId': q['id']}))
 
-                print('[庆典任务] %s领奖：%s' % (rows[key]['name'], r.get('give') or []))
+                print('[庆典任务] %s领奖：%s' % (rows[key]['name'], format_reward_rows(r.get('give'))))
 
 
 
@@ -236,7 +237,7 @@ def run(flow, info, slot, scope='all', allow_spirit_backup=False, password=''):
 
                 if r.get('code') == 200 and not r.get('error'):
 
-                    checked(r); print('[庆典任务] 在线任务领奖：%s' % (r.get('give') or []))
+                    checked(r); print('[庆典任务] 在线任务领奖：%s' % format_reward_rows(r.get('give')))
 
                 else: print('[庆典任务] 在线任务暂不可领奖：%s' % (r.get('error') or r.get('code')))
 

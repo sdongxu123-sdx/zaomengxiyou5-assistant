@@ -1,4 +1,5 @@
 """噩梦宝石盒翻牌：跨周结转，按钥匙机会成本决策。"""
+from lanyue_reward_names import format_reward_rows
 import random
 from functools import lru_cache
 KEY = 101006501
@@ -94,7 +95,7 @@ def claim_cards_gem(flow, info, paid=False, strategy=None):
             give=reply.get('give') or []
             rewards.extend(give)
             hits.append(any(item_id(row)==str(GEM) for row in give))
-            print('[噩梦] 第%s张翻牌奖励%s；实际钥匙消耗%s'%(number,give,actual),flush=True)
+            print('[噩梦] 第%s张翻牌奖励%s；实际钥匙消耗%s'%(number,format_reward_rows(give),actual),flush=True)
             if actual!=required:
                 print('[噩梦] 消耗与预计%s不符，以服务端%s为准，停止后续翻牌'%(required,actual),flush=True)
                 break
