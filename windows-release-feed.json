@@ -1,21 +1,21 @@
 {
-  "tag_name": "v1.3-build11040",
+  "tag_name": "v1.0-build11042",
   "draft": false,
   "prerelease": false,
-  "body": "修复日常任务失败时的隔离、多个玩法的状态与次数判定；新增失败、跳过和未执行日志筛选。",
-  "published_at": "2026-12-31T18:53:20Z",
+  "body": "正式首版 v1.0：融合开发阶段的全部已接入功能；统一真实游戏名称和奖励明细，完善日常执行、日志筛选与明确的单项失败隔离。支持应用内更新，保留原方案。",
+  "published_at": "2026-12-31T19:21:25Z",
   "assets": [
     {
       "name": "Lanyue-Windows-portable.zip",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11040/Lanyue-Windows-portable.zip",
-      "digest": "sha256:e1a4af9db2d52a85774505c5ddc905b3442a8def3a7dba501a12de2a733d1f07",
-      "size": 34743552
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11042/Lanyue-Windows-portable.zip",
+      "digest": "sha256:1c63137b87d49b1ebc6782c9c59426d9545c4f2fcd04b0a6261148189cd46060",
+      "size": 34752775
     },
     {
       "name": "Lanyue-Windows-update.zip",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.3-build11040/Lanyue-Windows-update.zip",
-      "digest": "sha256:79ac72e13d2adab7445e161651e91dd3e10c6e5f3102a7da00590fd5add5456c",
-      "size": 15331050
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11042/Lanyue-Windows-update.zip",
+      "digest": "sha256:5068933bb6c40dd0dea7fefb752864a3ec64a3e859574766da09c24e72d6dfc9",
+      "size": 15340273
     }
   ]
 }
