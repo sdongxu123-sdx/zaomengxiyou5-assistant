@@ -1,15 +1,15 @@
 {
-  "tag_name": "v1.0-build11049",
+  "tag_name": "v1.0-build11051",
   "draft": false,
   "prerelease": false,
-  "body": "v1.0 补丁：全面修复游戏回包中的整数/字符串编号、任务状态与免费次数判定，完善单项失败后的安全续跑和日志证据。1480项隔离回归测试通过。保留原有方案和账号数据。",
-  "published_at": "2026-12-31T20:44:36Z",
+  "body": "v1.0 补丁：执行清单与一键日常统一展示排序；全面细化各玩法奖励日志，展示官方关卡、道具、货币名称及核对数量，精英分开显示场景拾取、通关及免费翻牌。保留原方案和安全执行规则。",
+  "published_at": "2026-12-31T21:09:12Z",
   "assets": [
     {
       "name": "Lanyue-Android.apk",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11049/Lanyue-Android.apk",
-      "digest": "sha256:ac202362fe1819e228fac92d0a5fb23a6cf30417894a3db4ac6e45f98b90a1c9",
-      "size": 36513031
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11051/Lanyue-Android.apk",
+      "digest": "sha256:111fa8ecb6d11ddd9ba407039ffa703601a5f74d3112d815cdb5b13097953ad2",
+      "size": 36517127
     }
   ]
 }

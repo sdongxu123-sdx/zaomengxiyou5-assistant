@@ -1,21 +1,21 @@
 {
-  "tag_name": "v1.0-build11048",
+  "tag_name": "v1.0-build11050",
   "draft": false,
   "prerelease": false,
-  "body": "v1.0 补丁：全面修复游戏回包中的整数/字符串编号、任务状态与免费次数判定，完善单项失败后的安全续跑和日志证据。1480项隔离回归测试通过。保留原有方案和账号数据。",
-  "published_at": "2026-12-31T20:44:35Z",
+  "body": "v1.0 补丁：执行清单与一键日常统一展示排序；全面细化各玩法奖励日志，展示官方关卡、道具、货币名称及核对数量，精英分开显示场景拾取、通关及免费翻牌。保留原方案和安全执行规则。",
+  "published_at": "2026-12-31T21:09:10Z",
   "assets": [
     {
       "name": "Lanyue-Windows-portable.zip",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11048/Lanyue-Windows-portable.zip",
-      "digest": "sha256:bdf58591172744b8f7e6b03a5b8cddbb3b4be9ba803712a8556caf186ad1f055",
-      "size": 34773698
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11050/Lanyue-Windows-portable.zip",
+      "digest": "sha256:959d9c17981715b46a68faeb68235efebfd52afb358172bf5617cc99d1ebb843",
+      "size": 34776206
     },
     {
       "name": "Lanyue-Windows-update.zip",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11048/Lanyue-Windows-update.zip",
-      "digest": "sha256:e5d142e193e18bd083e9b3fcf3fcd3076fbb654407a78b98d8ec64852b6dcb77",
-      "size": 15361196
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11050/Lanyue-Windows-update.zip",
+      "digest": "sha256:dca51a82074dbe5248d7a9807d607a49aea63b888fe598fbaa7c3512541c031c",
+      "size": 15363704
     }
   ]
 }
