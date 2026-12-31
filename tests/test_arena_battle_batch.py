@@ -433,7 +433,7 @@ class ArenaBattleCatalogPolicyTests(unittest.TestCase):
             self.assertEqual(len(task["rules"]), 4)
             self.assertIn("全部剩余免费次数", summarize_options(task, norm))
         self.assertEqual(summarize_options(TASKS["RUN_ARENA"], {"rounds": "2", "opponent": "highest"}), "最多2场 · 优先较高显示战力 · 不花点券续战")
-        self.assertEqual(summarize_options(TASKS["RUN_PET_ARENA"], {"rounds": "10", "opponent": "first"}), "最多10场 · 按首页推荐顺序 · 斗宠需已报名且有阵容")
+        self.assertEqual(summarize_options(TASKS["RUN_PET_ARENA"], {"rounds": "10", "opponent": "first"}), "最多10场 · 按首页推荐顺序 · 斗宠需有阵容")
 
     def test_engine_validation_and_defaults(self):
         engine = LegacyEngine(str(ROOT / "nonexistent-arena-fixture"))

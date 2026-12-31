@@ -219,7 +219,7 @@ class PartyCatalogPolicyTests(unittest.TestCase):
         self.assertEqual(REAL_TASK_KEYS[-11], "RUN_FAIRY_FEED")
         self.assertEqual(REAL_TASK_KEYS[-10], "RUN_PET_COLLECT")
         t = TASKS[KEY]
-        self.assertEqual(t["label"], "秋枫盛典 · 已完成任务与免费普通档领奖")
+        self.assertEqual(t["label"], "限时盛典 · 已完成任务与免费普通档领奖")
         self.assertEqual(t["note"], "只领已完成盛典任务积分与已解锁免费普通档 · 不接取不补做不碰高级档不购买")
         self.assertFalse(t["paid"])
         self.assertEqual(len(t["rules"]), 4)
