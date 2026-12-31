@@ -1,15 +1,15 @@
 {
-  "tag_name": "v1.0-build11043",
+  "tag_name": "v1.0-build11045",
   "draft": false,
   "prerelease": false,
-  "body": "正式首版 v1.0：融合开发阶段的全部已接入功能；统一真实游戏名称和奖励明细，完善日常执行、日志筛选与明确的单项失败隔离。手机独立运行，支持覆盖更新，保留原方案。",
-  "published_at": "2026-12-31T19:22:05Z",
+  "body": "v1.0 补丁：新增按角色显示的仙晶任务领奖和许愿池可选执行方式；改善日常单项中止后的安全恢复及背包仓库合并。原方案不变。",
+  "published_at": "2026-12-31T19:47:32Z",
   "assets": [
     {
       "name": "Lanyue-Android.apk",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11043/Lanyue-Android.apk",
-      "digest": "sha256:7f4db9153be09578186ac064d591f3bb53dbe6e306b5a59ef72d930fe56f0bec",
-      "size": 36492551
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11045/Lanyue-Android.apk",
+      "digest": "sha256:afd41e8d6f5f7e9022ecdb76ed97cbe8bb60aa297a26ea01f31fee38db890dd5",
+      "size": 36508935
     }
   ]
 }
