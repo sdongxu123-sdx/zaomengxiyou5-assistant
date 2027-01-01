@@ -1,14 +1,14 @@
 {
-  "tag_name": "v1.0-build11061",
+  "tag_name": "v1.0-build11063",
   "draft": false,
   "prerelease": false,
-  "body": "v1.0 补丁：一键打造新增仙装独立装备槽、真实配方洗练及强化等级读取，背包装备标注仙装；修复世界与联盟 BOSS 结算成功、退出回包及奖励状态未确认时的误报，防止重复提交。保留原账号、存档和方案；与原 Android 安装签名一致。",
-  "published_at": "2027-01-01T12:19:35Z",
+  "body": "v1.0 补丁：修复一键刷图已载入却误判会话失效；绝煞首通状态准确区分、增加首通设置入口；完善世界 BOSS 已确认结算贡献、排行与奖励次数日志。1575 项离线回归通过。原有账号、存档及方案保留。Android 安装签名与原版一致。",
+  "published_at": "2027-01-01T14:31:45Z",
   "assets": [
     {
       "name": "Lanyue-Android.apk",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11061/Lanyue-Android.apk",
-      "digest": "sha256:49acde24016913ffd88f18de117814a693896274d3bd013b194cf37da826d881",
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11063/Lanyue-Android.apk",
+      "digest": "sha256:2692a99993fd7c8358e92078195199af547033e854987c910fa6052e0f819005",
       "size": 36545799
     }
   ]
