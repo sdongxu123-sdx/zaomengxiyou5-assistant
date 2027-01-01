@@ -4,12 +4,14 @@ import json
 import re
 import time
 import math
+from functools import lru_cache
 from fractions import Fraction
 
 ATTR = dict(hpMax="生命", mpMax="魔法", atk="攻击", phyDef="防御", critical="暴击",
             guardian="守护", hit="命中", dodge="闪避", reHP="回血", reMP="回魔",
             lucky="幸运", toughness="韧性")
 PARTS = ("weapon", "helmet", "armor")
+IMMORTAL_PARTS = {"armor_1": "防具", "helmet_1": "头盔", "weapon_1": "武器", "ornament_1": "饰品"}
 MAX = 50
 
 
@@ -220,7 +222,37 @@ def trade(g, info, changes, flow, send, read, progress, role, part, gate):
     return info
 
 
+@lru_cache(maxsize=12)
+def immortal_table(name):
+    # The separately bundled vendor baseline predates the official immortal set.
+    # Use the workbench's current official cfg, not a merged/guessed vendor row.
+    from engine.core.game_version import config_table_path
+    try:
+        data = json.loads(config_table_path(name).read_text(encoding="utf-8-sig"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+class ImmortalConfig:
+    def __init__(self, base):
+        self.base = base
+        self.item_labels = self
+
+    def table(self, name):
+        return immortal_table(name)
+
+    def name_of(self, key):
+        row = self.table("Prop").get(str(key)) or self.table("Equipment").get(str(key)) or {}
+        return row.get("name")
+
+    def __getattr__(self, name):
+        return getattr(self.base, name)
+
+
 def forge(info, g, role, part):
+    if part in IMMORTAL_PARTS:
+        g = ImmortalConfig(g)
     node = equip(info, role, part)
     item = str(node.get("id"))
     own = g.bag_counts(info)
@@ -228,11 +260,15 @@ def forge(info, g, role, part):
     cfg = table.get(item, {})
     if not node.get("entityId") or cfg.get("part") != part:
         return {}
+    # Official Equipment table identifies publicly available immortal pieces.
+    # The unpublished testing accessory must not enable consuming actions.
+    if part in IMMORTAL_PARTS and g._int(cfg.get("isShowHandbook"), 0) != 1:
+        return {}
     fields = attributes(g, node)
     wash = costs(g, g.table("EquReset").get(item), own) if g._int(cfg.get("isReset"),0)>0 else []
     steps, total, seen = [], {}, set()
     current = item
-    while current not in seen and len(steps) < 20 and g._int(table.get(current, {}).get("isAdvance"),0)>0:
+    while part not in IMMORTAL_PARTS and current not in seen and len(steps) < 20 and g._int(table.get(current, {}).get("isAdvance"),0)>0:
         seen.add(current)
         raw = g.table("EquAdvance").get(current)
         adv = g._advance_row(current)
@@ -294,6 +330,35 @@ def discard(mod, info, slot, p, flow, gate, refresh):
                 message="已核对单根羽毛移除，羽枝 +%d。" % row["resolve_num"])
 
 
+def immortal_rows(info, g, role):
+    """Official independent equipment slots; keep normal equipment/material plan intact."""
+    p = info.get("p%d" % (role + 1)) or {}
+    eq = p.get("equipments") or {}
+    strength = eq.get("strengthPart") or {}
+    result = []
+    for part, label in IMMORTAL_PARTS.items():
+        node = eq.get(part)
+        node = node if isinstance(node, dict) else {}
+        if not node.get("id"):
+            result.append(dict(part=part, label=label, series="immortal", empty=True, name="未装备"))
+            continue
+        item = str(node["id"])
+        cfg = immortal_table("Equipment").get(item, {})
+        known = cfg.get("part") == part
+        lv = (strength.get(part) or {}) if isinstance(strength, dict) else {}
+        row = dict(part=part, label=label, series="immortal", empty=False, id=item,
+                   entityId=str(node.get("entityId") or ""), name=cfg.get("name") if known else "未知仙装（" + item + "）",
+                   level=g._int(lv.get("lv")) if isinstance(lv, dict) else None,
+                   exp=g._int(lv.get("exp")) if isinstance(lv, dict) else None,
+                   warn=[] if known else ["未找到对应仙装配表；仅显示存档记录，不执行操作。"])
+        if known:
+            row["forge"] = forge(info, g, role, part)
+            if not row["forge"]:
+                row["warn"].append("当前仙装未开放或资料不完整，不执行操作。")
+        result.append(row)
+    return result
+
+
 def state(feature, mod, info, slot):
     if feature == "featherBag":
         return feathers(mod, info)
@@ -310,6 +375,7 @@ def state(feature, mod, info, slot):
             for x in r["parts"]:
                 if not x["empty"]:
                     x["forge"] = forge(info, mod, r["index"], x["part"])
+            r["immortalParts"] = immortal_rows(info, mod, r["index"])
     return out
 
 
@@ -331,7 +397,8 @@ def validate(feature, p):
         if action == "advance" and "exchange" in p:
             keys.add("exchange")
             require(type(p["exchange"]) is bool, "置换选项无效。")
-        require(p.get("part") in PARTS)
+        require(p.get("part") in PARTS or (action == "wash" and p.get("part") in IMMORTAL_PARTS),
+                "当前仙装仅支持已核实的普通材料洗练；不支持普通装备进阶。")
         require(type(p.get("count")) is int and 1 <= p["count"] <= (MAX if action == "wash" else 20))
         if action == "wash":
             keys.update(("goals", "power"))

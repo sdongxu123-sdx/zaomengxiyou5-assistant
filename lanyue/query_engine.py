@@ -767,7 +767,7 @@ class ReadOnlyQueryRunner:
                           for row in sale_rows if row["location"] == "bag" and row["id"].isdigit()}
             candidates, eligible = sale_quote(sale_rows, sale_props, ticket, None)
             equipment=raw.get("equipment")
-            safe_equipment=[{"name":redact_text(_text(x.get("name"),42),42),"locked":x.get("locked") if type(x.get("locked")) is bool else None}
+            safe_equipment=[{"name":redact_text(_text(x.get("name"),42),42),"locked":x.get("locked") if type(x.get("locked")) is bool else None, **({"kind":"仙装"} if x.get("kind")=="仙装" else {})}
                             for x in equipment if isinstance(x,dict) and x.get("name")] if isinstance(equipment,list) else None
             sale = {"equipment":safe_equipment,"equip_max":_int(raw.get("equip_max")),"spirit":_int(raw.get("spirit")),"candidates": candidates, "eligible": eligible, "rows": copy.deepcopy(sale_rows), "props": sale_props, "ticket": ticket}
             return self._result(query_id, summary, facts, rows, f"{BLOCKED} 仅列本次返回的有效堆叠，不合并同名物品。锁定状态未知表示存档未返回可判定字段，不代表未加锁；不据此执行任何写入。灵符只统计格数。搜索和翻页不重新查询，不移动或出售物品。", len(rows) < total, inventory_sale=sale)

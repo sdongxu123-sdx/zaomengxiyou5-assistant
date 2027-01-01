@@ -263,14 +263,25 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
             done.wait(max(0, deadline - time.monotonic()))
         if not done.is_set():
             print('[世界Boss] 等待超时，本次未收到结算推送', flush=True)
-        if state['finished'] is not None and flow.game._running:
-            exited = flow.request('scene.worldBossHandler.exitWorldBossCopy', {})
-            print('[世界Boss] 结算后退出：%s' % exited.get('code'), flush=True)
+        exit_confirmed = False
+        if state['finished'] is not None:
+            if flow.game._running:
+                try:
+                    exited = flow.request('scene.worldBossHandler.exitWorldBossCopy', {})
+                    exit_confirmed = isinstance(exited, dict) and str(exited.get('code')) == '200' and not exited.get('error')
+                except Exception:
+                    pass
+            if exit_confirmed:
+                print('[世界Boss] 结算后退出：200', flush=True)
+            else:
+                print('[世界Boss] 退出回包未确认，不重发，请核对实际结算', flush=True)
+        success = state['finished'].get('success') if isinstance(state['finished'], dict) else None
+        if state['finished'] is not None and not (success is True or type(success) is int and success == 1):
+            print('[世界Boss] 结算成功标志未确认，请核对实际奖励', flush=True)
         after = _entry(flow)
         print('[世界Boss] 次数 %s→%s' %
               (count_before, (after.get('worldBoss') or {}).get('count')), flush=True)
-        return bool(not state['attack_failed'] and isinstance(state['finished'], dict)
-                    and state['finished'].get('success'))
+        return bool(not state['attack_failed'] and exit_confirmed and (success is True or type(success) is int and success == 1))
     finally:
         flow.disconnect()
 

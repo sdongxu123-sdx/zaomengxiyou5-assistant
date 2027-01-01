@@ -89,6 +89,7 @@ class ForgeTests(unittest.TestCase):
                        cwd=ROOT, env=dict(os.environ, PYTHONUTF8="1"),check=True)
 
     def test_feather_discard_and_guard(self): self.launch("feather")
+    def test_immortal_independent_slots_wash_and_inventory(self): self.launch("immortal")
     def test_advance_exchange(self): self.launch("trade")
     def test_wash_rejects_exchange_and_missing_stock(self): self.launch("tradeWash")
     def test_reject_unapproved_exchange(self): self.launch("noConsent")
@@ -153,6 +154,51 @@ if __name__ == "__main__":
         with patch("time.sleep"):
             return forge.run(feature, mod, info, 0, p, flow, gate,
                 lambda *_: copy.deepcopy(info if mode in ("mismatch","tradeMismatch") else flow.info), lambda _:None)
+    if mode=="immortal":
+        cfg=forge.immortal_table("Equipment")["113003003"]
+        assert cfg["name"]=="玄虚灵刃" and cfg["part"]=="weapon_1" and cfg["isAdvance"]==0
+        eq=info["p1"]["equipments"]
+        eq["weapon_1"]=dict(id=113003003, entityId="immortal1", atk=97, dodge=49, lucky=49, reHP=2)
+        eq["strengthPart"]={"weapon_1":dict(lv=2,exp=34)}
+        eq["ornament_1"]=dict(id=113100001,entityId="testing")
+        eq["armor_1"]=dict(id=999999999,entityId="unknown")
+        for k in (101003028,101002028,101006084):
+            info["bag"]["item"][str(k)]=dict(id=k,count=100)
+        state=forge.state(feature,g,info,0)
+        role=state["roles"][0]
+        assert len(role["parts"])==3 and any(x["entityId"]=="eq1" for x in role["parts"])
+        rows={x["part"]:x for x in role["immortalParts"]}
+        sword=rows["weapon_1"]
+        assert sword["name"]=="玄虚灵刃" and sword["level"]==2 and sword["exp"]==34
+        assert rows["armor_1"]["name"].startswith("未知仙装") and not rows["armor_1"].get("forge")
+        assert not rows["ornament_1"].get("forge") and rows["helmet_1"]["empty"]
+        f=sword["forge"]
+        assert f["steps"]==[] and {m["id"]:m["need"] for m in f["wash"]}=={"101003028":39,"101002028":39,"101006084":5}
+        assert {x["key"]:x["high"] for x in f["fields"]}=={"atk":168,"dodge":84,"lucky":84,"reHP":2}
+        class ImmortalFlow:
+            def __init__(self): self.info=copy.deepcopy(info); self.sent=[]
+            def request(self,route,body):
+                self.sent.append((route,body.copy()))
+                assert body["entityId"]=="immortal1" and body["index"]==1
+                if route.endswith(".reset"):
+                    assert body["type"]==0
+                    for m in f["wash"]:self.info["bag"]["item"][m["id"]]["count"]-=m["need"]
+                    return {"attr":dict(atk=168,dodge=70,lucky=70,reHP=2)}
+                assert route.endswith(".confirmReset") and body["sure"]==1
+                self.info["p1"]["equipments"]["weapon_1"].update(atk=168,dodge=70,lucky=70,reHP=2)
+                return {"code":200}
+        flow=ImmortalFlow()
+        p=dict(action="wash",role=0,entityId="immortal1",stamp=f["stamp"],part="weapon_1",count=1,power=True,goals={"atk":168})
+        res=forge.run(feature,g,info,0,p,flow,{},lambda *_:copy.deepcopy(flow.info),lambda _:None)
+        assert res["ok"] and len(flow.sent)==2 and flow.info["p1"]["equipments"]["helmet"]==eq["helmet"]
+        try:forge.validate(feature,dict(p,action="advance"))
+        except ValueError:pass
+        else:raise AssertionError("unsupported immortal advance")
+        from engine.core import bag_warehouse
+        with patch.object(bag_warehouse,"_config_table",return_value=forge.immortal_table("Equipment")):
+            inv=bag_warehouse.equipment_rows({"equip":{"i":dict(id=113003003,lock=1),"n":eq["helmet"]}})
+        assert inv[0]=={"name":"玄虚灵刃","locked":True,"kind":"仙装"} and "kind" not in inv[1]
+        sys.exit(0)
     if mode=="progressive":
         fields=[dict(key="hp",low=0,high=100,weight=1),dict(key="def",low=0,high=100,weight=2),
                 dict(key="atk",low=0,high=100,weight=2)]

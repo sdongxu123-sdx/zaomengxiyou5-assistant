@@ -326,11 +326,22 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
             done.wait(max(0, deadline - time.monotonic()))
         if state["finished"] is None and not state["attack_failed"]:
             log("[联盟Boss] 尚未收到结算推送", flush=True)
-        if state["finished"] is not None and flow.game._running:
-            exited = flow.request("scene.leagueHandler.exitLeagueCopy", {})
-            log("[联盟Boss] 结算后退出：%s" % exited.get("code"), flush=True)
-        return bool(not state["attack_failed"] and isinstance(state["finished"], dict)
-                    and state["finished"].get("success"))
+        exit_confirmed = False
+        if state["finished"] is not None:
+            if flow.game._running:
+                try:
+                    exited = flow.request("scene.leagueHandler.exitLeagueCopy", {})
+                    exit_confirmed = isinstance(exited, dict) and str(exited.get("code")) == "200" and not exited.get("error")
+                except Exception:
+                    pass
+            if exit_confirmed:
+                log("[联盟Boss] 结算后退出：200", flush=True)
+            else:
+                log("[联盟Boss] 退出回包未确认，不重发，请核对实际结算", flush=True)
+        success = state["finished"].get("success") if isinstance(state["finished"], dict) else None
+        if state["finished"] is not None and not (success is True or type(success) is int and success == 1):
+            log("[联盟Boss] 结算成功标志未确认，请核对实际奖励", flush=True)
+        return bool(not state["attack_failed"] and exit_confirmed and (success is True or type(success) is int and success == 1))
     finally:
         if joined and state["finished"] is None and flow.game and flow.game._running:
             try:

@@ -72,7 +72,10 @@ def equipment_rows(bag):
             continue
         pid=str(obj["id"])
         name=(table.get(pid) or {}).get("name") or obj.get("name") or ("装备 "+pid)
-        rows.append({"name":name,"locked":lock_state(obj)})
+        row = {"name":name,"locked":lock_state(obj)}
+        if (table.get(pid) or {}).get("part") in {"weapon_1", "armor_1", "helmet_1", "ornament_1"}:
+            row["kind"] = "仙装"
+        rows.append(row)
     return rows
 
 

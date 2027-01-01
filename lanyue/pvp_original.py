@@ -39,6 +39,11 @@ def _counts(text, pattern, count=3):
 
 def _friendly(kind, line):
     """Return (human progress, terminal reason hint) without echoing a line."""
+    if kind in {"world", "union"}:
+        if "退出回包未确认" in line:
+            return "退出回包未确认，未自动重发。", "退出回包未确认，未重发；实际结算请核对。"
+        if "结算成功标志未确认" in line:
+            return "结算成功标志未确认。", "结算成功标志未确认，实际奖励请核对。"
     if kind == "world":
         if "伤害回包未确认" in line:
             return "伤害上报已停止，未自动重发。", "伤害回包未确认，已停止且未重发。"

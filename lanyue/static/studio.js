@@ -3397,11 +3397,11 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     const fact=label=>q?.facts?.find(x=>x.label===label)?.value;
     if(v.bagKind==='装备'){
       const all=q?.inventory_sale?.equipment,max=q?.inventory_sale?.equip_max;
-      const rows=(all||[]).filter(x=>(!v.bagLock||x.locked===true)&&(!word||x.name.toLowerCase().includes(word)));
+      const rows=(all||[]).filter(x=>(!v.bagLock||x.locked===true)&&(!word||x.name.toLowerCase().includes(word)||String(x.kind||'装备').includes(word)));
       const pages=Math.max(1,Math.ceil(rows.length/12)),page=Math.min(pages-1,Math.max(0,v.page[0]));
       const empty=all?'没有匹配的装备':'尚未读到装备栏';
       return `<section style="grid-column:1/-1"><div class="v-stock-top"><b>背包装备</b><small>占格 ${all?.length??'—'} / ${max??'—'} · 不含穿戴中装备</small></div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">${rows.slice(page*12,page*12+12).map(x=>`<div class="v-stock-row"><span class="v-kind">装备</span><span class="v-item">${esc(x.name)}</span><small>${x.locked===true?'已锁定':x.locked===false?'未锁定':'锁定未知'}</small></div>`).join('')||esc(empty)}</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">${rows.slice(page*12,page*12+12).map(x=>`<div class="v-stock-row"><span class="v-kind">${esc(x.kind||'装备')}</span><span class="v-item">${esc(x.name)}</span><small>${x.locked===true?'已锁定':x.locked===false?'未锁定':'锁定未知'}</small></div>`).join('')||esc(empty)}</div>
         <div class="v-pager">${btn('data-bag-page="0:'+(page-1)+'"','‹','','quiet sm',page===0)}${page+1} / ${pages}${btn('data-bag-page="0:'+(page+1)+'"','›','','quiet sm',page===pages-1)}</div></section>`;
     }
     const column=(code,i)=>{
@@ -3734,7 +3734,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.0 · 11058';
+    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.0 · 11060';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(softwareUpdate.error?'<p role="status" style="color:var(--muted);font-size:13px;line-height:1.6">'+esc(softwareUpdate.error)+'</p>':'')+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');

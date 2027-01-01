@@ -209,11 +209,11 @@
     if(role===undefined&&part===undefined&&forgePick){role=forgePick.role;part=forgePick.part;}
     const rs=arr(s.roles), r=rs.find(t=>t.index===role)||rs.find(t=>arr(t.parts).some(x=>x.forge?.stamp))||rs[0];
     if(!r)return '';
-    const list=arr(r.parts).filter(x=>!x.empty),x=list.find(t=>t.part===part)||list.find(t=>t.forge?.stamp)||list[0];
+    const list=arr(r.parts).filter(x=>!x.empty), immortal=arr(r.immortalParts), all=list.concat(immortal), x=all.find(t=>t.part===part)||all.find(t=>t.forge?.stamp)||all[0];
     forgePick={role:r.index,part:x?.part};
     const opts=(rows,key,chosen)=>rows.map(t=>`<option value="${esc(t[key])}" ${t===chosen?'selected':''}>${esc(t.label?t.label+' · ':'')}${val(t.name)}</option>`).join('');
-    const top=`<div class="fg-pick"><label>存档角色<select data-fg-role>${opts(rs,'index',r)}</select></label><label>身上装备<select data-fg-part>${opts(list,'part',x)||'<option>未装备</option>'}</select></label></div>`;
-    if(!x?.forge?.stamp)return top+'<p class="dgr-source">未取得可打造的装备或配表，请核对该角色身上的装备。</p><button class="lx-btn sm primary" data-forge="wash" disabled>开始洗练</button>';
+    const top=`<div class="fg-pick"><label>存档角色<select data-fg-role>${opts(rs,'index',r)}</select></label><label>身上装备<select data-fg-part><optgroup label="普通装备">${opts(list,'part',x)||'<option disabled>未装备</option>'}</optgroup><optgroup label="仙装">${opts(immortal,'part',x)||'<option disabled>未读取</option>'}</optgroup></select></label></div>`;
+    if(!x?.forge?.stamp)return top+`<p class="dgr-source">${x?.empty?'该部位未装备。':'未取得可打造的装备或配表，请核对该角色身上的装备。'}</p>${warnList(x?.warn)}<button class="lx-btn sm primary" data-forge="wash" disabled>开始洗练</button>`;
     const {fields,wash,steps}=x.forge, draft=forgeDraft(r,x);
     const known=fields.length&&fields.every(t=>num(t.value)&&t.value>=t.low&&t.value<=t.high&&num(t.weight)&&t.weight>0);
     const limit=x.forge.washLimit || 0;
@@ -233,11 +233,11 @@
       ${known&&limit?'<button type="button" class="lx-btn sm" data-fg-max>填入上限</button>':''}
       <button type="button" class="lx-btn sm primary" data-forge="wash" disabled>开始洗练</button></div>
       <div data-wash-plan>${washPlan(x.forge,1)}</div></section>
-      <section><h3>装备进阶 <small>${val(x.label)} · 强化 ${val(x.level)}</small></h3>
+      ${x.series==='immortal'?`<section><h3>仙装培养 <small>${val(x.label)} · 部位强化 ${val(x.level,'未读取')}</small></h3><p>${num(x.exp)?'当前强化经验 '+val(x.exp)+'。':''}该系列暂无已开放普通进阶配方；这里只执行已核实的材料洗练。</p>${warnList(x.warn)}</section>`:`<section><h3>装备进阶 <small>${val(x.label)} · 强化 ${val(x.level)}</small></h3>
       ${steps.length?`<label>最终产物<select data-fg-end>${steps.map((t,i)=>`<option value="${i+1}">${val(t.name)} · 进阶 ${i+1} 次</option>`).join('')}</select></label>
       <div data-fg-plan>${stepPlan(steps,1)}</div>`:'<p>已达当前最高阶，或未找到普通材料配方。</p>'}
       ${x.stage?`<p>下一阶材料关 · ${val(x.stage.name)} · ${x.stage.cleared?'已通关':'尚未通关'}${x.runs?' · 估算 '+val(x.runs)+' 轮':''}</p>`:''}
-      ${warnList(x.warn)}</section></div><p class="dgr-source" data-fg-error role="alert"></p>`;
+      ${warnList(x.warn)}</section>`}</div><p class="dgr-source" data-fg-error role="alert"></p>`;
   }
   function exchangeText(rows){
     const totals=new Map();
@@ -322,7 +322,7 @@
   }
   function selection(box){
     const r=activeCache().roles.find(t=>t.index===Number($('[data-fg-role]',box).value));
-    return [r,r.parts.find(t=>t.part===$('[data-fg-part]',box).value)];
+    return [r,arr(r.parts).concat(arr(r.immortalParts)).find(t=>t.part===$('[data-fg-part]',box).value)];
   }
   document.addEventListener('input',e=>{
     const panel=e.target.closest('#growthSlot [data-pet-panel]');
