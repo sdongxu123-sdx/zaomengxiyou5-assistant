@@ -25,6 +25,9 @@ class RuntimeDefaultReuseTests(unittest.TestCase):
                      "DRAGON_MODE", "FIGHT_GM_MODE", "CHRISTMAS_MODE"}
         from lanyue.catalog import BOSS_KEYS
         extra={key.removeprefix('RUN_ACT_')+'_ROUNDS' for key in BOSS_KEYS}
+        self.assertEqual(len(config),83)
+        # New opt-in renewal must default to claim-only; previous keys/values intact.
+        self.assertEqual(config.pop("PET_COLLECT_MODE"), "claim")
         self.assertEqual(len(config),82)
         self.assertTrue(all(config[k]==1 for k in extra))
         config={k:v for k,v in config.items() if k not in extra}
@@ -45,8 +48,9 @@ class RuntimeDefaultReuseTests(unittest.TestCase):
         self.assertEqual(old_digest, "076fd68032833482fa85b034f44f70c98ffb02613faf9112b2eca052eabce1d6")
 
     def test_defaults_have_one_upstream_source_and_explicit_local_patches(self):
-        # 56 个上游默认键（较旧版新增 XBAJIE_MODE/XBAILONG_MODE）+ 8 个懒月隔离补丁。
-        self.assertEqual(len(engine._TOOLBOX_RUNTIME_KEYS), 56)
+        # 57 个内置默认键（新增 PET_COLLECT_MODE）与 26 个隔离安全补丁。
+        self.assertEqual(len(engine._TOOLBOX_RUNTIME_KEYS), 57)
+        self.assertIn("PET_COLLECT_MODE", engine._TOOLBOX_RUNTIME_KEYS)
         self.assertTrue({"XBAJIE_MODE", "XBAILONG_MODE"} <= engine._TOOLBOX_RUNTIME_KEYS)
         self.assertFalse({"XBAJIE_MODE", "XBAILONG_MODE"} & engine._LANYUE_RUNTIME_PATCHES.keys())
         self.assertEqual(len(engine._LANYUE_RUNTIME_PATCHES), 26)

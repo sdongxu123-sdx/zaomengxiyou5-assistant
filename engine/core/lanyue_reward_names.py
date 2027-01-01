@@ -48,6 +48,10 @@ def reward_name(kind, subtype):
             if isinstance(row, dict) and row.get("type") == kind and str(row.get("subType")) == subtype:
                 label = _name(row, "describe")
                 if label:
+                    # ObjectType calls both "活跃度"; the official client separates
+                    # the daily and weekly counters by these exact subtypes.
+                    if kind == "coin" and label == "活跃度":
+                        return {"activePoint": "今日活跃度", "duelPoint": "本周活跃度"}.get(subtype, label)
                     return label
     return "未识别奖励（%s:%s）" % (kind, subtype)
 
@@ -121,7 +125,8 @@ def format_legacy_rewards(amounts):
             if isinstance(row, dict) and row.get("type") in ("coin", "role", "petAttr") and str(row.get("subType")) == str(key):
                 label = _name(row, "describe")
                 if label:
-                    names.add(label)
+                    names.add({"activePoint":"今日活跃度","duelPoint":"本周活跃度"}.get(str(key),label)
+                              if row["type"] == "coin" and label == "活跃度" else label)
         label = next(iter(names)) if len(names) == 1 else "未识别奖励（编号%s）" % key
         details.append("%s×%d" % (label, amount))
     return "、".join(details) or "无可核对的奖励明细"

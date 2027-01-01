@@ -7,6 +7,15 @@ if str(CORE) not in sys.path:sys.path.insert(0,str(CORE))
 from lanyue_reward_names import format_reward_rows, format_legacy_rewards
 
 class RewardLogDetails(unittest.TestCase):
+    def test_daily_and_weekly_activity_counters_have_distinct_names(self):
+        from lanyue_reward_names import format_reward_rows, format_legacy_rewards
+        from unittest.mock import patch
+        rows = {"a": {"type":"coin","subType":"activePoint","describe":"活跃度"},
+                "b": {"type":"coin","subType":"duelPoint","describe":"活跃度"}}
+        with patch("lanyue_reward_names._table", side_effect=lambda name:rows if name=="ObjectType" else {}):
+            self.assertEqual(format_reward_rows([{"type":"coin","subType":"activePoint","count":10},{"type":"coin","subType":"duelPoint","count":10}]),"今日活跃度×10、本周活跃度×10")
+            self.assertEqual(format_legacy_rewards({"activePoint":10,"duelPoint":10}),"今日活跃度×10、本周活跃度×10")
+
     def test_named_receipts_aggregate_and_preserve_missing_quantity(self):
         tables={"Prop":{"101005001":{"name":"万能强化石"}},"ObjectType":{"1":{"type":"coin","subType":"spirit","describe":"灵魂"}}}
         with patch("lanyue_reward_names._table",side_effect=lambda n:tables.get(n,{})):

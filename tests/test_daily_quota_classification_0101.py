@@ -20,6 +20,17 @@ class QuotaClassificationTests(unittest.TestCase):
             with self.subTest(msg=msg):
                 self.assertEqual(classify_task_output(msg,0),{"status":"skipped","message":msg})
 
+    def test_star_maze_confirmed_weekly_reward_already_full(self):
+        msg="[星斗幻境] 本周已领满，跳过挑战和重置"
+        self.assertEqual(classify_task_output(msg,0),{"status":"skipped","message":msg})
+        self.assertEqual(classify_task_output("[真实] "+msg,0)["status"],"skipped")
+        for uncertain in ("[星斗幻境] 无法确认本周已领满，跳过挑战和重置",msg+"；回包异常",
+                          "[未知] 本周已领满，跳过挑战和重置","[星斗幻境] 本周已领满？"):
+            with self.subTest(uncertain=uncertain):
+                self.assertEqual(classify_task_output(uncertain,0)["status"],"failed")
+        self.assertEqual(classify_task_output(msg+"\n[星斗幻境] 结算失败：计数异常",0)["status"],"failed")
+        self.assertEqual(classify_task_output(msg,0,errors=["领奖回包异常"])["status"],"failed")
+
     def test_uncertain_or_contradictory_counts_are_not_relabelled(self):
         for msg in (
             "[聚灵池] VIP8免费次数0/1，跳过（不消耗聚灵石或点券）",

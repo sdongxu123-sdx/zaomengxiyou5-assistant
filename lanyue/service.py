@@ -2968,7 +2968,8 @@ class Workbench:
                     self.storage.append_log("warn", f"[真实] 本轮结束：{total} 项中 {failed_count} 项失败或中止，请核对逐项结果。", run_id)
                 else:
                     self.storage.append_log("success", f"[真实] 本轮结束，共处理 {total} 项。", run_id)
-            if shortages and not active.purchase and record["result"] == "completed" and getattr(active,"quota_revision",None):
+            if (shortages and not active.purchase and record["result"] == "completed"
+                    and getattr(active,"quota_revision",None) and self.ticket_enabled(record.get("routine_scope"))):
                 for row in record["tasks"]:
                     if row["key"] in shortages:
                         row.update(status="stopped", message="次数不足，已停止此项。")

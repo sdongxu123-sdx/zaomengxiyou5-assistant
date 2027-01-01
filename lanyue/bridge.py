@@ -45,6 +45,20 @@ def _display_log(value, current_task=""):
         return "[黑市] 免费刷新次数暂无法读取。"
     if text.startswith("__PET_UTILITY_STATE__"):
         return "[灵宠] 状态已更新。"
+    marker = "__FASHION_ONLINE_STATE__"
+    if text.startswith(marker):
+        try:
+            packet = json.loads(text[len(marker):])
+            elapsed, target = packet.get("estimated_seconds"), packet.get("target_seconds")
+            if type(elapsed) is int and type(target) is int and 0 <= elapsed <= target and target > 0:
+                state = "已领取" if packet.get("claimed") is True else "可领取" if packet.get("ready") is True else "未达到领取条件"
+                return "[时装在线领奖] 当前在线 %d / %d 秒 · %s。" % (elapsed, target, state)
+        except (ValueError, TypeError, AttributeError):
+            pass
+        return "[时装在线领奖] 在线进度暂无法读取。"
+    if text.startswith("== 存档列表 ("):
+        count = re.search(r"共(\d+)槽\) ==$", text)
+        return "== 存档列表 · 共%s个槽位 ==" % count.group(1) if count else "== 存档列表 =="
     # Existing diagnostics keep their original reasons. Only names and
     # absolute report paths are replaced in the presentation event.
     text = text.replace("上古丹方", "炼制丹方")
@@ -197,7 +211,7 @@ class _ProtocolWriter:
         while "\n" in self.buffer:
             line, self.buffer = self.buffer.split("\n", 1)
             self._line(line)
-        if len(self.buffer) > 8000 and not self.buffer.startswith(("__BLACK_MARKET_STATE__", "__PET_UTILITY_STATE__")):
+        if len(self.buffer) > 8000 and not self.buffer.startswith(("__BLACK_MARKET_STATE__", "__PET_UTILITY_STATE__", "__FASHION_ONLINE_STATE__")):
             self._line(self.buffer)
             self.buffer = ""
         return len(value)

@@ -51,6 +51,9 @@ def is_expected_skip(message):
     msg=str(message).strip()
     if any(marker in msg for marker in UNKNOWN_RESULT + ACTION_REQUIRED):
         return False
+    # The runner emits this only after verifying the server weekly reward ledger.
+    if re.fullmatch(r"(?:\[真实\] )?\[星斗幻境\] 本周已领满，跳过挑战和重置", msg):
+        return True
     for pattern, zero_allowed in _QUOTA_SKIP_PATTERNS:
         match=pattern.fullmatch(msg)
         if match:
