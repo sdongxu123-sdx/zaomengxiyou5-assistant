@@ -1648,7 +1648,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 #dailyLog header:active{cursor:grabbing}
 #dailyLog header strong{font-size:13px;flex:1}
 #dailyLog header button{display:grid;place-items:center;cursor:pointer;border:0;background:none;color:inherit;width:25px;height:26px;padding:0;border-radius:6px}
-#dailyLog header button:hover{background:light-dark(var(--ly-daeaff,#daeaff),var(--ly-35527a,#35527a))}
+#dailyLog header button:disabled{opacity:.38;cursor:default}
+#dailyLog header button:not(:disabled):hover{background:light-dark(var(--ly-daeaff,#daeaff),var(--ly-35527a,#35527a))}
 #dailyLog.is-home [data-log-home]{display:none}
 #dailyLog .lx-search-wrap{margin:10px 10px 0}
 #dailyLog .lx-input{font-size:12px;height:31px}

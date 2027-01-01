@@ -20,6 +20,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .service import ConflictError, ValidationError, _ActiveAction
+from .engine import LegacyEngine
 from engine.core.lanyue_boss_telemetry import empty as empty_telemetry, clean_patch as clean_telemetry
 from engine.core.lanyue_boss_live_control import FILE_ENV,TOKEN_ENV,FIELDS as LIVE_FIELDS,clean_state as clean_live,numeric as live_number
 
@@ -225,14 +226,12 @@ class _Controller:
                 rec = self.record
                 if rec is None or rec.get("scope") != scope or req.get("id") != rec.get("id"):
                     raise ConflictError("没有找到当前存档的这次战斗，请刷新后再试。")
-                if rec.get("busy") and self.ctx is not None and self.ctx.token == rec["id"]:
+                if rec.get("busy") and self.ctx is not None and self.ctx.token == rec["id"] and not self.ctx.cancel.is_set():
                     self.ctx.cancel.set()
+                    rec.update(stop_requested=True,message="已请求停止，正在结束原版战斗进程。")
                     proc = getattr(self.ctx, "process", None)
                     if proc is not None and proc.poll() is None:
-                        try:
-                            proc.terminate()
-                        except OSError:
-                            pass
+                        threading.Thread(target=LegacyEngine._terminate,args=(proc,),daemon=True).start()
                 return self.state(scope)
             if cmd=="adjust":
                 rec=self.record;ctx=self.ctx
@@ -326,6 +325,7 @@ class _Controller:
         rec = self.record
         proc = None
         terminal = None
+        command_sent = False
         try:
             engine = b.engine
             env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("ZM5_", "ACCOUNT_")) and k.upper() not in (FILE_ENV,TOKEN_ENV)}
@@ -336,6 +336,8 @@ class _Controller:
                     with b._lock:
                         ctx.live_control_path=Path(folder)/"live-boss-control.json"
                         env.update({FILE_ENV:str(ctx.live_control_path),TOKEN_ENV:ctx.token})
+                if ctx.cancel.is_set():
+                    return
                 proc = subprocess.Popen(
                     [engine.python_exe, "-u", str(WORKER)],
                     env=env, cwd=folder, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -344,9 +346,10 @@ class _Controller:
                 with b._lock:
                     ctx.process = proc
                     if ctx.cancel.is_set():
-                        proc.terminate()
-                with proc.stdin:
-                    proc.stdin.write(json.dumps({"kind": kind, "argv": argv}, ensure_ascii=True) + "\n")
+                        return  # The worker has not received any battle command.
+                    with proc.stdin:
+                        command_sent = True  # A partially written command may still have taken effect.
+                        proc.stdin.write(json.dumps({"kind": kind, "argv": argv}, ensure_ascii=True) + "\n")
                 with proc.stdout:
                     for line in proc.stdout:
                         if not line.startswith(PREFIX):
@@ -360,7 +363,7 @@ class _Controller:
                         if isinstance(msg.get("progress"), str):
                             with b._lock:
                                 rec["progress"] = msg["progress"][:160]
-                                rec["message"] = rec["progress"]
+                                if not ctx.cancel.is_set():rec["message"] = rec["progress"]
                                 if rec["status"] == "starting":
                                     rec["status"] = "running"
                         elif kind in {"world","union"} and isinstance(msg.get("telemetry"),dict):
@@ -421,13 +424,21 @@ class _Controller:
                     proc.wait(timeout=5)
                 except Exception:
                     pass
+            if proc is not None:
+                for stream in (proc.stdin, proc.stdout):
+                    if stream is not None:
+                        try:
+                            stream.close()
+                        except OSError:
+                            pass
             with b._lock:
                 code = terminal.get("code") if isinstance(terminal, dict) else None
                 hint = terminal.get("reason") if isinstance(terminal, dict) and isinstance(terminal.get("reason"), str) else ""
                 hint = hint[:160]
                 if ctx.cancel.is_set():
                     status = "stopped"
-                    message = "已停止原版进程。已产生的场次、伤害或奖励可能仍然生效，请到游戏内核对；不会自动重开。"
+                    message = ("已停止原版进程。已产生的场次、伤害或奖励可能仍然生效，请到游戏内核对；不会自动重开。"
+                               if command_sent else "已在发送战斗命令前停止；本次没有启动游戏对战，不会自动重开。")
                 elif code == 0:
                     status = "done"
                     if kind in {"world", "union"}:

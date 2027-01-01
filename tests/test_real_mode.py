@@ -330,6 +330,53 @@ class RealModeServiceTests(unittest.TestCase):
         self.assertIn("手动停止", stopped["logs"][-1]["message"])
         self.assertEqual(self.bench.bootstrap()["settings"]["mode"], "real")
 
+    def test_stop_cooperative_and_stuck_child_are_bounded(self):
+        self.real_bench()
+        plan = ["RUN_VIP_GIFT", "RUN_DEVOTE"]
+        self.bench.set_plan(plan)
+        for scenario in ("cooperative_cancel", "stuck_cancel"):
+            with self.subTest(scenario=scenario), patch.dict(os.environ, {"LANYUE_FAKE_SCENARIO": scenario}):
+                started = self.bench.start_run()
+                run_id = started["active_run"]["id"]
+                wait_until(lambda: (self.engine.root / "runs" / run_id / "stop.ready").is_file())
+                wait_until(lambda: self.bench.bootstrap()["active_run"]["current_index"] is not None)
+                begin = time.monotonic()
+                requested = self.bench.stop_run(expected_id=run_id)
+                if requested["active_run"]:
+                    self.assertTrue(requested["active_run"]["stop_requested"])
+                done = wait_until(lambda: (lambda x:x if x["active_run"] is None else None)(self.bench.bootstrap()), timeout=10)
+                self.assertLess(time.monotonic()-begin,10)
+                self.assertNotIn(run_id, self.engine._processes)
+                run=next(r for r in done["runs"] if r["id"]==run_id)
+                self.assertEqual((run["status"],run["result"]),("stopped","cancelled"))
+                self.assertEqual([r["status"] for r in run["tasks"]],["stopped","stopped"])
+                self.assertEqual(run["tasks"][1]["message"],"手动停止后未执行")
+                self.assertTrue(any("手动停止后未执行" in log["message"] for log in done["logs"]))
+                self.assertEqual(done["plan"],plan)
+
+    def test_stop_during_prepare_never_launches_child(self):
+        self.real_bench()
+        plan=["RUN_VIP_GIFT"]
+        self.bench.set_plan(plan)
+        prepared=threading.Event();release=threading.Event()
+        original=self.engine._prepare_run
+        def delayed(*a,**k):
+            prepared.set()
+            release.wait(5)
+            return original(*a,**k)
+        with patch.object(self.engine,"_prepare_run",side_effect=delayed), patch("lanyue.engine.subprocess.Popen") as launch:
+            started=self.bench.start_run()
+            self.assertTrue(prepared.wait(3))
+            run_id=started["active_run"]["id"]
+            stopper=threading.Thread(target=self.bench.stop_run,kwargs={"expected_id":run_id})
+            stopper.start()
+            wait_until(lambda:self.bench.bootstrap()["active_run"].get("stop_requested"))
+            release.set()
+            stopper.join(6)
+            self.assertFalse(stopper.is_alive())
+            launch.assert_not_called()
+            self.assertIsNone(self.bench.bootstrap()["active_run"])
+
     def test_single_real_task_does_not_run_other_saved_tasks(self):
         self.real_bench()
         saved_plan = ["RUN_FLUSHOU", "RUN_DEVOTE", "RUN_FOREST", "RUN_VIP_GIFT"]

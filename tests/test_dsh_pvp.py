@@ -423,6 +423,26 @@ class PvpControllerTests(unittest.TestCase):
         self.assertTrue(any("世界BOSS" in row.get("message", "") for row in self.bench.bootstrap().get("logs", [])
                             if isinstance(row, dict)))
 
+    def test_stop_during_spawn_never_sends_battle_command(self):
+        entered=threading.Event();release=threading.Event();owned=[]
+        real_popen=subprocess.Popen
+        def delayed(*a,**k):
+            entered.set();release.wait(4)
+            proc=real_popen(*a,**k);owned.append(proc);return proc
+        with patch.object(pvp.subprocess,"Popen",side_effect=delayed):
+            started=self._start()
+            self.assertTrue(entered.wait(3))
+            token=started["record"]["id"]
+            try:
+                requested=pvp.dispatch(self.bench,{"cmd":"stop","id":token})
+                self.assertTrue(requested["record"]["stop_requested"])
+            finally:release.set()
+            final=self._wait_idle()
+        self.assertEqual(final["status"],"stopped")
+        self.assertEqual(final.get("progress"),"尚未连接。")
+        self.assertIn("没有启动游戏对战",final["message"])
+        self.assertTrue(owned and owned[0].poll() is not None)
+
     def test_running_job_excludes_second_start_and_stop_reports_possible_effects(self):
         self._mode("slow")
         accepted = self._start("duel", params={"matches": 2})

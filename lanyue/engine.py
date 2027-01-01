@@ -945,6 +945,9 @@ class LegacyEngine:
             emit({"type": "failed", "code": "invalid_plan", "message": redact_text(exc)})
             return
 
+        if cancel.is_set():
+            emit({"type": "finished", "report": {"status": "stopped", "tasks": [], "unexecuted": list(plan)}})
+            return
         env = os.environ.copy()
         env["PYTHONUTF8"] = "1"
         env["PYTHONIOENCODING"] = "utf-8"
@@ -973,6 +976,23 @@ class LegacyEngine:
             return
         with self._lock:
             self._processes[run_id] = process
+        exited = threading.Event()
+        # Independently of the HTTP response and stdout (which can block),
+        # watch the per-run cancellation event. This also closes the race
+        # where a stop was requested during preparation or Popen startup.
+        def stop_watchdog():
+            while not exited.wait(.05):
+                if not cancel.is_set():
+                    continue
+                try:
+                    graceful = self.request_stop(run_id)
+                except OSError:
+                    graceful = False
+                if graceful and exited.wait(5):
+                    return
+                self.stop(run_id)
+                return
+        threading.Thread(target=stop_watchdog, name=f"lanyue-cancel-{run_id}", daemon=True).start()
         finished = False
         saw_hello = False
         try:
@@ -1041,6 +1061,7 @@ class LegacyEngine:
         except Exception as exc:
             emit({"type": "failed", "code": "engine_io", "message": "真实执行通道异常：" + redact_text(exc)})
         finally:
+            exited.set()
             if process.poll() is None:
                 self._terminate(process)
             with self._lock:
@@ -1072,19 +1093,13 @@ class LegacyEngine:
 
     def request_stop(self, run_id):
         path=self.root/"runs"/run_id/"stop.request"
-        if not path.with_name("stop.ready").is_file():
+        if not path.parent.is_dir():
             return False
         path.touch()
-        def fallback():
-            with self._lock:
-                current=self._processes.get(run_id)
-            if current is not None and current.poll() is None:
-                self.stop(run_id)
-        import threading
-        timer=threading.Timer(90,fallback)
-        timer.daemon=True
-        timer.start()
-        return True
+        ready = path.with_name("stop.ready").is_file()
+        # The run-owned watchdog handles a bounded fallback if the child
+        # is sleeping or blocked in the transport. No detached 90s timer.
+        return ready
 
     def stop(self, run_id):
         with self._lock:

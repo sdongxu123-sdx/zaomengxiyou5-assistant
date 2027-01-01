@@ -66,19 +66,27 @@ class _FakeProcess:
             yield "[一键刷图] 已停止：第一次副本失败 token=farm-child-secret\n"
         elif self.scenario == "missing_completion":
             yield "[一键刷图] 2/2 完成：passNum 1→2\n"
-        elif self.scenario == "blocked":
+        elif self.scenario in ("blocked", "stubborn"):
             self.terminated.wait(3)
 
     def poll(self):
         return self.returncode
 
     def wait(self, timeout=None):
+        if self.scenario=="stubborn" and self.returncode is None and timeout is not None:
+            import subprocess
+            raise subprocess.TimeoutExpired("fixture",timeout)
         if self.returncode is None:
             self.returncode = 0
         return self.returncode
 
     def terminate(self):
+        if self.scenario=="stubborn":return
         self.returncode = -15
+        self.terminated.set()
+
+    def kill(self):
+        self.returncode=-9
         self.terminated.set()
 
 
@@ -259,6 +267,15 @@ class MainFarmTests(unittest.TestCase):
         state = self.settle()
         self.assertEqual(("stopped", True), (state["status"], state["partial"]))
         self.assertIn("角色、背包和关卡状态均可能已改变", state["summary"])
+
+    def test_stop_stubborn_child_forces_owned_process_exit(self):
+        _FakeProcess.scenario="stubborn"
+        self.wb.farm.start(self.payload(times=3))
+        deadline=time.time()+3
+        while time.time()<deadline and not _FakeProcess.commands:time.sleep(.01)
+        self.wb.farm.stop()
+        state=self.settle()
+        self.assertEqual((state["status"],state["partial"],state["stop_requested"]),("stopped",True,True))
 
     def test_stop_before_launch_never_spawns(self):
         entered = threading.Event()

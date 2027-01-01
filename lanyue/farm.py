@@ -16,7 +16,7 @@ import time
 import uuid
 from pathlib import Path
 
-from .engine import redact_text
+from .engine import LegacyEngine, redact_text
 from .service import ConflictError, EngineNotReady, ValidationError
 
 LOOTS = (
@@ -669,11 +669,16 @@ class MainFarmRunner:
         except Exception as exc:
             with self._lock:
                 fc = record["first_clear"]
-                if fc.get("enabled") and fc.get("state") in ("pending", "challenging", "awaiting_sync"):
-                    fc.update(state="unverified", label=FIRST_CLEAR_LABELS["unverified"], detail="本地执行进程异常，结果待核实")
-                record.update(status="failed", partial=launched or record["completed"] > 0,
-                              summary=f"刷图进程异常（{type(exc).__name__}）；退出前确认提交 {record['completed']} / {record['total']} 次，请先核对游戏。")
-                record["error"] = f"执行进程异常：{type(exc).__name__}；未自动重试。"
+                if ctx["cancel"].is_set():
+                    if fc.get("enabled") and fc.get("state") in ("pending", "challenging", "awaiting_sync"):
+                        fc.update(state="stopped", label=FIRST_CLEAR_LABELS["stopped"], detail="首通确认前已停止；未继续重复挑战")
+                    record.update(status="stopped",partial=launched,summary=f"已手动停止；退出前确认提交 {record['completed']} / {record['total']} 次；已发送请求可能仍生效，请核对游戏。")
+                else:
+                    if fc.get("enabled") and fc.get("state") in ("pending", "challenging", "awaiting_sync"):
+                        fc.update(state="unverified", label=FIRST_CLEAR_LABELS["unverified"], detail="本地执行进程异常，结果待核实")
+                    record.update(status="failed", partial=launched or record["completed"] > 0,
+                                  summary=f"刷图进程异常（{type(exc).__name__}）；退出前确认提交 {record['completed']} / {record['total']} 次，请先核对游戏。")
+                    record["error"] = f"执行进程异常：{type(exc).__name__}；未自动重试。"
         finally:
             if proc is not None:
                 try:
@@ -704,12 +709,11 @@ class MainFarmRunner:
                 raise ConflictError("这批刷图已结束或已更换，请刷新核对。")
             if ctx is None:
                 return self.workbench.bootstrap()
-            ctx["cancel"].set()
-            proc = ctx["process"]
-            if proc is not None and proc.poll() is None:
-                try:
-                    proc.terminate()
-                except OSError:
-                    pass
-            ctx["record"]["summary"] = "已请求停止，正在等待内置刷图进程收尾。"
+            if not ctx["cancel"].is_set():
+                ctx["cancel"].set()
+                ctx["record"]["stop_requested"] = True
+                ctx["record"]["summary"] = "已请求停止，正在等待内置刷图进程收尾。"
+                proc = ctx["process"]
+                if proc is not None and proc.poll() is None:
+                    threading.Thread(target=LegacyEngine._terminate,args=(proc,),daemon=True).start()
         return self.workbench.bootstrap()

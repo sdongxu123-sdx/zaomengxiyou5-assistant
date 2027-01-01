@@ -6,7 +6,7 @@ from collections import deque
 import sys
 from datetime import datetime
 from pathlib import Path
-from my_daily_execution import TaskFlow, BatchFatal, TaskLocalStop, TaskRecoveryStop, FATAL_EXIT, load_shops, run_tasks, classify_task_output
+from my_daily_execution import TaskFlow, BatchFatal, TaskLocalStop, TaskRecoveryStop, check_manual_stop, manual_stop_requested, FATAL_EXIT, load_shops, run_tasks, classify_task_output
 
 
 def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_errors=None):
@@ -43,12 +43,14 @@ def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_
 
     def shared_login(*args, **kwargs):
         nonlocal guard, bound_rid, reported_role_title
+        check_manual_stop()
         if (str(da.UID), int(da.RECORD_INDEX)) != identity:
             raise BatchFatal('账号或存档设置发生变化')
         for attempt in range(2):
             if guard is None:
                 shops = load_shops()
                 try:
+                    check_manual_stop()
                     raw, _ = source_login(*args, **kwargs)
                 except (Exception, SystemExit) as exc:
                     raise BatchFatal('登录失败，未执行后续项目：' + str(exc)) from exc
@@ -110,6 +112,7 @@ def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_
     def execute(key):
         nonlocal guard, running_key
         running_key=key
+        check_manual_stop()
         labels[key] = log_task_name(key, base_labels.get(key,key), log_windows())
         if key in plan_errors or (key in BY_KEY and key not in job_map):
             reason = plan_errors.get(key, '原页面未设置或未确认当前存档的目标')
@@ -184,15 +187,15 @@ def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_
     da.login = shared_login
     try:
         report = run_tasks(keys, execute, halted=lambda: guard is not None and guard.batch_halted, save=save)
-        counts = {name: sum(r['status'] == name for r in report['tasks']) for name in ('complete', 'skipped', 'failed', 'fatal')}
-        print('[我的日常汇总] 成功{complete}、跳过{skipped}、失败{failed}、中止{fatal}；未执行{n}项。记录：{path}'.format(**counts, n=len(report['unexecuted']), path=path), flush=True)
-        problems = [r for r in report['tasks'] if r['status'] in ('failed', 'fatal')]
+        counts = {name: sum(r['status'] == name for r in report['tasks']) for name in ('complete', 'skipped', 'failed', 'fatal', 'stopped')}
+        print('[我的日常汇总] 成功{complete}、跳过{skipped}、失败{failed}、中止{fatal}、手动停止{stopped}；未执行{n}项。记录：{path}'.format(**counts, n=len(report['unexecuted']), path=path), flush=True)
+        problems = [r for r in report['tasks'] if r['status'] in ('failed', 'fatal', 'stopped')]
         if problems or report['unexecuted']:
             print('[我的日常] 以下项目未完成，请补提交后再运行：', flush=True)
             for row in problems:
-                print('  - %s（%s）：%s' % (labels.get(row.get('key'), row.get('key')), '失败' if row['status'] == 'failed' else '中止', row.get('message') or '无详细信息'), flush=True)
+                print('  - %s（%s）：%s' % (labels.get(row.get('key'), row.get('key')), {'failed':'失败','fatal':'中止','stopped':'已停止'}[row['status']], row.get('message') or '无详细信息'), flush=True)
             for key in report['unexecuted']:
-                print('  - %s（未执行）：上一项中止后未执行' % labels.get(key, key), flush=True)
+                print('  - %s（未执行）：%s' % (labels.get(key, key), '手动停止后未执行' if manual_stop_requested() else '上一项中止后未执行'), flush=True)
         else:
             print('[我的日常] 所有项目已完成或正常跳过，无需补提交。', flush=True)
         return report

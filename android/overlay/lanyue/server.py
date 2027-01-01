@@ -422,6 +422,10 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             kwargs = {"expected_id": body["run_id"]} if "run_id" in body else {}
             self._send_json(200, self.server.workbench.stop_run(**kwargs))
             return
+        if path == "/api/logs/clear":
+            body = self._read_json_object()
+            self._send_json(200, self.server.workbench.clear_scope_logs(body.get("scope")))
+            return
         if path == "/api/queries":
             body = self._read_json_object()
             extra={"area":body["area"]} if "area" in body else {}

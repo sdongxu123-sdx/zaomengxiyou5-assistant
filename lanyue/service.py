@@ -2760,7 +2760,7 @@ class Workbench:
                 continue
             status = item.get("status")
             message = str(item.get("message") or "").strip()[:400]
-            mapped = {"running": "active", "complete": "done", "skipped": "skipped", "failed": "failed", "fatal": "failed", "pending": "pending"}.get(status)
+            mapped = {"running": "active", "complete": "done", "skipped": "skipped", "failed": "failed", "fatal": "failed", "pending": "pending", "stopped": "stopped"}.get(status)
             if mapped is None or mapped == row["status"]:
                 if message and message != row.get("message"):
                     row["message"] = message
@@ -2777,6 +2777,9 @@ class Workbench:
             elif mapped == "skipped":
                 suffix = f"（{message}）" if message else ""
                 self.storage.append_log("info", f"[真实] 已跳过：{label}{suffix}", run_id)
+            elif mapped == "stopped":
+                suffix = f"：{message}" if message else ""
+                self.storage.append_log("warn", f"[真实] 已手动停止：{label}{suffix}", run_id)
             elif mapped == "failed":
                 prefix = "已中止" if status == "fatal" else "失败"
                 suffix = f"：{message}" if message else ""
@@ -2838,6 +2841,13 @@ class Workbench:
             if active.cancel.is_set():
                 record["status"] = "stopped"
                 record["result"] = "cancelled"
+                for row in record["tasks"]:
+                    if row["status"] == "pending":
+                        row["status"] = "stopped"
+                        row["message"] = "手动停止后未执行"
+                        self.storage.append_log("warn", f"[真实] - {row['label']}（未执行）：手动停止后未执行", run_id)
+                    elif row["status"] == "stopped" and not row.get("message"):
+                        row["message"] = "已手动停止；如已发送请求，请核对游戏进度后再运行。"
                 if failed_event:
                     record["error"]=failed_event["message"]
                     self.storage.append_log("warn", "[真实] "+failed_event["message"], run_id)
@@ -2940,7 +2950,10 @@ class Workbench:
                 raise ConflictError("运行批次已变化，请刷新。")
             if active is None:
                 return self.bootstrap()
-            active.cancel.set()
+            if not active.cancel.is_set():
+                active.record["stop_requested"] = True
+                active.cancel.set()
+                self.storage.append_log("warn", "已请求停止；禁止继续提交后续请求，正在结束本轮。", active.record["id"])
             worker = active.thread
         if (active.record.get("mode")=="legacy_real" and worker and worker.is_alive()
                 and callable(getattr(self.engine,"request_stop",None))):
@@ -2960,6 +2973,21 @@ class Workbench:
                     pass
             if worker is not None and worker.is_alive():
                 worker.join(timeout=3.5)
+        return self.bootstrap()
+
+    def clear_scope_logs(self, expected_scope):
+        """Remove only the logs displayed for the current save, not its run history."""
+        with self._lock:
+            self._sync_plan_scope_locked()
+            scope = self.storage.current_scope()
+            if not scope or not isinstance(expected_scope, str) or expected_scope != scope:
+                raise ConflictError("当前存档已变化，请刷新后再清空日志。")
+            self._account_idle_locked("清空日志")
+            self.storage.clear_logs(scope=scope)
+            with self.farm._lock:
+                if self.farm._state and self.farm._state.get("scope") == scope:
+                    # Keep the farm receipt and progress; omit it from the log dock.
+                    self.farm._state["logs_cleared"] = True
         return self.bootstrap()
 
     def clear_logs(self):

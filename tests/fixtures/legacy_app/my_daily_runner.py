@@ -12,6 +12,8 @@ from fake_scenarios import FakeGuardStop, prepare, scenario
 
 def run_tasks(ordered_keys, execute, *, halted=lambda: False, save=lambda report: None, log=print):
     report = {"status": "running", "tasks": [], "unexecuted": []}
+    if scenario() in ("cooperative_cancel", "stuck_cancel"):
+        Path(os.environ["LANYUE_STOP_FILE"]).with_name("stop.ready").touch()
     for position, key in enumerate(ordered_keys):
         if halted():
             report["status"] = "stopped"
@@ -25,8 +27,9 @@ def run_tasks(ordered_keys, execute, *, halted=lambda: False, save=lambda report
         try:
             execute(key, row)
         except FakeGuardStop as exc:
-            row["status"] = "fatal"
-            row["message"] = str(exc)
+            if row["status"] != "stopped":
+                row["status"] = "fatal"
+                row["message"] = str(exc)
             report["status"] = "stopped"
             report["unexecuted"] = list(ordered_keys[position + 1:])
             save(report)
@@ -59,6 +62,15 @@ def run_selected(da, keys, tasks, jobs=(), *, login=None, report_dir=None, plan_
             raise FakeGuardStop("模拟：保护层阻止继续")
         if mode in ("slow", "cancel"):
             time.sleep(5)
+        if mode == "cooperative_cancel":
+            flag = Path(os.environ["LANYUE_STOP_FILE"])
+            while not flag.is_file():
+                time.sleep(.02)
+            row["status"] = "stopped"
+            row["message"] = "手动停止本项"
+            raise FakeGuardStop("fixture: manual stop observed")
+        if mode == "stuck_cancel":
+            time.sleep(30)
         print('{"not":"protocol"} raw native text')
 
     def save(report):

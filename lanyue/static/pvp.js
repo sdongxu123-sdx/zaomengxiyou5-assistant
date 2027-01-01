@@ -86,6 +86,7 @@
   }
 
   function busy() { return !!(pvp.record && pvp.record.busy); }
+  function stopping() { return pvp.stopping||!!(busy()&&pvp.record.stop_requested); }
   function formConfig(kind,values){
     const out=defaults(kind);
     for(const key of Object.keys(out))if(values&&Object.hasOwn(values,key)){
@@ -250,7 +251,7 @@
       return `<section class="pvp-output-control pvp-section"><div class="pvp-section-title"><h3>输出调节</h3><small>${running?'其他任务执行中，结束后可编辑。':'与本页执行设置一同保存，确认开始挑战后生效。'}</small></div><fieldset class="pvp-output-form" ${running||pvp.loading?'disabled':''}><legend class="pvp-sr">输出调节参数</legend>${grid(outputFields(kind,config(kind)))}</fieldset></section>`;
     }
     const original=formConfig(kind,pvp.record?.options||config(kind)),draft=liveDraft(kind),{l,fields,values}=draft;
-    const disabled=pvp.adjustBusy||!!l?.pending||pvp.stopping||pvp.loading;
+    const disabled=pvp.adjustBusy||!!l?.pending||stopping()||pvp.loading;
     const items=[field('伤害策略',`<input class="pvp-input" disabled value="${esc(original.damage_mode==='custom'?'自定义期望伤害':'面板估算模型')}">`,'本次模式已固定。')];
     for(const [key,label] of Object.entries(LIVE_FIELDS)){
       const a=fields[key],inactive=l?.mode==='idle'||l?.status==='closed',v=a?values[key]:inactive?'':(l?.current?.[key]??original[key]);
@@ -264,12 +265,12 @@
     if(!board?.isConnected)return;
     const d=liveDraft(pvp.active),result=liveChanges(d);
     const btn=$('[data-pvp-adjust]',board),text=$('[data-pvp-adjust-status]',board);
-    if(btn)btn.disabled=pvp.adjustBusy||!!d.l?.pending||pvp.stopping||!d.l||!!result.error||!Object.keys(result.changes).length;
+    if(btn)btn.disabled=pvp.adjustBusy||!!d.l?.pending||stopping()||!d.l||!!result.error||!Object.keys(result.changes).length;
     if(text)text.textContent=pvp.adjustError||result.error||d.l?.message||'仅在本次已确认范围内调整，不开启新挑战。';
   }
   async function adjustLive(){
     const d=liveDraft(pvp.active),result=liveChanges(d);
-    if(!d.l||pvp.adjustBusy||d.l.pending||pvp.stopping||result.error||!Object.keys(result.changes).length)return;
+    if(!d.l||pvp.adjustBusy||d.l.pending||stopping()||result.error||!Object.keys(result.changes).length)return;
     const lines=Object.entries(result.changes).map(([key,v])=>LIVE_FIELDS[key]+'：'+formatNumber(d.fields[key].value)+' → '+formatNumber(v));
     if(!await window.lyAsk('调整当前挑战输出？\n'+lines.join('\n')+'\n仅本次挑战生效，不修改已保存设置；不会开启新挑战。'))return;
     if(pvp.record?.id!==d.r.id||pvp.record?.live_control?.revision!==d.l.revision||!busy())return;
@@ -319,7 +320,7 @@
     return `<div class="pvp-record ${tone}" data-pvp-record data-pvp-status="${esc(status)}" role="status">
       <div class="pvp-record-mark"><i></i></div>
       <div class="pvp-record-copy"><strong>${esc(title)}</strong><p>${esc(r.message || '')}</p>${busy() && r.progress && r.progress !== r.message ? `<small>${esc(r.progress)}</small>` : ''}${status === 'done' ? '<small>这只是执行进程与回包记录，奖励与结算以游戏内记录为准。</small>' : ''}</div>
-      ${busy()&&(!['world','union'].includes(r.kind)||r.kind!==pvp.active) ? `<button type="button" class="lx-btn outline sm pvp-stop" data-pvp-stop ${pvp.stopping ? 'disabled' : ''}>${stop}${pvp.stopping ? '正在停止…' : '停止本次'}</button>` : ''}
+      ${busy()&&(!['world','union'].includes(r.kind)||r.kind!==pvp.active) ? `<button type="button" class="lx-btn outline sm pvp-stop" data-pvp-stop ${stopping() ? 'disabled' : ''}>${stop}${stopping() ? '正在停止…' : '停止本次'}</button>` : ''}
     </div>`;
   }
 
@@ -353,7 +354,7 @@
     const remaining=kind==='world'?document.querySelector('[data-boss-remaining]')?.dataset.bossRemaining:null;
     const idleHint=remaining==='0'?'剩余挑战为 0，无法进入挑战房间；刷新列表不会获得房间实时排行。':'尚未进入挑战房间；仅刷新列表或读取档位不会获得实时排行，开始挑战并实际进房后更新。';
     const heading=active?(seen?'接收房间实时战况':'正在执行 · 等待实际进房及服务器数据'):(seen?'上次房间记录 · 已停止更新':idleHint);
-    const stopAction=active?`<button type="button" class="lx-btn outline sm pvp-stop" data-pvp-stop ${pvp.stopping?'disabled':''}>${stop}${pvp.stopping?'正在停止…':'停止本次'}</button>`:'';
+    const stopAction=active?`<button type="button" class="lx-btn outline sm pvp-stop" data-pvp-stop ${stopping()?'disabled':''}>${stop}${stopping()?'正在停止…':'停止本次'}</button>`:'';
     return `<section class="pvp-telemetry" aria-label="BOSS房间实时状态"><header class="pvp-telemetry-title"><div><h3 id="pvpTelemetryHeading">房间实时战况 / 输出排行 <span class="pvp-player-count" title="${esc(t?.count_at?dataTime(t.count_at,active):'尚未收到参战人数')}">${count==null?'参战人数 —':'当前 '+count+' 人参战'}</span></h3><small class="${active?'pvp-live-tag':''}">${esc(heading)}</small></div>${stopAction}</header>
       <div class="pvp-telemetry-metrics"><div class="pvp-health"><span>BOSS 血量</span><strong>${formatNumber(hp)} / ${formatNumber(maximum)}</strong>${known?`<progress max="${maximum}" value="${hp}" aria-label="当前BOSS血量"></progress>`:'<div class="pvp-health-empty" aria-hidden="true"></div>'}<small>${esc(t?.health_at?dataTime(t.health_at,active):'尚未收到血量数据')}</small></div>
       <div class="pvp-own-hit"><span>本人伤害占比</span><strong>${percentText}</strong><span class="pvp-self-output" title="${esc(t?.self_at?dataTime(t.self_at,active):'尚未收到本人输出')}">累计输出 ${formatNumber(t?.self_hit)}</span><small>${esc(t?.self_percent_at?dataTime(t.self_percent_at,active):selfKnown&&t?.rankings_at?dataTime(t.rankings_at,active):'尚未收到本人占比')}</small></div></div>
@@ -556,7 +557,7 @@
 
   async function stopJob() {
     const r = pvp.record;
-    if (!r || !r.busy || pvp.stopping) return;
+    if (!r || !r.busy || stopping()) return;
     pvp.stopping = true;pvp.adjustSeq++;const seq=pvp.stateSeq,scope=pvp.scope;
     renderBoard();
     try {
@@ -575,7 +576,7 @@
     const live=event.target.closest('[data-pvp-live-field]');
     if(live&&board?.contains(live)){
       const d=liveDraft(pvp.active),key=live.dataset.pvpLiveField;
-      if(d.fields[key]&&!pvp.adjustBusy&&!d.l?.pending&&!pvp.stopping){d.values[key]=live.value;pvp.adjustError='';refreshAdjustStatus();}
+      if(d.fields[key]&&!pvp.adjustBusy&&!d.l?.pending&&!stopping()){d.values[key]=live.value;pvp.adjustError='';refreshAdjustStatus();}
       return;
     }
     const el = event.target.closest('[data-pvp-field]');
@@ -651,10 +652,10 @@
     board.classList.toggle('pvp-page-hidden',pvp.page==='support');
     for(const el of support)el.classList.toggle('pvp-page-hidden',pvp.page!=='support');
     const running=busy(),toolbarStop=running&&pvp.page==='support';
-    const key=JSON.stringify([pvp.active,pvp.page,toolbarStop,pvp.stopping]);
+    const key=JSON.stringify([pvp.active,pvp.page,toolbarStop,stopping()]);
     if(nav.dataset.key!==key){
       nav.dataset.key=key;
-      nav.innerHTML=`<div class="pvp-page-tabs" role="group" aria-label="页面"><button type="button" data-pvp-page="battle" aria-pressed="${pvp.page==='battle'}">‹ ${['world','union'].includes(pvp.active)?'战况与设置':'对战设置'}</button><button type="button" data-pvp-page="support" aria-pressed="${pvp.page==='support'}">${esc(supportTitles[pvp.active])} ›</button></div>${toolbarStop?`<button type="button" class="lx-btn outline sm pvp-stop" data-pvp-page-stop ${pvp.stopping?'disabled':''}>${stop}${pvp.stopping?'正在停止…':'停止本次'}</button>`:''}`;
+      nav.innerHTML=`<div class="pvp-page-tabs" role="group" aria-label="页面"><button type="button" data-pvp-page="battle" aria-pressed="${pvp.page==='battle'}">‹ ${['world','union'].includes(pvp.active)?'战况与设置':'对战设置'}</button><button type="button" data-pvp-page="support" aria-pressed="${pvp.page==='support'}">${esc(supportTitles[pvp.active])} ›</button></div>${toolbarStop?`<button type="button" class="lx-btn outline sm pvp-stop" data-pvp-page-stop ${stopping()?'disabled':''}>${stop}${stopping()?'正在停止…':'停止本次'}</button>`:''}`;
     }
     if(main.scrollTop!==oldScroll)main.scrollTop=oldScroll;
   }

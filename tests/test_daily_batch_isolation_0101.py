@@ -53,6 +53,24 @@ class BatchRecoveryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td,patch('my_daily_policy.configure',side_effect=configure),patch('activity_availability.disabled_reason',return_value=''),patch.object(runner,'load_shops',return_value={}),redirect_stdout(io.StringIO()):
             report=runner.run_selected(da,['RUN_VIP_GIFT','RUN_DEVOTE'],[('first','RUN_VIP_GIFT',None,False),('second','RUN_DEVOTE',None,False)],report_dir=td)
         return report,flows
+    def test_manual_stop_interrupts_current_task_and_blocks_later_writes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            flag=Path(temp)/"stop.request"
+            def first(flow):
+                flow.request(WRITE,{})
+                flag.touch()
+                try:
+                    flow.request(WRITE,{})
+                except Exception:
+                    self.fail("A broad legacy handler must not swallow manual stop")
+            with patch.dict("os.environ", LANYUE_STOP_FILE=str(flag)):
+                report,flows=self.run_fixture(first,wallet=True)
+        self.assertEqual(report["status"],"stopped")
+        self.assertEqual(report["unexecuted"],["RUN_DEVOTE"])
+        self.assertEqual([row["status"] for row in report["tasks"]],["stopped"])
+        self.assertEqual([raw.calls.count(WRITE) for raw in flows],[1])
+        self.assertTrue(all(x.closed for x in flows))
+
     def test_early_failure_survives_long_output_and_later_tasks_still_run(self):
         def first(flow):
             flow.request(WRITE,{})

@@ -1131,7 +1131,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
 
   /* ── 今日任务 ───────────────────────────────────────────────────── */
   // 方案全局共享；切换执行对象时重新读取已保存方案。
-  const desk = { tasks: [], plan: new Set(), edits: {}, group: '', query: '', busy: false,
+  const desk = { tasks: [], plan: new Set(), edits: {}, group: '', query: '', busy: false, stopPending: '', stopEpoch: 0,
     warning: '', timer: null, logQuery: '', logKind: 'all', uncertain: false };
   const disabled = yes => yes ? 'disabled' : '';
   const selected = yes => yes ? 'selected' : '';
@@ -1450,7 +1450,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     const main=['RUN_ELITE_FREE','RUN_ADVANCED_ELITE'].includes(t.key)?opts.find(o=>o.key==='mode'):opts.find(o=>o!==count && o.choices && o.type!=='multi');
     const other=opts.filter(o=>o!==count && o!==main);
     const rec=receipt(runtime.boot), row=rec?.tasks?.find(a=>a.key===t.key);
-    const status=row && !runtime.boot.active_run && ['pending','active'].includes(row.status) ? '未完成' : progress[row?.status];
+    const status=row?.message==='手动停止后未执行'?'未执行':row && !runtime.boot.active_run && ['pending','active'].includes(row.status) ? '未完成' : progress[row?.status];
     const name=shortTaskName(t);
     const [mark,tone]=taskGlyph(t);
     const brief=taskBrief[t.key]||t.short_summary||name;
@@ -1516,7 +1516,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       </div>
       <div class="lx-daily-foot"><b>${mine?"本页将执行":"方案共选"} ${n} 项${!mine&&n>tasks.filter(t=>desk.plan.has(t.key)).length?`（含 ${n-tasks.filter(t=>desk.plan.has(t.key)).length} 项未显示）`:""}</b><span class="lx-foot-note ${desk.warning?'dy-error':''}">${esc(reason||scopeNote)}</span>
         <div class="lx-daily-foot-actions">
-          ${!scopeId(b)?'<button class="lx-btn primary sm" data-route="account">账号与登录</button>':`${running?`<button class="lx-btn outline sm" data-stop ${disabled(desk.busy)}>停止</button>`:`<button class="lx-btn primary sm" data-batch ${disabled(!canRun()||!n||unavailable.length||(mine&&!b.favorite_pinned))}>${icon('play',13)}${mine?'执行本页所选':'一键执行 · '+n+' 项'}</button>`}`}
+          ${!scopeId(b)?'<button class="lx-btn primary sm" data-route="account">账号与登录</button>':`${running?`<button class="lx-btn outline sm" data-stop ${disabled(stoppingDaily(b))}>${stoppingDaily(b)?'正在停止…':'停止'}</button>`:`<button class="lx-btn primary sm" data-batch ${disabled(!canRun()||!n||unavailable.length||(mine&&!b.favorite_pinned))}>${icon('play',13)}${mine?'执行本页所选':'一键执行 · '+n+' 项'}</button>`}`}
         </div></div></section>`;
   }
   function renderLogs() {
@@ -2271,8 +2271,10 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   const selectField=(id,label,items,value,off=false)=>`<label class="v-field"><span>${esc(label)}</span><select class="lx-select" data-vpick="${id}" ${disabled(off)}>${options(items,value)}</select></label>`;
   const accountBtn=()=>btn('data-route="account"','账号与登录','user','primary');
 
-  const stopDaily=()=>btn('data-stop','停止任务','stop','outline',desk.busy);
-  const stopFarm=()=>btn('data-farm-stop','停止刷图','stop','outline',desk.busy);
+  const stoppingDaily=(b=runtime.boot)=>!!(b?.active_run&&(b.active_run.stop_requested||desk.stopPending===b.active_run.id));
+  const stopDaily=()=>btn('data-stop',stoppingDaily()?'正在停止…':'停止任务','stop','outline',stoppingDaily());
+  const stoppingFarm=(b=runtime.boot)=>!!(b?.farm?.status==='running'&&(b.farm.stop_requested||desk.stopPending===b.farm.id));
+  const stopFarm=()=>btn('data-farm-stop',stoppingFarm()?'正在停止…':'停止刷图','stop','outline',stoppingFarm());
   const syncBtn=()=>btn('data-sync','刷新状态','refresh','outline sm',desk.busy);
   function workIssue(){
     const b=runtime.boot;
@@ -3312,7 +3314,9 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     const hit=el.closest('[data-step],[data-to-main],[data-first-stage],[data-dungeon-go],[data-farm-go],[data-farm-stop],[data-farm-save],[data-brush-help],[data-elite-go],[data-stone-go],[data-vaccept]');
     if(!hit)return false;
     const b=runtime.boot, d=refView.draft, scope=scopeId(b), m=state.modal;
-    if(hit.disabled||desk.busy)return true;
+    if(hit.disabled)return true;
+    if(hit.hasAttribute('data-farm-stop')&&farmRunning()){void stopFarmRun();return true;}
+    if(desk.busy)return true;
     if(m?.kind==='stageLink'&&hit.hasAttribute('data-vaccept')){applyStageLink(m);return true;}
     if(hit.dataset.firstStage&&!farmRunning()){
       const mid=Number(hit.dataset.firstStage),stage=mainStages().find(r=>r.mid===mid),n=passNumber(mid);
@@ -3331,8 +3335,6 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       setStage(Number(hit.dataset.toMain));refView.brushTab='main';renderApp(false);
     }else if(hit.hasAttribute('data-brush-help')){
       state.modal={kind:'help'};renderModal();
-    }else if(hit.hasAttribute('data-farm-stop')&&farmRunning()){
-      void syncDaily('/api/farm/stop','POST',{id:b.farm.id});
     }else if(!canEdit()||dirty())return true;
     else if(hit.hasAttribute('data-farm-save')&&!farmError()){
       void syncDaily('/api/farm/preference','PUT',{scope,settings:{...d,first_clear:d.first_clear===true}});
@@ -3719,7 +3721,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.0 · 11050';
+    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.0 · 11052';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(softwareUpdate.error?'<p role="status" style="color:var(--muted);font-size:13px;line-height:1.6">'+esc(softwareUpdate.error)+'</p>':'')+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');
@@ -4555,14 +4557,33 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     if(/^\[真实\]\s*已跳过[：:]/.test(msg)||/^\[真实\]\s*-\s+.*[（(]跳过[）)]\s*[：:]/.test(msg))return 'skipped';
     return 'other';
   }
+  function logClearLocked(){
+    return !scopeId(runtime.boot)||!!(desk.busy||auth.busy||auth.pending||runtime.boot?.active_run||farmRunning()||queryBusy()||stationBusy()||boatExecRunning()||activeQuote()||native.pending||native.view?.busy||rebirthVoteRunning()||boatExecUi.busy);
+  }
+  async function clearCurrentLog(){
+    const scope=scopeId(runtime.boot);
+    if(logClearLocked())return;
+    if(!await window.lyAsk('清空当前存档的全部运行日志？其他存档、执行记录和日常方案将保留。','清空运行日志','清空日志'))return;
+    if(scope!==scopeId(runtime.boot)||logClearLocked())return showToast('当前状态已变化，请稍后再清空日志。');
+    desk.busy=true;renderApp();
+    try{
+      const b=await apiJson('/api/logs/clear',{method:'POST',body:{scope}});
+      if(scopeId(b)!==scope)throw Error('当前存档已变化，请刷新核对。');
+      adoptBootstrap(b);
+      desk.logQuery='';desk.logKind='all';logFloat.search=false;
+      showToast('当前存档运行日志已清空');
+    }catch(e){showToast(shortError(e));}
+    finally{desk.busy=false;renderApp();}
+  }
   function floatingLog(logs,alerts){
     const body=logs.map(l=>`<div data-log-kind="${logTaskKind(l)}"><time>${esc(l.time)}</time><span class="${l.level==='error'?'dy-error':''}">${esc(l.text)}</span></div>`).join('');
     return `${alerts?`<div class="ly-run-alerts">${alerts}</div>`:''}
       <button type="button" data-log-orb aria-label="展开运行日志" title="运行日志 · 拖动可移动" aria-controls="dailyLog" ${logFloat.open?'hidden':''}>${icon('terminal',20)}</button>
       <aside id="dailyLog" aria-label="运行日志" ${logFloat.open?'':'hidden'}>
         <header data-log-grip title="拖动标题栏移动，双击恢复默认位置">
-          <i class="log-dot ${farmRunning()||runtime.boot?.active_run?'live':''}"></i><strong>运行日志</strong><small>${farmRunning()||runtime.boot?.active_run?'执行中':'等待执行'}</small>
+          <i class="log-dot ${farmRunning()||runtime.boot?.active_run?'live':''}"></i><strong>运行日志</strong><small>${stoppingDaily()||stoppingFarm()?'正在停止':farmRunning()||runtime.boot?.active_run?'执行中':'等待执行'}</small>
           <button type="button" data-search-log aria-label="搜索日志" title="搜索日志">${icon('search',15)}</button>
+          <button type="button" data-log-clear aria-label="清空当前存档日志" title="清空当前存档日志" ${disabled(logClearLocked()||!logs.length)}>${icon('trash',15)}</button>
           <button type="button" data-log-home title="恢复默认位置" aria-label="恢复默认位置"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M8 3v14"/></svg></button>
           <button type="button" data-float-toggle aria-label="收起运行日志" title="收起 (Esc)"><svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8"><path d="M3 10h14"/></svg></button>
         </header>
@@ -4671,7 +4692,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     const ids=new Set([b?.active_run,...(b?.runs||[])].filter(r=>r?.routine_scope && r.routine_scope===scopeId(b)).map(r=>r.id));
     const logs=(b?.logs||[]).filter(l=>ids.has(l.run_id)).map(l=>({text:l.message,time:new Date(l.ts).toLocaleTimeString(),level:l.level}));
     const f=b?.farm;
-    if(f?.id&&f.scope===scopeId(b)){
+    if(f?.id&&f.scope===scopeId(b)&&!f.logs_cleared){
       const rows=[...(f.lines||[]),f.summary];
       if(f.error)rows.push(f.error);
       const last=Date.parse(b.runs?.[0]?.ended_at||b.active_run?.started_at||'');
@@ -4679,7 +4700,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       const chunk=rows.filter(Boolean).map(text=>({text,level:f.status==='failed'?'error':'info',time:'主线'}));
       if(recent)logs.push(...chunk);else logs.unshift(...chunk);
     }
-    if(!logs.length) logs.push(...state.logs);
+    if(!logs.length&&!scopeId(b)) logs.push(...state.logs);
     const alerts=quoteDock()+stationDock()+
       (farmRunning()&&!(state.route==='brush'&&(refView.brushTab==='main'||refView.brushTab==='dungeon'))?`<div class="v-running">${esc(b.farm.stage.name)} · ${b.farm.dungeon?'仅首通 1 场':b.farm.completed+' / '+b.farm.total} ${stopFarm()}</div>`:'');
     return floatingLog(logs,alerts);
@@ -4725,15 +4746,18 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   }
   async function syncDaily(path='/api/bootstrap',method='GET',body) {
     if(desk.busy||auth.busy||auth.pending) return;
+    const stopEpoch=desk.stopEpoch;
     desk.busy=true;
     if(method!=='GET' || !(runtime.boot?.active_run||queryBusy()||farmRunning()))renderApp();
     try{
       const b=await apiJson(path,{method,body});
+      if(method==='GET'&&(stopEpoch!==desk.stopEpoch||desk.stopPending))return; // A stale poll may not undo a stop response.
       if(!b.daily_revision || !Array.isArray(b.catalog?.tasks)) throw Error('服务版本不匹配，请重启工作台');
       adoptBootstrap(b);
       if(path==='/api/secondary')showToast(body.op==='clear'?'已清除本机二级密码':b.secondary?.enabled?'二级密码已启用':'已保存，未启用');
       if(path==='/api/farm/preference') showToast('刷图设置已保存');
     }catch(e){
+      if(method==='GET'&&(stopEpoch!==desk.stopEpoch||desk.stopPending))return;
       if(!e.status || e.status===409 || e.status>=500 || method==='GET') desk.uncertain=true;
       desk.warning=(!e.status && method!=='GET'?'结果不明，请刷新核对。':'')+shortError(e);
       if(e.status===409 || method==='GET') desk.warning+=' 请刷新。';
@@ -4776,10 +4800,31 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     }
   }
   async function pollRun() {
-    if(auth.busy || auth.pending || (state.route==='account'&&!farmRunning()&&!stationBusy()&&!activeQuote()) || desk.busy || state.modal){
+    if(desk.stopPending||auth.busy || auth.pending || (state.route==='account'&&!farmRunning()&&!stationBusy()&&!activeQuote()) || desk.busy || state.modal){
       desk.timer=setTimeout(pollRun,1800); return;
     }
     await syncDaily();
+  }
+  const stopDailyRun=()=>stopActiveExecution(false);
+  const stopFarmRun=()=>stopActiveExecution(true);
+  async function stopActiveExecution(farm){
+    const id=farm?runtime.boot?.farm?.id:runtime.boot?.active_run?.id;
+    if(!id||(farm?stoppingFarm():stoppingDaily()))return;
+    desk.stopPending=id;desk.stopEpoch++;clearTimeout(desk.timer);
+    renderApp();
+    try{
+      // Stop has a dedicated path: a slow GET refresh must never swallow
+      // a manual cancellation, and the exact batch ID prevents stale clicks.
+      const b=await apiJson(farm?'/api/farm/stop':'/api/runs/stop',{method:'POST',body:farm?{id}:{run_id:id}});
+      if(!b.daily_revision || !Array.isArray(b.catalog?.tasks))throw Error('服务版本不匹配，请重启工作台');
+      if(farm?runtime.boot?.farm?.id===id||!farmRunning():runtime.boot?.active_run?.id===id||!runtime.boot?.active_run)adoptBootstrap(b);
+      showToast((farm?b.farm?.id===id&&b.farm.status==='running':b.active_run?.id===id)?'已请求停止，等待执行进程结束。':'已停止本轮任务。');
+    }catch(e){
+      showToast('停止请求未确认：'+shortError(e)+' 请稍后核对。');
+      desk.timer=setTimeout(pollRun,500);
+    }finally{
+      desk.stopPending='';renderApp();
+    }
   }
   async function dailyClick(el) {
     if(el.closest('[data-plan-lock]')){void togglePlanSelectionLock();return true;}
@@ -4792,7 +4837,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     }else if(el.closest('[data-sync]')){
       if(!dirty()||await window.lyAsk('放弃未保存的更改并刷新？')) void syncDaily();
     }else if(el.closest('[data-stop]') && runtime.boot?.active_run){
-      void syncDaily('/api/runs/stop','POST',{run_id:runtime.boot.active_run.id});
+      void stopDailyRun();
     }else if(el.closest('[data-options]')){
       const task=findTask(el.closest('[data-options]').dataset.options);
       state.modal={task,v:values(task)}; renderModal();
@@ -5383,6 +5428,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       return;
     }
     if(target.closest('[data-float-toggle]')){toggleFloatingLog();return;}
+    if(target.closest('[data-log-clear]')){void clearCurrentLog();return;}
     if(target.closest('[data-log-home]')){homeLog();return;}
     const waitToggle=target.closest('[data-wait-toggle]');
     if(waitToggle){

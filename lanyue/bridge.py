@@ -279,6 +279,7 @@ def confirmed_login(da, order, options):
     import game_version as gv
     from teacher_trial import enter
     from lanyue_nightmare_runner import _wallet, _choose_stage
+    from my_daily_execution import ManualStop, check_manual_stop
     original = da.login
     used = False
 
@@ -286,6 +287,7 @@ def confirmed_login(da, order, options):
         nonlocal used
         if used:
             raise RuntimeError("补次授权已经使用，禁止重发")
+        check_manual_stop()
         used = True
         flow, info = original(*args, **kwargs)
         sent = False
@@ -406,6 +408,7 @@ def confirmed_login(da, order, options):
                 raise ValueError("点券不足或余额已变化")
             if time.monotonic()>=order["expires"] or order["stamp"]!=gv.beijing_now().date().isoformat():
                 raise ValueError("补次确认已过期")
+            check_manual_stop()
             sent=True
             if share=="fairy":
                 reply=flow.request("scene.fairyHandler.buyCollectCount",{})
@@ -428,6 +431,12 @@ def confirmed_login(da, order, options):
                 raise RuntimeError("到账或扣款不符")
             print("已核对购买 %d 次，消耗 %d 点券，继续当前任务。" % (qty,total),flush=True)
             return flow,fresh
+        except ManualStop:
+            try:
+                flow.disconnect()
+            except Exception:
+                pass
+            raise
         except Exception as exc:
             try:
                 flow.disconnect()

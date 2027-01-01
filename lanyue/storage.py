@@ -637,10 +637,21 @@ class Storage:
             self._state["task_options"][task_key] = copy.deepcopy(numeric_daily_options(task_key, options) if self._state.get("scope_key") else options)
             self._write_locked()
 
-    def clear_logs(self):
+    def clear_logs(self, *, scope=None):
         with self._lock:
-            self._state["logs"] = []
-            self._write_locked()
+            previous = self._state["logs"]
+            if scope is None:
+                self._state["logs"] = []
+            else:
+                ids = {r["id"] for r in self._state["runs"]
+                       if r.get("routine_scope") == scope and isinstance(r.get("id"), str)}
+                self._state["logs"] = [entry for entry in previous
+                                       if entry.get("run_id") not in ids]
+            try:
+                self._write_locked()
+            except Exception:
+                self._state["logs"] = previous
+                raise
 
     def clear_runs(self):
         with self._lock:

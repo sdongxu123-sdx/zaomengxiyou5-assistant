@@ -276,11 +276,11 @@
 .ly-compact .v-list:not(:has(>.lx-daily-row:nth-of-type(9)))>.lx-daily-row{min-height:51px}
 @media(max-height:700px){.ly-compact .v-list:not(:has(>.lx-daily-row:nth-of-type(9)))>.lx-daily-row{min-height:46px}}
 
-#quickPick{position:fixed;z-index:4500;display:flex;flex-direction:column;width:min(292px,calc(100vw - 18px));border:1px solid light-dark(var(--ly-d9e4f2,#d9e4f2),var(--ly-38516e,#38516e));background:light-dark(#fff,var(--ly-18273c,#18273c));color:light-dark(var(--ly-243951,#243951),var(--ly-e6efff,#e6efff));border-radius:15px;padding:9px;box-shadow:0 12px 35px var(--ly-061b3826,#061b3826),0 2px 6px var(--ly-061b3812,#061b3812);font-size:13px}
+#quickPick{position:fixed;z-index:4500;display:flex;flex-direction:column;width:min(292px,calc(100vw - 18px));border:1px solid light-dark(var(--ly-d9e4f2,#d9e4f2),var(--ly-38516e,#38516e));background:light-dark(#fff,var(--ly-18273c,#18273c));color:light-dark(var(--ly-243951,#243951),var(--ly-e6efff,#e6efff));border-radius:15px;padding:9px;box-shadow:0 12px 35px var(--ly-061b3826,#061b3826),0 2px 6px var(--ly-061b3812,#061b3812);font:400 13px/1.45 var(--ui)}
 #quickPick :is(header,.qp-row,.qp-add,.qp-manage,.qp-person,.qp-create>div){display:flex;align-items:center;gap:10px}
 #quickPick header,#quickPick small,#quickPick p{color:light-dark(var(--ly-63758d,#63758d),var(--ly-a4b8d3,#a4b8d3));font-size:12px}
 #quickPick header{padding:1px 7px 5px 10px;justify-content:space-between}
-#quickPick button:not(.lx-btn){background:none;color:inherit;cursor:pointer;border:none;border-radius:9px;text-align:left}
+#quickPick button:not(.lx-btn){background:none;color:inherit;cursor:pointer;border:none;border-radius:9px;text-align:left;font-family:var(--ui);font-weight:400}
 #quickPick button:not(:disabled):hover,#quickPick .qp-row.qp-on{background:light-dark(var(--ly-ecf4ff,#ecf4ff),var(--ly-233c5e,#233c5e));color:light-dark(var(--ly-235db4,#235db4),var(--ly-95c1ff,#95c1ff))}
 #quickPick button:disabled{cursor:default;opacity:1}
 #quickPick header button,#quickPick .qp-edit{display:grid;place-items:center;width:28px;height:28px;flex:none}
@@ -288,8 +288,10 @@
 #quickPick .qp-list{overflow:auto;scrollbar-width:thin;min-height:0}
 #quickPick .qp-row span{flex:1;min-width:0}
 #quickPick .qp-row :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#quickPick .qp-row b{font-size:13.5px;font-weight:550}
-#quickPick .qp-row small{margin-top:4px}
+#quickPick .qp-row b{font-size:13px;font-weight:500;line-height:1.45}
+#quickPick .qp-row.qp-on b{font-weight:600}
+#quickPick .qp-row.qp-empty b{font-weight:400}
+#quickPick .qp-row small{margin-top:3px;font-weight:400;font-size:11.5px;line-height:1.4}
 #quickPick .qp-row i{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:11px;box-shadow:0 1px 4px var(--ly-18274619,#18274619);border:1px solid light-dark(var(--ly-dae4f0,#dae4f0),var(--ly-405878,#405878));font-style:normal;font-weight:700}
 #quickPick .qp-empty b,#quickPick .qp-edit{color:light-dark(var(--ly-77879c,#77879c),var(--ly-a3b6d1,#a3b6d1))}
 #quickPick .qp-manage{border-top:1px solid var(--line);border-radius:0;padding:10px 10px 6px;margin-top:5px;justify-content:space-between;font-size:12px}

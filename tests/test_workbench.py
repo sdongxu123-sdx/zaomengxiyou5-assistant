@@ -586,16 +586,28 @@ class HttpTests(WorkbenchCase):
                 code, error = self.request_error("POST", "/api/runs", {"task_keys": bad})
                 self.assertEqual((code, error["error"]["code"]), (400, "validation_error"))
         self.assertEqual(self.request("GET", "/api/bootstrap")[2]["runs"], [])
-        _, _, started = self.request("POST", "/api/runs", {"task_keys": ["forest"]})
-        active = started["active_run"]
-        self.assertEqual(active["mode"], "local_demo")
-        self.assertEqual(active["selection"], "single")
-        self.assertEqual((active["total"], [t["key"] for t in active["tasks"]]), (1, ["RUN_FOREST"]))
-        self.assertEqual(active["tasks"][0]["summary"], "手打 · 自动选最高已开启关 · 最多 3 次")
-        self.assertEqual(started["plan"], saved_plan)
-        self.assertEqual(started["task_options"], saved_options)
-        code, error = self.request_error("POST", "/api/runs", {"task_keys": ["RUN_VIP_GIFT"]})
-        self.assertEqual((code, error["error"]["code"]), (409, "conflict"))
+        # Use an explicit gate rather than expecting two HTTP calls to finish
+        # before the 400 ms demonstration run on a busy machine.
+        from unittest.mock import patch
+        gate = threading.Event()
+        worker = self.server.workbench._run_worker
+        def paused(*args):
+            gate.wait(5)
+            return worker(*args)
+        try:
+            with patch.object(self.server.workbench, "_run_worker", side_effect=paused):
+                _, _, started = self.request("POST", "/api/runs", {"task_keys": ["forest"]})
+                active = started["active_run"]
+                self.assertEqual(active["mode"], "local_demo")
+                self.assertEqual(active["selection"], "single")
+                self.assertEqual((active["total"], [t["key"] for t in active["tasks"]]), (1, ["RUN_FOREST"]))
+                self.assertEqual(active["tasks"][0]["summary"], "手打 · 自动选最高已开启关 · 最多 3 次")
+                self.assertEqual(started["plan"], saved_plan)
+                self.assertEqual(started["task_options"], saved_options)
+                code, error = self.request_error("POST", "/api/runs", {"task_keys": ["RUN_VIP_GIFT"]})
+                self.assertEqual((code, error["error"]["code"]), (409, "conflict"))
+        finally:
+            gate.set()
         finished = wait_until(lambda: (lambda s: s if s["active_run"] is None and s["runs"] else None)(self.request("GET", "/api/bootstrap")[2]))
         self.assertEqual((finished["runs"][0]["status"], finished["runs"][0]["selection"]), ("completed", "single"))
         self.assertEqual([t["key"] for t in finished["runs"][0]["tasks"]], ["RUN_FOREST"])

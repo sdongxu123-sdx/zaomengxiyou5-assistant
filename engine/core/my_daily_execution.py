@@ -1,5 +1,6 @@
 """日常逐项执行：普通失败继续，未知消耗与账号变化停止。"""
 import json
+import os
 import re
 from my_daily_policy import FreeDailyFlow, is_readonly_route
 
@@ -85,6 +86,23 @@ def classify_task_output(output, writes, errors=(), skips=()):
 class BatchFatal(RuntimeError):
     pass
 
+class ManualStop(BaseException):
+    """Unwind legacy catch-all Exception handlers to the batch boundary.
+
+    No new request may be sent after a manual stop; a request already sent
+    can still have taken effect and is never automatically replayed.
+    """
+
+
+def manual_stop_requested():
+    return os.path.isfile(os.environ.get("LANYUE_STOP_FILE", ""))
+
+
+def check_manual_stop():
+    if manual_stop_requested():
+        raise ManualStop("已手动停止本项；已发送请求不会撤销，请核对游戏进度后再执行。")
+
+
 class TaskLocalStop(RuntimeError):
     pass
 
@@ -159,6 +177,7 @@ class TaskFlow(FreeDailyFlow):
         self.checkpoint_attempted = False
 
     def before_transport(self,readonly):
+        check_manual_stop()  # Last boundary before an actual game request.
         if not readonly:self.write_attempts += 1
 
     def deny_task(self,message, *, status="failed"):
@@ -210,6 +229,7 @@ class TaskFlow(FreeDailyFlow):
         self.flow.disconnect()
 
     def request(self, route, params=None, *args, **kwargs):
+        check_manual_stop()
         readonly = is_readonly_route(route)
         if self.halted:
             if self.batch_halted:raise BatchFatal((self.halt_reason or '上一请求未确认，停止整批')+'；禁止继续请求')
@@ -269,13 +289,12 @@ class TaskFlow(FreeDailyFlow):
 def run_tasks(keys, execute, *, halted=lambda: False, save=lambda report: None, log=print):
     report = {'status': 'running', 'tasks': [], 'unexecuted': []}
     keys = ordered_tasks(keys)
-    import os
     stop_file=os.environ.get("LANYUE_STOP_FILE","")
     if stop_file:
         from pathlib import Path
         Path(stop_file).with_name("stop.ready").touch()
     for index, key in enumerate(keys):
-        if os.path.isfile(os.environ.get("LANYUE_STOP_FILE","")):
+        if manual_stop_requested():
             report.update(status="stopped",unexecuted=keys[index:])
             save(report)
             return report
@@ -292,6 +311,12 @@ def run_tasks(keys, execute, *, halted=lambda: False, save=lambda report: None, 
             row.setdefault('message', '')
             if row['status'] == 'running':
                 row['status'] = 'complete'
+        except ManualStop as exc:
+            row.update(status='stopped', message=str(exc))
+            report.update(status='stopped', unexecuted=keys[index + 1:])
+            log('[我的日常] ' + str(exc))
+            save(report)
+            return report
         except BatchFatal as exc:
             row.update(status='fatal', message=str(exc))
             report.update(status='stopped', unexecuted=keys[index + 1:])
@@ -310,6 +335,10 @@ def run_tasks(keys, execute, *, halted=lambda: False, save=lambda report: None, 
             row.update(status='failed', message=str(exc))
             log('[我的日常] 本项失败，继续后续：' + key + '：' + str(exc))
         save(report)
+        if manual_stop_requested():
+            report.update(status='stopped', unexecuted=keys[index + 1:])
+            save(report)
+            return report
     report['status'] = 'complete_with_failures' if any(r['status'] == 'failed' for r in report['tasks']) else 'complete'
     save(report)
     return report
