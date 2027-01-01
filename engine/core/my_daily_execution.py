@@ -54,6 +54,9 @@ def is_expected_skip(message):
     # The runner emits this only after verifying the server weekly reward ledger.
     if re.fullmatch(r"(?:\[真实\] )?\[星斗幻境\] 本周已领满，跳过挑战和重置", msg):
         return True
+    # Advanced elite requires a verified first-clear record before repetition.
+    if re.fullmatch(r"(?:\[真实\] )?\[绝煞\]\s*绝煞尚未首通，跳过(?:；请先在一键绝煞中核对首通记录)?", msg):
+        return True
     for pattern, zero_allowed in _QUOTA_SKIP_PATTERNS:
         match=pattern.fullmatch(msg)
         if match:

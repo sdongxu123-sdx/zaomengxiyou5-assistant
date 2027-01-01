@@ -38,6 +38,50 @@ def room_list(flow, boss_id):
     return listed
 
 
+def settlement_summary(result, before_count, after_count, reward_threshold=None):
+    """Only describe confirmed server fields and the official eligibility rule."""
+    hit = telemetry.finite(result.get("hit"))
+    maximum = telemetry.finite(result.get("hpMax"))
+    ratio = hit / maximum if hit is not None and maximum and hit <= maximum else None
+    details = ["挑战已成功结算并退出"]
+    if ratio is not None:
+        details.append(f"贡献 {ratio * 100:.2f}%")
+    rank = telemetry.rank_number(result.get("rank"))
+    if rank is not None:
+        details.append(f"排名第 {rank} 名")
+
+    def reward_confirmed(value):
+        if not isinstance(value, dict) or not all(k in value for k in ("type", "subType", "count")):
+            return False
+        if any(type(value[k]) not in (str, int) or not str(value[k]).strip() for k in ("type", "subType", "count")):
+            return False
+        counts = str(value["count"]).replace(";", ",").split(",")
+        ids = str(value["subType"]).replace(";", ",").split(",")
+        return bool(len(ids) == len(counts) and all(x.strip() for x in ids) and
+                    all(telemetry.finite(n) is not None and telemetry.finite(n) > 0 and int(telemetry.finite(n)) == telemetry.finite(n) for n in counts))
+
+    received = [name for key, name in (("joinReward", "参与奖励"), ("rankReward", "排行奖励"), ("defeatReward", "击败奖励"))
+                if reward_confirmed(result.get(key))]
+    if received:
+        details.append("服务器下发" + "、".join(received) + "记录")
+    threshold = telemetry.finite(reward_threshold, 1)
+    if "排行奖励" not in received:
+        if result.get("rankReward") is None and ratio is not None and threshold and ratio < threshold:
+            details.append(f"未达 {threshold * 100:g}% 门槛，回包无排行奖励")
+        else:
+            details.append("排行奖励未确认")
+
+    def count(value):
+        value = telemetry.finite(value, 1000000)
+        return int(value) if value is not None and int(value) == value else None
+    old, new = count(before_count), count(after_count)
+    if old is not None and new is not None:
+        details.append(f"剩余奖励次数 {old}→{new}")
+    else:
+        details.append("奖励次数前后值未核实")
+    return "；".join(details)
+
+
 def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
         target_percent=5.05, max_seconds=0,
         keepalive_min=0, keepalive_max=10000,
@@ -279,9 +323,17 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
         if state['finished'] is not None and not (success is True or type(success) is int and success == 1):
             print('[世界Boss] 结算成功标志未确认，请核对实际奖励', flush=True)
         after = _entry(flow)
-        print('[世界Boss] 次数 %s→%s' %
-              (count_before, (after.get('worldBoss') or {}).get('count')), flush=True)
-        return bool(not state['attack_failed'] and exit_confirmed and (success is True or type(success) is int and success == 1))
+        after_count = (after.get('worldBoss') or {}).get('count')
+        print('[世界Boss] 次数 %s→%s' % (count_before, after_count), flush=True)
+        confirmed = bool(not state['attack_failed'] and exit_confirmed and (success is True or type(success) is int and success == 1))
+        if confirmed:
+            try:
+                from world_boss_model import _table
+                threshold = (_table("WorldBossHelper").get("1") or {}).get("damage")
+            except (OSError, ValueError, TypeError, AttributeError, KeyError):
+                threshold = None
+            print("[世界Boss] 结算核对：" + settlement_summary(state["finished"], count_before, after_count, threshold), flush=True)
+        return confirmed
     finally:
         flow.disconnect()
 

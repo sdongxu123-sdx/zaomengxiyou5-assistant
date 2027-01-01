@@ -101,6 +101,22 @@ class AdvancedEliteTests(unittest.TestCase):
                 elif reason=="energy":f.info["sweepEnergy"]=9
                 elif reason=="unlocked":del f.info["dungeon"]["30060"]
                 self.assertEqual(self.go(f),0);self.assertEqual(f.writes,[])
+    def test_bad_record_does_not_report_verified_no_first_clear(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from my_daily_execution import classify_task_output
+        for bad in (None, [], {"id":a.MID,"passNum":"bad"}, {"id":999,"passNum":1}):
+            f=Flow();f.info["dungeon"][str(a.MID)]=bad
+            out=StringIO()
+            with redirect_stdout(out):self.assertEqual(self.go(f),0)
+            self.assertEqual(f.writes,[])
+            self.assertEqual(classify_task_output(out.getvalue(),0)["status"],"failed")
+        f=Flow();del f.info["dungeon"][str(a.MID)]
+        out=StringIO()
+        with redirect_stdout(out):self.assertEqual(self.go(f),0)
+        self.assertEqual(f.writes,[])
+        self.assertEqual(classify_task_output(out.getvalue(),0)["status"],"skipped")
+
     def test_anomalies_stop_without_retry(self):
         for fault in ("remain","wallet","energy","reply"):
             with self.subTest(fault=fault):

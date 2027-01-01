@@ -1,5 +1,6 @@
 import copy
 import json
+import os
 import sys
 import tempfile
 import threading
@@ -46,9 +47,11 @@ class _Workbench:
 class _FakeProcess:
     scenario = "done"
     commands = []
+    environments = []
 
     def __init__(self, command, **kwargs):
         self.__class__.commands.append(list(command))
+        self.__class__.environments.append(dict(kwargs.get("env", {})))
         self.returncode = None
         self.terminated = threading.Event()
         self.stdout = iter(self._lines())
@@ -130,6 +133,7 @@ class MainFarmTests(unittest.TestCase):
         self.wb.farm = MainFarmRunner(self.wb)
         self.runner = self.wb.farm
         _FakeProcess.commands = []
+        _FakeProcess.environments = []
         _FakeProcess.scenario = "done"
         self.patcher = patch("lanyue.farm.subprocess.Popen", _FakeProcess)
         self.patcher.start()
@@ -149,6 +153,38 @@ class MainFarmTests(unittest.TestCase):
                 return snap
             time.sleep(0.01)
         self.fail("fake farm process did not settle")
+
+    def test_worker_inherits_only_local_session_marker_and_rejects_revocation(self):
+        folder = self.root / "local-session"
+        folder.mkdir()
+        token = "a" * 32
+        (folder / "current").write_text(token, encoding="ascii")
+        with patch.dict(os.environ, {"LANYUE_PLAY_SESSION_DIR": str(folder),
+                                     "LANYUE_PLAY_SESSION_TOKEN": token,
+                                     "UNRELATED_TOKEN": "sensitive", "ZM5_PASSWORD": "sensitive",
+                                     "UNRELATED_COOKIE": "sensitive", "UNRELATED_SECRET": "sensitive"}):
+            self.runner.start(self.payload())
+            self.settle()
+        env = _FakeProcess.environments[-1]
+        self.assertEqual(env["LANYUE_PLAY_SESSION_DIR"], str(folder))
+        self.assertEqual(env["LANYUE_PLAY_SESSION_TOKEN"], token)
+        for name in ("UNRELATED_TOKEN", "ZM5_PASSWORD", "UNRELATED_COOKIE", "UNRELATED_SECRET"):
+            self.assertNotIn(name, env)
+        # Verify the real session guard against the exact environment captured
+        # from the mocked child process; no game login.
+        from importlib import import_module
+        with patch.object(sys, "path", [str(self.core), *sys.path]):
+            guard = import_module("pypomelo.session_guard")
+        with patch.dict(os.environ, env, clear=True):
+            guard.check()
+            guard.invalidate("kicked")
+            with self.assertRaises(guard.SessionInvalidated):
+                guard.check()
+        (folder / "invalid-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").unlink()
+        env.pop("LANYUE_PLAY_SESSION_TOKEN")
+        with patch.dict(os.environ, env, clear=True):
+            with self.assertRaises(guard.SessionInvalidated):
+                guard.check()
 
     def test_catalog_is_bundled_real_stage_data(self):
         catalog = self.runner.catalog()

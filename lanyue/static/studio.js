@@ -2700,18 +2700,19 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     const v=values(t),on=desk.plan.has(t.key),p=b.clear_execution;
     const issue=elite?eliteIssue(v):blocked(t.key);
     const running=b.active_run,rec=receipt(b),row=rec?.tasks?.find(r=>r.key===t.key);
+    const advancedFirst=advanced&&b.farm_catalog?.dungeon_kinds?.find(k=>k.key==='advanced')?.stages?.find(s=>Number(s.mid)===Number(v.stage));
     const modeHint=(elite||advanced)?(v.mode==='sweep'?'每次消耗 10 点速通能量，不翻牌':v.mode==='stone'?'场景只捡强化石，跳过其他掉落；结算后免费首翻，翻牌奖励全留':v.mode==='card'?'结算后只翻首张免费牌，不续翻':'只通关，不翻牌'):'';
     const problem=workIssue()||issue||(elite?(!p?.available?p?.reason||'精英策略未就绪':''):!on&&t.paid?'涉及点券，请先勾选':'');
     const info=issue||desk.warning||(running?`执行进度 ${running.completed} / ${running.total}`:problem||((elite||advanced)?'单独执行，不更改日常勾选':'只执行当前副本，不连带其他任务'));
     const opt=elite||advanced?'':selectField('common','副本',list.map(x=>[x.key,shortTaskName(x)]),t.key);
     const body=`<div class="v-grid ${elite||advanced?'v-elite-layout':''}">${opt}${elite||advanced?eliteFields(t,v):taskFields(t,v)}</div>
       ${elite?`<div class="v-sub">${v.mode==='sweep'&&String(v.sweep_list||'').trim()?'以逐关清单和预算为准':v.stage==='auto'?'自动只打最高可挑战的一关':v.end==='same'?'只打所选关卡':'按起止关顺序挑战，跳过未通关或次数已用完的关'} · ${modeHint}</div>`:
-       advanced?`<div class="v-sub">只打所选关卡 · 每日共享免费宝箱 6 次 · ${modeHint}</div>`:''}
+       advanced?`<div class="v-sub">只打所选关卡 · 每日共享免费宝箱 6 次 · ${modeHint} · 未首通时先核对首通记录</div>`:''}
       ${joinDaily(t)}
       ${row?`<div class="v-receipt"><strong>${running?'':'上次 · '}${esc(progress[row.status]||'待核对')}</strong><span>${esc(row.message||row.summary||'')}</span></div>`:''}`;
     const run=elite?btn('data-elite-go','执行精英','play','primary',!!problem||!canEdit()||p?.scope!==scopeId(b)):
       btn(`data-one="${esc(t.key)}"`,advanced?'执行绝煞':'单独执行','play','primary',!!problem||!canRun());
-    return card(elite||advanced?'shield':'layers',title,body,(elite?btn('data-ref-tab="stones"','万能强化石','arrowRight','outline sm'):'')+btn(`data-options="${t.key}"`,'说明与设置','info','quiet sm'),
+    return card(elite||advanced?'shield':'layers',title,body,(elite?btn('data-ref-tab="stones"','万能强化石','arrowRight','outline sm'):advancedFirst?btn(`data-ref-tab="dungeon" data-first-kind="advanced" data-first-mid="${esc(advancedFirst.mid)}"`,'首通设置','arrowRight','outline sm'):'')+btn(`data-options="${t.key}"`,'说明与设置','info','quiet sm'),
       msg(info,desk.warning||issue?'dy-error':'')+`<div class="v-actions">${(!activeProfile()||running||farmRunning()||desk.uncertain)?fallbackButtons():run}</div>`);
   }
   let rebirthVoteDraft={request:'',selection:[]};
@@ -3734,7 +3735,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.0 · 11060';
+    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.0 · 11062';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(softwareUpdate.error?'<p role="status" style="color:var(--muted);font-size:13px;line-height:1.6">'+esc(softwareUpdate.error)+'</p>':'')+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');
@@ -5692,7 +5693,12 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       goSection('tools');gameSub.tools='boat';foldNav=false;renderApp(false);return;
     }
     const refTab=target.closest('[data-ref-tab]');
-    if(refTab&&!desk.busy&&!auth.pending&&!auth.busy){trail.length=0;refView.brushTab=refTab.dataset.refTab;renderApp(false);return;}
+    if(refTab&&!desk.busy&&!auth.pending&&!auth.busy){
+      const kind=runtime.boot?.farm_catalog?.dungeon_kinds?.find(k=>k.key===refTab.dataset.firstKind);
+      const stage=kind?.stages?.find(s=>Number(s.mid)===Number(refTab.dataset.firstMid));
+      if(refTab.dataset.refTab==='dungeon'&&kind&&stage){refView.dungeonKind=kind.key;refView.dungeonMid=stage.mid;}
+      trail.length=0;refView.brushTab=refTab.dataset.refTab;renderApp(false);return;
+    }
     if(target.closest('[data-route],[data-inspect],[data-category],[data-preview],[data-locate],[data-open-task]'))collapsed=false;
     if (target.matches('[data-modal-scrim]')) { state.modal = null; renderModal(); return; }
     const modalClose = target.closest('[data-modal-close]');

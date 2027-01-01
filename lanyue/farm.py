@@ -576,7 +576,10 @@ class MainFarmRunner:
             runtime.mkdir(parents=True, exist_ok=True)
             env = {key: value for key, value in os.environ.items()
                    if not key.upper().startswith("ZM5_") and key.upper() not in {"ACCOUNT_PASSWORD"}
-                   and not any(word in key.upper() for word in ("TOKEN", "COOKIE", "SECRET"))}
+                   and (key == "LANYUE_PLAY_SESSION_TOKEN" or not any(word in key.upper() for word in ("TOKEN", "COOKIE", "SECRET")))}
+            # Only the Workbench's local generation marker is inherited. The
+            # child verifies it against the shared current/invalid files; all
+            # other token, cookie and secret variables stay filtered.
             env["PYTHONIOENCODING"] = "utf-8"
             env["PYTHONDONTWRITEBYTECODE"] = "1"
             env["PYTHONPATH"] = str(Path(engine.app_dir)) + os.pathsep + str(Path(engine.deps_dir))

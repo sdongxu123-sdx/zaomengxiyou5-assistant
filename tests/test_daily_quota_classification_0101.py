@@ -31,6 +31,14 @@ class QuotaClassificationTests(unittest.TestCase):
         self.assertEqual(classify_task_output(msg+"\n[星斗幻境] 结算失败：计数异常",0)["status"],"failed")
         self.assertEqual(classify_task_output(msg,0,errors=["领奖回包异常"])["status"],"failed")
 
+    def test_advanced_elite_confirmed_no_first_clear(self):
+        msg="[绝煞]绝煞尚未首通，跳过"
+        for line in (msg, "[真实] "+msg, "[绝煞] 绝煞尚未首通，跳过", msg+"；请先在一键绝煞中核对首通记录"):
+            self.assertEqual(classify_task_output(line,0),{"status":"skipped","message":line})
+        for line in ("[绝煞]绝煞通关资料格式异常，未提交挑战", "[绝煞]无法确认绝煞尚未首通，跳过",msg+"；回包异常"):
+            self.assertEqual(classify_task_output(line,0)["status"],"failed")
+        self.assertEqual(classify_task_output(msg+"\n[绝煞]结算失败：回包未确认",0)["status"],"failed")
+
     def test_uncertain_or_contradictory_counts_are_not_relabelled(self):
         for msg in (
             "[聚灵池] VIP8免费次数0/1，跳过（不消耗聚灵石或点券）",

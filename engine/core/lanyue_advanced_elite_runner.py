@@ -69,14 +69,18 @@ def _snapshot(flow,info,mid=MID):
         return None
     eds=info.get("everyDaySetting")
     if not isinstance(eds,dict) or eds.get("resetTime") is None:return None
+    record=_record(info,mid)
+    dungeon=info.get("dungeon")
+    record_invalid=not isinstance(dungeon,dict) or (str(mid) in dungeon and record is None)
     return {"owner":str(owner),"rid":rid,"remain":remain,"reset":eds["resetTime"],
-            "record":_record(info,mid),"power":info.get("power"),"energy":info.get("sweepEnergy"),
+            "record":record,"record_invalid":record_invalid,"power":info.get("power"),"energy":info.get("sweepEnergy"),
             "stock":_stock(flow,info)}
 
 def _ready(info,state,policy,mode):
     if state is None:return "缺少绝煞共享宝箱或每日状态，跳过"
     rec=state["record"]
-    if not rec or rec["passNum"]<1:return "绝煞尚未首通，跳过"
+    if state.get("record_invalid"):return "绝煞通关资料格式异常，未提交挑战"
+    if not rec or rec["passNum"]<1:return "绝煞尚未首通，跳过；请先在一键绝煞中核对首通记录"
     if any(not _record(info,k) or _record(info,k)["passNum"]<1 for k in policy["predecessors"]):
         return "前置主线或精英关未通关，跳过"
     if not state["remain"]:return "共享免费次数已用完"

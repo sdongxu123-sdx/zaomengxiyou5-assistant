@@ -84,6 +84,16 @@ class ReferenceShowcaseTests(unittest.TestCase):
         self.assertIn('confirmed:true',vote)
         self.assertIn("'/api/actions'",vote)
 
+    def test_advanced_first_clear_navigation_only(self):
+        view=self.js.split('function dungeonPage(',1)[1].split('let rebirthVoteDraft',1)[0]
+        self.assertIn('data-first-kind="advanced"',view)
+        self.assertIn('首通设置',view)
+        self.assertIn('Number(s.mid)===Number(v.stage)',view)
+        handler=self.js.split("const refTab=target.closest('[data-ref-tab]');",1)[1].split("if(target.closest('[data-route]",1)[0]
+        self.assertIn('refView.dungeonKind=kind.key;refView.dungeonMid=stage.mid;',handler)
+        self.assertIn('renderApp(false)',handler)
+        self.assertNotIn('/api/',handler)
+
     def test_separate_save_confirm_and_secret_fields(self):
         for control in ("自动保存", "确认执行", "data-stop", "data-log-find", "data-search"):
             self.assertIn(control, self.js)
