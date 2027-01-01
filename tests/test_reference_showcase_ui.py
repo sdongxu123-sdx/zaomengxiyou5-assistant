@@ -62,7 +62,7 @@ class ReferenceShowcaseTests(unittest.TestCase):
             "/api/inventory-execution/start", "/api/inventory-execution/stop", "/api/market-execution/start", "/api/market-execution/stop",
             "/api/original", "/api/secondary", "/api/boat-execution/start", "/api/boat-execution/stop", "/api/favorites", "/api/toolbox", "/api/queries", "/api/queries/stop", "/api/game-release/refresh", "/api/game-release/sync-config",
             "/api/farm/preference", "/api/farm/start", "/api/farm/stop", "/api/clear/elite/start",
-            "/api/local/log-window", "/api/logs/clear", "/api/local/theme", "/api/local/tickets", "/api/accounts/note",
+            "/api/local/log-window", "/api/logs/clear", "/api/logs/current", "/api/local/theme", "/api/local/tickets", "/api/accounts/note",
             "/api/local/plan-lock","/api/software-update/check","/api/software-update/download","/api/software-update/ready","/api/actions",
             "/api/bootstrap", "/api/plan", "/api/plan-tabs", "/api/runs", "/api/game-choice", "/api/station", "/api/runs/favorites", "/api/runs/stop",
             "/api/accounts/password/start",

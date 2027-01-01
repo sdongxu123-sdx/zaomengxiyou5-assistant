@@ -34,7 +34,8 @@ def _migrate_pet_plan(plan,options):
     opt["mode"]=("first_then_sweep" if opt.get("mode")=="sweep" else "first_then_manual") if both else "first"
     options[new]=normalize_options(new,opt)
     return list(dict.fromkeys(new if k==old else k for k in plan))
-MAX_LOGS = 300
+MAX_LOGS = 1200
+MAX_LOG_MESSAGE = 4000
 MAX_RUNS = 20
 MAX_ACTIONS = 50
 MAX_BOAT_EXECUTIONS = 20
@@ -50,6 +51,8 @@ ACTION_STATUSES = (
 )
 GLOBAL_BOOK = "global"
 SCOPE_KEY = re.compile(r"[0-9a-f]{16}:[0-7]\Z")
+_AUTO_SCOPE = object()
+LOG_TASK_KINDS = frozenset(("other", "failed", "skipped", "pending"))
 
 
 def utc_now():
@@ -137,7 +140,9 @@ class Storage:
                     "id": str(item.get("id") or uuid.uuid4().hex),
                     "ts": ts,
                     "level": level,
-                    "message": message[:500],
+                    "message": message[:MAX_LOG_MESSAGE],
+                    "scope": item.get("scope") if isinstance(item.get("scope"), str) and SCOPE_KEY.fullmatch(item["scope"]) else None,
+                    "task_kind": item.get("task_kind") if isinstance(item.get("task_kind"), str) and item["task_kind"] in LOG_TASK_KINDS else None,
                     "run_id": item.get("run_id")
                     if isinstance(item.get("run_id"), str)
                     else None,
@@ -348,7 +353,40 @@ class Storage:
                                   message="工作台未取得可确认的终态。请先到游戏分别核对各成员共享宝箱剩余次数及背包，核对前不要重复组队。")
                 if record.get("status") in ACTION_STATUSES:
                     state["manhuang_executions"].append(record)
+        # Safely recover the save of historical logs only when their receipt has
+        # a matching run ID; never guess which save an unbound legacy line belongs to.
+        owners = self._log_owners(state)
+        for entry in state["logs"]:
+            if not entry.get("scope"):
+                entry["scope"] = owners.get(entry.get("run_id"))
         return state
+
+    @staticmethod
+    def _log_owners(state):
+        owners = {}
+        for group in ("runs", "actions", "boat_executions", "inventory_executions",
+                      "market_executions", "manhuang_executions"):
+            for row in state.get(group, ()):
+                token = row.get("id")
+                owner = row.get("routine_scope") or row.get("scope")
+                if isinstance(token, str) and isinstance(owner, str) and SCOPE_KEY.fullmatch(owner):
+                    if token in owners and owners[token] != owner:
+                        owners[token] = None
+                    else:
+                        owners[token] = owner
+        return owners
+
+    @staticmethod
+    def _log_scope(entry, owners):
+        return entry.get("scope") or owners.get(entry.get("run_id"))
+
+    def logs_for_scope(self, scope):
+        if not isinstance(scope, str) or not SCOPE_KEY.fullmatch(scope):
+            return []
+        with self._lock:
+            owners = self._log_owners(self._state)
+            return copy.deepcopy([{**entry, "scope": scope} for entry in self._state["logs"]
+                                  if self._log_scope(entry, owners) == scope])
 
     def _write_locked(self):
         self.root.mkdir(parents=True, exist_ok=True)
@@ -643,10 +681,9 @@ class Storage:
             if scope is None:
                 self._state["logs"] = []
             else:
-                ids = {r["id"] for r in self._state["runs"]
-                       if r.get("routine_scope") == scope and isinstance(r.get("id"), str)}
+                owners = self._log_owners(self._state)
                 self._state["logs"] = [entry for entry in previous
-                                       if entry.get("run_id") not in ids]
+                                       if self._log_scope(entry, owners) != scope]
             try:
                 self._write_locked()
             except Exception:
@@ -658,15 +695,22 @@ class Storage:
             self._state["runs"] = []
             self._write_locked()
 
-    def append_log(self, level, message, run_id=None):
-        entry = {
-            "id": uuid.uuid4().hex,
-            "ts": utc_now(),
-            "level": level if level in VALID_LEVELS else "info",
-            "message": str(message)[:500],
-            "run_id": run_id,
-        }
+    def append_log(self, level, message, run_id=None, *, scope=_AUTO_SCOPE, task_kind=None):
+        # Binding persists even when a receipt ages out of the short history.
+        # Generic service messages without a run ID remain global/unbound.
         with self._lock:
+            if scope is _AUTO_SCOPE:
+                owners = self._log_owners(self._state)
+                scope = owners.get(run_id, self._state.get("scope_key")) if isinstance(run_id, str) else None
+            entry = {
+                "id": uuid.uuid4().hex,
+                "ts": utc_now(),
+                "level": level if level in VALID_LEVELS else "info",
+                "message": str(message)[:MAX_LOG_MESSAGE],
+                "run_id": run_id,
+                "scope": scope if isinstance(scope, str) and SCOPE_KEY.fullmatch(scope) else None,
+                "task_kind": task_kind if isinstance(task_kind, str) and task_kind in LOG_TASK_KINDS else None,
+            }
             logs = self._state["logs"]
             logs.append(entry)
             if len(logs) > MAX_LOGS:

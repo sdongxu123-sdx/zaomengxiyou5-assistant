@@ -107,6 +107,9 @@ def build_job(kind, params):
     raise ValidationError("不支持的灵宠操作。")
 
 
+from .operation_logs import log_operation
+
+
 class _Controller:
     def __init__(self, bench):
         self.bench = bench
@@ -163,6 +166,7 @@ class _Controller:
             ctx.petlab = {"kind": kind}
             self.ctx = ctx
             bench._action_ctx = ctx
+            log_operation(bench.storage, record, record["label"], "开始处理本次已确认操作。")
             thread = threading.Thread(target=self._work, args=(ctx, kind, argv), daemon=True)
             ctx.thread = thread
             thread.start()
@@ -213,8 +217,10 @@ class _Controller:
                         continue
                     if isinstance(event.get("progress"), str):
                         text = event["progress"][:180]
-                        last = text
                         with bench._lock:
+                            if last != text:
+                                log_operation(bench.storage, record, record["label"], text)
+                            last = text
                             record["progress"] = text
                             record["message"] = text
                             record["status"] = "running"
@@ -250,7 +256,9 @@ class _Controller:
                 if getattr(bench, "_action_ctx", None) is ctx:
                     bench._action_ctx = None
                 try:
-                    bench.storage.append_log("info" if record["status"] == "done" else "warn", record["label"] + " · " + record["message"])
+                    log_operation(bench.storage, record, record["label"], record["message"],
+                                  level="info" if record["status"]=="done" else "warn",
+                                  task_kind="other" if record["status"]=="done" else "failed")
                 except Exception:
                     pass
 

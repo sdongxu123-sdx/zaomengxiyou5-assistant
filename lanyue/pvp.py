@@ -184,6 +184,9 @@ def build_job(kind, params):
     return argv, summary
 
 
+from .operation_logs import log_operation
+
+
 class _Controller:
     def __init__(self, bench):
         self.bench = bench
@@ -308,12 +311,14 @@ class _Controller:
             self.ctx = ctx
             self.record = rec
             b._action_ctx = ctx
+            log_operation(b.storage, rec, LABELS[kind], "开始处理本次已确认战斗。")
             try:
                 ctx.thread = threading.Thread(target=self._work, args=(ctx, kind, argv), daemon=True)
                 ctx.thread.start()
             except Exception:
                 rec.update(busy=False, status="incomplete", ended_at=_now(),
                            message="工作线程未能启动；没有发送战斗请求。")
+                log_operation(b.storage, rec, LABELS[kind], rec["message"], level="warn", task_kind="pending")
                 self.ctx = None
                 if b._action_ctx is ctx:
                     b._action_ctx = None
@@ -362,7 +367,10 @@ class _Controller:
                             continue
                         if isinstance(msg.get("progress"), str):
                             with b._lock:
-                                rec["progress"] = msg["progress"][:160]
+                                text = msg["progress"][:160]
+                                if rec["progress"]!=text:
+                                    log_operation(b.storage, rec, LABELS[kind], text)
+                                rec["progress"] = text
                                 if not ctx.cancel.is_set():rec["message"] = rec["progress"]
                                 if rec["status"] == "starting":
                                     rec["status"] = "running"
@@ -463,7 +471,9 @@ class _Controller:
                 if b._action_ctx is ctx:
                     b._action_ctx = None
                 try:
-                    b.storage.append_log("info" if status == "done" else "warn", LABELS[kind] + " · " + message)
+                    log_operation(b.storage, rec, LABELS[kind], message,
+                                  level="info" if status=="done" else "warn",
+                                  task_kind="other" if status=="done" else "failed")
                 except Exception:
                     pass
 

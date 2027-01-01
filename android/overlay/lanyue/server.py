@@ -236,6 +236,9 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         if path == "/api/bootstrap":
             self._send_json(200, self.server.workbench.bootstrap())
             return
+        if path == "/api/logs/current":
+            self._send_json(200, self.server.workbench.current_logs())
+            return
         if path == "/api/accounts/password/captcha":
             query = parse_qs(urlsplit(self.path).query)
             challenge = (query.get("challenge") or [""])[0]

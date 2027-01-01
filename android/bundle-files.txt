@@ -27,6 +27,7 @@ lanyue/market_engine.py
 lanyue/market_execution_runner.py
 lanyue/market_terms.py
 lanyue/mobile_worker_probe.py
+lanyue/operation_logs.py
 lanyue/original.py
 lanyue/petlab.py
 lanyue/petlab_worker.py

@@ -707,7 +707,7 @@ class Workbench:
                 self._manhuang_state = None
                 with self.farm._lock:
                     self.farm._state = None
-                self.storage.append_log("success", f"[账号] 已切换到本机已保存存档 {result['profile']['label']}；未发送游戏请求。")
+                self.storage.append_log("success", f"[账号] 已切换到本机已保存存档 {result['profile']['label']}；未发送游戏请求。", scope=self.storage.current_scope())
         return self.bootstrap()
 
     def _account_idle_locked(self, verb):
@@ -794,7 +794,7 @@ class Workbench:
                 with self.farm._lock:
                     self.farm._state = None
                 from .slot_display import slot_label
-                self.storage.append_log("success", f"[账号] 已切换当前账号的角色存档为{slot_label(slot)}；仅更新本机选择，未发送游戏写入。")
+                self.storage.append_log("success", f"[账号] 已切换当前账号的角色存档为{slot_label(slot)}；仅更新本机选择，未发送游戏写入。", scope=self.storage.current_scope())
             data["active_slot"] = slot
             return {"already_selected": changed["already_selected"], "workbench": self.bootstrap(), "saves": data}
 
@@ -857,9 +857,9 @@ class Workbench:
                 with self.farm._lock:
                     self.farm._state = None
                 from .slot_display import slot_label
-                self.storage.append_log("success", f"[账号] 已在{slot_label(slot)} 创建 {created['role_name']}；列表确认已有角色，本机当前存档已切换到该槽。未自动进入副本或领取奖励。")
+                self.storage.append_log("success", f"[账号] 已在{slot_label(slot)} 创建 {created['role_name']}；列表确认已有角色，本机当前存档已切换到该槽。未自动进入副本或领取奖励。", scope=self.storage.current_scope())
             from .slot_display import slot_label
-            self.storage.append_log("info", f"[账号] 建号前当前存档为{slot_label(previous_slot)}，建号后本机选择为{slot_label(slot)}。")
+            self.storage.append_log("info", f"[账号] 建号前当前存档为{slot_label(previous_slot)}，建号后本机选择为{slot_label(slot)}。", scope=self.storage.current_scope())
             after["active_slot"] = slot
             return {"created": True, "slot": slot, "role_name": created["role_name"], "workbench": self.bootstrap(), "saves": after}
 
@@ -945,7 +945,7 @@ class Workbench:
             q['choices']=[]
             self._game_options=([],0)
             token='manual-'+uuid.uuid4().hex
-            rec=dict(id=token,action_id=kind,owner=scope.split(':')[0],status='running',
+            rec=dict(id=token,action_id=kind,owner=scope.split(':')[0],scope=scope,status='running',
                      label=opt['label'],started_at=utc_now(),ended_at=None,submitted=False,
                      summary='正在核对提交条件。',facts=[],rows=[],note='',message='')
             self.storage.save_action(rec)
@@ -967,7 +967,7 @@ class Workbench:
                            summary=text,submitted=outcome!='changed')
                 q['choice_result']=opt['label']+' · '+text
                 self.storage.save_action(rec)
-                self.storage.append_log('info' if outcome=='done' else 'warn',q['choice_result'],token)
+                self.storage.append_log('info' if outcome=='done' else 'warn',q['choice_result'],token, scope=scope,task_kind="other" if outcome=="done" else "failed")
             finally:
                 self._action_ctx=None
         return self.bootstrap()
@@ -1034,9 +1034,9 @@ class Workbench:
             self._query_ctx = ctx
             self._query_state = record
             if item.get("local_only"):
-                self.storage.append_log("info", f"[实查] 开始本地日程读取：{item['label']}。不登录账号或发送游戏请求。")
+                self.storage.append_log("info", f"[实查] 开始本地日程读取：{item['label']}。不登录账号或发送游戏请求。", token, scope=record["scope"])
             else:
-                self.storage.append_log("info", f"[实查] 开始只读查询：{item['label']}。仅调用内置只读适配器。")
+                self.storage.append_log("info", f"[实查] 开始只读查询：{item['label']}。仅调用内置只读适配器。", token, scope=record["scope"])
             worker = threading.Thread(
                 target=self._run_query_worker,
                 args=(ctx,),
@@ -1070,13 +1070,14 @@ class Workbench:
             record["ended_at"] = utc_now()
             if ctx.cancel.is_set():
                 record.update(status="stopped", summary="查询已手动停止。", facts=[], rows=[], truncated=False, message="原查询进程已结束；本次未重试。")
-                self.storage.append_log("warn", f"[实查] 已停止：{record['label']}。")
+                self.storage.append_log("warn", f"[实查] 已停止：{record['label']}。", ctx.token, scope=record["scope"],task_kind="pending")
             elif (record["id"] == "main_stage_status" and result and record.get("scope")
                   and not record["scope"].endswith(":" + str(result.get("structured", {}).get("slot")))):
                 record.update(status="failed", summary="存档不一致，未采用本次结果。", facts=[], rows=[])
+                self.storage.append_log("warn", f"[实查] 未完成：{record['label']}｜{record['summary']}", ctx.token, scope=record["scope"],task_kind="failed")
             elif error is not None or result is None:
                 record.update(status="failed", summary="本次查询未取得结果。", facts=[], rows=[], truncated=False, message=redact_text(error or "原查询未返回结果。", 240))
-                self.storage.append_log("warn", f"[实查] 未完成：{record['label']}｜{record['message']}")
+                self.storage.append_log("warn", f"[实查] 未完成：{record['label']}｜{record['message']}", ctx.token, scope=record["scope"],task_kind="failed")
             else:
                 record.update(status="done", summary=result["summary"], facts=result["facts"], rows=result["rows"], truncated=result.get("truncated", False), note=result["note"], message="")
                 if "station" in result:
@@ -1129,7 +1130,7 @@ class Workbench:
                     scope = self.storage.current_scope()
                     if scope:
                         record["market"]["scope"] = scope
-                self.storage.append_log("success", f"[实查] 已完成：{record['label']}｜{record['summary']}")
+                self.storage.append_log("success", f"[实查] 已完成：{record['label']}｜{record['summary']}", ctx.token, scope=record["scope"])
             if self._query_ctx is ctx:
                 self._query_ctx = None
 
@@ -1249,6 +1250,7 @@ class Workbench:
                 "label": item["label"],
                 "status": "running",
                 "mode": "legacy_controlled_action",
+                "scope": self.storage.current_scope(),
                 "started_at": utc_now(),
                 "ended_at": None,
                 "summary": "正在启动受控领奖，尚未发送提交请求。",
@@ -1266,7 +1268,7 @@ class Workbench:
             self._action_ctx = ctx
             self._action_state = record
             self.storage.save_action(record)
-            self.storage.append_log("warn", f"[受控] 开始准备单次领奖：{item['label']}。只有到达提交边界才会发送一次请求。")
+            self.storage.append_log("warn", f"[受控] 开始准备单次领奖：{item['label']}。只有到达提交边界才会发送一次请求。", token, scope=record["scope"])
             worker = threading.Thread(
                 target=self._run_action_worker,
                 args=(ctx,),
@@ -1347,9 +1349,13 @@ class Workbench:
                 record["note"] = redact_text(terminal.get("note") or "", 260)
                 record["message"] = ""
                 if terminal_status == "done":
-                    self.storage.append_log("success", f"[受控] 已完成：{record['label']}｜{record['summary']}", record["id"])
+                    facts = "；".join(redact_text(f"{row['label']}：{row['value']}", 200)
+                                     for row in record["facts"] if isinstance(row, dict)
+                                     and isinstance(row.get("label"),str) and isinstance(row.get("value"),(str,int)))
+                    self.storage.append_log("success", f"[受控] 已完成：{record['label']}｜{record['summary']}" +
+                                            (f"｜{facts}" if facts else ""), record["id"])
                 else:
-                    self.storage.append_log("info", f"[受控] 本次无需领取：{record['label']}｜{record['summary']}", record["id"])
+                    self.storage.append_log("info", f"[受控] 本次无需领取：{record['label']}｜{record['summary']}", record["id"], task_kind="skipped")
             elif record["submitted"]:
                 # Once the request boundary was crossed, an error or process
                 # termination cannot prove that the server did not apply it.
@@ -1377,10 +1383,10 @@ class Workbench:
                     facts=[], rows=[], note="",
                     message=redact_text(detail + f" 请先在游戏内核对{verify_where}；结果未知时不要连续重试。", 420),
                 )
-                self.storage.append_log("error", f"[受控] 结果未知：{record['label']}｜{detail} 不会自动重发。", record["id"])
+                self.storage.append_log("error", f"[受控] 结果未知：{record['label']}｜{detail} 不会自动重发。", record["id"], task_kind="failed")
             elif outcome.get("cancelled"):
                 record.update(status="stopped", summary="已取消，未到达提交边界。", facts=[], rows=[], note="本次没有发送投票请求。" if ctx.vote else "本次没有发送领奖请求。", message="")
-                self.storage.append_log("warn", f"[受控] 已取消，未提交：{record['label']}。", record["id"])
+                self.storage.append_log("warn", f"[受控] 已取消，未提交：{record['label']}。", record["id"], task_kind="pending")
             else:
                 if terminal_kind == "error":
                     detail = redact_text(terminal.get("message") or "领取前核对未通过。", 280)
@@ -1389,7 +1395,7 @@ class Workbench:
                 else:
                     detail = "受控领奖适配器未返回可确认的领奖结果。"
                 record.update(status="failed", summary="投票前核对未通过，未发送投票请求。" if ctx.vote else "领取前核对未通过，未发送领奖请求。", facts=[], rows=[], note="", message=detail)
-                self.storage.append_log("warn", f"[受控] 未提交：{record['label']}｜{detail}", record["id"])
+                self.storage.append_log("warn", f"[受控] 未提交：{record['label']}｜{detail}", record["id"], task_kind="failed")
             self.storage.save_action(record)
             self._action_state = record
             if self._action_ctx is ctx:
@@ -1604,10 +1610,10 @@ class Workbench:
                 record.update(status="unknown", summary="已到达提交边界，但未取得整批完成确认。",
                               facts=[], rows=[], note="",
                               message=redact_text(detail + (" 可能已有部分兑换或副本执行成功。请先到游戏核对时光能量、各项目周次数、今日消耗及副本奖励；结果未知时不要连续重试。" if play else " 可能已有部分项目兑换成功。请先到游戏核对时光能量、各项目周次数与今日消耗；结果未知时不要连续重试。"), 440))
-                self.storage.append_log("error", f"{tag} 结果未完全确认：{detail} 不会自动重发。", record["id"])
+                self.storage.append_log("error", f"{tag} 结果未完全确认：{detail} 不会自动重发。", record["id"], task_kind="failed")
             elif record["status"] != "done" and outcome.get("cancelled"):
                 record.update(status="stopped", summary="已取消，未到达提交边界。", facts=[], rows=[], note="本次没有发送兑换或执行请求；需要重新只读读取并确认后才能再次尝试。", message="")
-                self.storage.append_log("warn", f"{tag} 已取消，未到提交边界。", record["id"])
+                self.storage.append_log("warn", f"{tag} 已取消，未到提交边界。", record["id"], task_kind="pending")
             elif record["status"] != "done":
                 if terminal_kind == "error":
                     detail = redact_text(terminal.get("message") or ("兑换或执行前核对未通过。" if play else "兑换前核对未通过。"), 280)
@@ -1616,7 +1622,7 @@ class Workbench:
                 else:
                     detail = ("工作进程在提交边界之前结束，没有执行兑换或副本。" if play else "工作进程在提交边界之前结束，没有执行兑换。")
                 record.update(status="failed", summary=("未到达提交边界，本次没有执行兑换或副本。" if play else "未到达提交边界，本次没有执行兑换。"), facts=[], rows=[], note="", message=detail)
-                self.storage.append_log("warn", f"{tag} 未提交：{detail}", record["id"])
+                self.storage.append_log("warn", f"{tag} 未提交：{detail}", record["id"], task_kind="failed")
             self.storage.save_boat_execution(record)
             self._boat_state = record
             if self._boat_ctx is ctx:
@@ -1805,7 +1811,8 @@ class Workbench:
                             facts=[{"label":"背包数量","value":f"{before['count']} → {after['count']}"},
                                    {"label":"灵魂到账","value":f"+{approved['price']*exp['count']}"}],
                             note="按确认数量操作，未重复提交。",message="")
-                        self.storage.append_log("success","[背包] 已核对"+verb+"及灵魂到账。",record["id"])
+                        self.storage.append_log("success","[背包] "+record["summary"]+"｜"+"；".join(
+                            f"{row['label']} {row['value']}" for row in record["facts"]),record["id"])
                     else:
                         terminal_kind="invalid_result"
                 else:
@@ -1827,7 +1834,7 @@ class Workbench:
                 if terminal_kind == "error" and terminal.get("status") == "failed":
                     detail = redact_text(terminal.get("message") or "", 260)
                     record.update(status="failed", summary="服务器拒绝了本次库存操作，未确认发生资源变化。", facts=[], note="", message=detail)
-                    self.storage.append_log("warn", f"[库存材料] 操作被拒绝且未确认资源变化：{detail} 未重发。", record["id"])
+                    self.storage.append_log("warn", f"[库存材料] 操作被拒绝且未确认资源变化：{detail} 未重发。", record["id"], task_kind="failed")
                 else:
                     detail = redact_text((terminal or {}).get("message") or "", 260)
                     if outcome.get("timed_out"):
@@ -1838,10 +1845,10 @@ class Workbench:
                         detail = "工作进程未返回可确认的完整核对结果。"
                     record.update(status="unknown", summary="已到达提交边界，但未取得核验完成结果。", facts=[], note="",
                                   message=redact_text(detail + (" 请先到游戏核对材料数量和点券；结果未知时不要连续重试。" if record["kind"]=="sell_material" else " 请先到游戏核对背包与余额；结果未知时不要连续重试。"), 440))
-                    self.storage.append_log("error", f"[库存材料] 结果未确认：{detail} 不会自动重发。", record["id"])
+                    self.storage.append_log("error", f"[库存材料] 结果未确认：{detail} 不会自动重发。", record["id"], task_kind="failed")
             elif record["status"] != "done" and outcome.get("cancelled"):
                 record.update(status="stopped", summary="已取消，未到达提交边界。", facts=[], note="本次没有发送使用请求；需要重新只读核对后才能再次尝试。", message="")
-                self.storage.append_log("warn", "[库存材料] 已取消，未到提交边界。", record["id"])
+                self.storage.append_log("warn", "[库存材料] 已取消，未到提交边界。", record["id"], task_kind="pending")
             elif record["status"] != "done":
                 if terminal_kind == "error":
                     detail = redact_text(terminal.get("message") or "使用前核对未通过。", 280)
@@ -1850,7 +1857,7 @@ class Workbench:
                 else:
                     detail = "工作进程在提交边界之前结束，没有执行使用。"
                 record.update(status="failed", summary=("本次尚未提交出售请求。" if record["kind"]=="sell_material" else "尚未提交使用请求。"), facts=[], note="", message=detail)
-                self.storage.append_log("warn", f"[库存材料] 未提交：{detail}", record["id"])
+                self.storage.append_log("warn", f"[库存材料] 未提交：{detail}", record["id"], task_kind="failed")
             self.storage.save_inventory_execution(record)
             self._inventory_state = record
             if self._inventory_ctx is ctx:
@@ -1933,7 +1940,7 @@ class Workbench:
             token = f"mh-{uuid.uuid4().hex[:12]}"
             members = len(ids)
             record = {
-                "id": token, "kind": "manhuang_team", "status": "checking",
+                "id": token, "kind": "manhuang_team", "status": "checking", "scope": self.storage.current_scope(),
                 "started_at": utc_now(), "ended_at": None, "mid": mid,
                 "stage_name": stages[mid], "rounds": rounds, "members": members,
                 "summary": f"已确认以 {members} 人队伍挑战「{stages[mid]}」，本次最多 {rounds} 轮，每位成员分别领取共享宝箱。正在启动隔离进程，尚未建房或提交。",
@@ -2037,10 +2044,10 @@ class Workbench:
                     detail = "工作进程未返回可核对的完成凭据。"
                 record.update(status="unknown", summary="已开始真实多人蛮荒流程，但未取得可确认的完整完成结果。", facts=[],
                               message=redact_text(detail + " 请先分别到游戏核对每位成员的共享宝箱次数、背包材料与钱包；未知结果不要连续重试。", 480), note="")
-                self.storage.append_log("error", f"[蛮荒组队] 结果未确认：{detail} 不会自动重发。", token)
+                self.storage.append_log("error", f"[蛮荒组队] 结果未确认：{detail} 不会自动重发。", token, task_kind="failed")
             elif record["status"] != "done" and outcome.get("cancelled"):
                 record.update(status="stopped", summary="已取消，未到达建房提交边界。", facts=[], note="本次没有建房或领取宝箱；需要重新确认后才能再次尝试。", message="")
-                self.storage.append_log("warn", "[蛮荒组队] 已取消，未到提交边界。", token)
+                self.storage.append_log("warn", "[蛮荒组队] 已取消，未到提交边界。", token, task_kind="pending")
             elif record["status"] != "done":
                 if terminal_kind == "error":
                     detail = redact_text(terminal.get("message") or "多人蛮荒提交前核对未通过。", 320)
@@ -2049,7 +2056,7 @@ class Workbench:
                 else:
                     detail = "工作进程在提交边界前结束，没有建房或写游戏数据。"
                 record.update(status="failed", summary="提交前只读核对未通过，本次没有建房或领奖。", facts=[], note="", message=detail)
-                self.storage.append_log("warn", f"[蛮荒组队] 未提交：{detail}", token)
+                self.storage.append_log("warn", f"[蛮荒组队] 未提交：{detail}", token, task_kind="failed")
             self.storage.save_manhuang_execution(record)
             self._manhuang_state = record
             if self._manhuang_ctx is ctx:
@@ -2269,10 +2276,10 @@ class Workbench:
                 record.update(status="unknown", summary="已到达黑市提交边界，但未取得可确认的完成结果。",
                               facts=[], rows=[], note="",
                               message=redact_text(detail + f" 请先到游戏核对{where}；结果未知时不要连续重试。", 460))
-                self.storage.append_log("error", f"[受控黑市] 结果未确认：{detail} 不会自动重发。", record["id"])
+                self.storage.append_log("error", f"[受控黑市] 结果未确认：{detail} 不会自动重发。", record["id"], task_kind="failed")
             elif record["status"] != "done" and outcome.get("cancelled"):
                 record.update(status="stopped", summary="已取消，未到达黑市提交边界。", facts=[], rows=[], note="本次没有发送黑市请求；需要重新只读查询并确认后才能再次尝试。", message="")
-                self.storage.append_log("warn", "[受控黑市] 已取消，未到提交边界。", record["id"])
+                self.storage.append_log("warn", "[受控黑市] 已取消，未到提交边界。", record["id"], task_kind="pending")
             elif record["status"] != "done":
                 if terminal_kind == "error":
                     detail = redact_text(terminal.get("message") or "黑市提交前核对未通过。", 300)
@@ -2281,7 +2288,7 @@ class Workbench:
                 else:
                     detail = "工作进程在提交边界之前结束，没有执行黑市写入。"
                 record.update(status="failed", summary="未到达提交边界，本次没有购买或刷新。", facts=[], rows=[], note="", message=detail)
-                self.storage.append_log("warn", f"[受控黑市] 未提交：{detail}", record["id"])
+                self.storage.append_log("warn", f"[受控黑市] 未提交：{detail}", record["id"], task_kind="failed")
             self.storage.save_market_execution(record)
             self._market_state = record
             if self._market_ctx is ctx:
@@ -3066,6 +3073,21 @@ class Workbench:
             if worker is not None and worker.is_alive():
                 worker.join(timeout=3.5)
         return self.bootstrap()
+
+    def current_logs(self):
+        """Lightweight local-only polling; independent task pages need no bootstrap or game request."""
+        with self._lock:
+            scope = self.storage.current_scope()
+            farm = self.farm.snapshot()
+            if farm.get("scope") != scope or farm.get("logs_persisted"):
+                farm = None
+            else:
+                farm = {k: farm.get(k) for k in ("id","scope","status","lines","summary","error","ended_at","logs_cleared")}
+            busy = bool(self._active_public_locked() or self._query_ctx or self._action_ctx
+                        or self._boat_ctx or getattr(self, "_inventory_ctx", None)
+                        or getattr(self, "_market_ctx", None) or getattr(self, "_manhuang_ctx", None)
+                        or self.farm.active)
+            return {"scope": scope, "logs": self.storage.logs_for_scope(scope), "busy": busy, "farm": farm}
 
     def clear_scope_logs(self, expected_scope):
         """Remove only the logs displayed for the current save, not its run history."""

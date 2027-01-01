@@ -30,6 +30,10 @@ elif mode=="uncertain":
     emit({"error":{"message":"提交后连接中断，结果未确认","uncertain":True}}); sys.exit(1)
 elif mode=="before_fail":
     emit({"error":{"message":"尚未连接，未提交","uncertain":False}}); sys.exit(1)
+elif mode=="verified_failure":
+    emit({"error":{"message":"高换低已核实，后续进阶遭拒","uncertain":False,"state":{"recordName":"fixture","roles":[{"index":0,"name":"最新角色"}]}}}); sys.exit(1)
+elif mode=="accepted_no_readback":
+    emit({"result":{"ok":True,"confirmed":True,"message":"游戏已接受，但回读失败"}});sys.exit(0)
 elif mode=="rejected":
     emit({"result":{"ok":False,"confirmed":True,"message":"游戏拒绝：二级密码错误（502）。","feature":"magicWeapon","action":"upgrade"}}); sys.exit(0)
 elif job.get("feature")=="stove" and job.get("action")=="craft":
@@ -157,6 +161,15 @@ class GrowthProtocolTests(unittest.TestCase):
         self.mode("uncertain"); self.start(); r=self.wait(); self.assertEqual(r["status"],"incomplete"); self.assertIn("不会自动重试",r["message"]); self.assertEqual(len(self.trace.read_text(encoding="utf-8").splitlines()),2)
         with self.assertRaises(ConflictError): self.start()
         self.mode("done"); self.start(acknowledge_unknown=True); r=self.wait(); self.assertEqual(r["status"],"done"); self.assertEqual(len(self.trace.read_text(encoding="utf-8").splitlines()),3)
+    def test_known_partial_failure_keeps_new_state_unknown_does_not(self):
+        self.mode("verified_failure");self.start();r=self.wait()
+        self.assertEqual(r["status"],"failed")
+        self.assertEqual(self.call(cmd="state")["cache"]["magicWeapon"]["state"]["roles"][0]["name"],"最新角色")
+        self.mode("accepted_no_readback");self.start();r=self.wait()
+        self.assertEqual(r["status"],"incomplete")
+        self.assertNotIn("magicWeapon",self.call(cmd="state")["cache"])
+        with self.assertRaises(ConflictError):self.start()
+
     def test_stopped_action_is_conservative_and_read_stop_is_not(self):
         self.mode("slow"); self.start(); time.sleep(.12); r=self.call(cmd="poll")["record"]; self.call(cmd="stop",id=r["id"]); r=self.wait(); self.assertEqual(r["status"],"incomplete"); self.assertIn("不会自动重发",r["message"])
         self.mode("slow"); self.call(cmd="read",scope=self.scope,feature="heartOverview"); time.sleep(.12); r=self.call(cmd="poll")["record"]; self.call(cmd="stop",id=r["id"]); r=self.wait(); self.assertEqual(r["status"],"stopped"); self.assertIn("没有提交任何写操作",r["message"])

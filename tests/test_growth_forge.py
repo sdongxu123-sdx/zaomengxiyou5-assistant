@@ -26,6 +26,10 @@ class Replies:
         self.info = copy.deepcopy(info)
         self.sent = []
         self.fail = False
+        self.trade_reply = {"code": 200}
+        self.trade_reject = False
+        self.advance_reply = None
+        self.advance_reject = False
 
     def request(self, route, body):
         self.sent.append((route, body.copy()))
@@ -38,9 +42,10 @@ class Replies:
             return dict(code=200,user=dict(ticket=self.info["ticket"]))
         if route == "scene.itemHandler.propExchange":
             assert (body["sId"],body["tId"]) in [(101003016,101003015),(101003015,101003014),(101006047,101006044)]
-            bag["item"][str(body["sId"])]["count"]-=body["num"]
-            bag["item"][str(body["tId"])]["count"]+=body["num"]
-            return dict(code=200)
+            if not self.trade_reject:
+                bag["item"][str(body["sId"])]["count"]-=body["num"]
+                bag["item"][str(body["tId"])]["count"]+=body["num"]
+            return self.trade_reply
         if route == "scene.characterHandler.putOnEquip":
             assert body == dict(type="pet", entityId="pet1", index=0)
             eq["pet"] = bag["pet"].pop("pet1")
@@ -49,13 +54,15 @@ class Replies:
             bag["pet"]["pet1"] = eq.pop("pet")
         elif route == "scene.equipHandler.advance":
             assert body == dict(entityId="eq1", index=1, password="")
+            if self.advance_reject:
+                return {"code": 502, "error": "reject"}
             first = node["id"] == 110508032
             node["id"] = 110608002 if first else 110608012
             supplies = (["101003015","101004015","101006044"],[145,145,15]) if first else (
                         ["101003016","101004016","101006047"],[157,157,17])
             for k,n in zip(*supplies):
                 bag["item"][k]["count"] -= n
-            return {"equip":node.copy()}
+            return self.advance_reply if self.advance_reply is not None else {"equip":node.copy()}
         elif route == "scene.equipHandler.reset":
             assert body == dict(entityId="eq1", index=1, type=0)
             for k,n in zip(["101003014","101004014","101006041"],[26,26,5]):
@@ -82,6 +89,11 @@ class ForgeTests(unittest.TestCase):
     def test_wash_rejects_exchange_and_missing_stock(self): self.launch("tradeWash")
     def test_reject_unapproved_exchange(self): self.launch("noConsent")
     def test_trade_unconfirmed(self): self.launch("tradeMismatch")
+    def test_exchange_sparse_or_nonconfirming_reply_reconciles_actual_stock(self): self.launch("tradeSparse")
+    def test_exchange_actual_rejection_keeps_verified_state(self): self.launch("tradeReject")
+    def test_partial_exchange_then_advance_rejected_keeps_new_verified_stock(self): self.launch("advanceReject")
+    def test_advance_sparse_reply_uses_exact_readback(self): self.launch("advanceSparse")
+    def test_progressive_goals_and_power_decision(self): self.launch("progressive")
     def test_later_stage_reserve(self): self.launch("reserve")
     def test_equipped_pet_array(self): self.launch("petList")
     def test_two_upgrades(self): self.launch("chain")
@@ -104,7 +116,7 @@ if __name__ == "__main__":
     import pet_overview_data as pet
     mode=sys.argv[1]
     info=fixture()
-    if mode in ("trade","tradeWash","noConsent","tradeMismatch","reserve"):
+    if mode in ("trade","tradeWash","noConsent","tradeMismatch","reserve","tradeSparse","tradeReject","advanceReject"):
         items=info["bag"]["item"]
         info["spirit"]=600
         info["bag"]["itemBagMax"]=100
@@ -134,7 +146,52 @@ if __name__ == "__main__":
         with patch("time.sleep"):
             return forge.run(feature, mod, info, 0, p, flow, gate,
                 lambda *_: copy.deepcopy(info if mode in ("mismatch","tradeMismatch") else flow.info), lambda _:None)
-    if mode=="petList":
+    if mode=="progressive":
+        fields=[dict(key="hp",low=0,high=100,weight=1),dict(key="def",low=0,high=100,weight=2),
+                dict(key="atk",low=0,high=100,weight=2)]
+        goals={"hp":100,"def":100}
+        val=lambda hp,d,a: {"hp":hp,"def":d,"atk":a}
+        choose=lambda old,new:forge.wash_should_replace(fields,goals,old,new)
+        assert choose(val(90,70,100),val(100,70,0))     # first achieved target may cost base power
+        assert not choose(val(100,90,100),val(90,100,0)) # lose reached goal + lower power
+        assert choose(val(100,90,0),val(90,100,0))       # lose reached goal + higher power
+        assert choose(val(100,70,100),val(100,75,0))     # closer second goal, preserve first
+        assert choose(val(100,75,100),val(100,100,0))    # all selected targets -> replace
+        assert not choose(val(100,75,100),val(100,75,100)) # equality
+        assert forge.wash_should_replace(fields,{},val(90,90,0),val(90,90,1))
+        assert not forge.wash_should_replace(fields,{},val(90,90,0),val(90,90,0))
+        for weight in (None,0,float("nan"),float("inf"),True):
+            bad=[dict(fields[0],weight=weight),*fields[1:]]
+            with unittest.TestCase().assertRaisesRegex(ValueError,"缺少有效战力权重"):
+                forge.wash_should_replace(bad,goals,val(90,90,0),val(100,100,0))
+    elif mode in ("tradeSparse","tradeReject","advanceReject","advanceSparse"):
+        p=action("advance")
+        if mode!="advanceSparse":
+            p["exchange"]=True
+        if mode=="tradeSparse":
+            flow.trade_reply={"code": "503", "error": "reply marker not accepted"}
+            assert execute(p)["ok"]
+            assert sum(r.endswith("propExchange") for r,_ in flow.sent)==2
+            assert not gate["pending"]
+        elif mode=="tradeReject":
+            flow.trade_reply={"code":"400","error":"not exchanged"};flow.trade_reject=True
+            with unittest.TestCase().assertRaisesRegex(ValueError,"已读取实际库存"):
+                execute(p)
+            assert not gate["pending"] and gate["verified_info"]==flow.info
+            assert sum(r.endswith("propExchange") for r,_ in flow.sent)==1
+            assert not any(r.endswith(".advance") for r,_ in flow.sent)
+        elif mode=="advanceReject":
+            flow.advance_reject=True
+            with unittest.TestCase().assertRaisesRegex(ValueError,"已自动读取实际装备和库存"):
+                execute(p)
+            assert not gate["pending"] and gate["verified_info"]==flow.info
+            assert sum(r.endswith("propExchange") for r,_ in flow.sent)==2
+            assert sum(r.endswith(".advance") for r,_ in flow.sent)==1
+            assert flow.info["bag"]["item"]["101003015"]["count"]==145
+        else:
+            flow.advance_reply={"code":"200"}
+            assert execute(p)["ok"] and len(flow.sent)==1 and not gate["pending"]
+    elif mode=="petList":
         x=info["bag"]["pet"].pop("pet1")
         x["_id"]=x.pop("entityId")
         info["p1"]["equipments"]["pet"]=[x]

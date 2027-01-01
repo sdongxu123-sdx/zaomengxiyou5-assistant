@@ -25,6 +25,10 @@ PAGES = {
 PREFIX="@@LYTOOL@@"
 
 
+if __package__:
+    from .operation_logs import log_operation
+
+
 def dispatch(b, req):
     from .service import ConflictError, ValidationError, _ActiveAction
     from .secondary import for_action
@@ -89,11 +93,13 @@ def dispatch(b, req):
         ctx=_ActiveAction(record=rec,token=token)
         b._action_ctx=ctx
         b._original=rec
+        log_operation(b.storage, rec, PAGES[page][0], "开始读取当前存档。" if cmd=="read" else "开始处理本次已确认操作。")
         try:
             ctx.thread=threading.Thread(target=_work,args=(b,ctx,job),daemon=True)
             ctx.thread.start()
         except Exception:
             rec.update(busy=False,message="启动失败")
+            log_operation(b.storage, rec, PAGES[page][0], "工作线程未能启动，未提交。", level="warn", task_kind="pending")
             b._action_ctx=None
             raise
         return dict(rec)
@@ -124,8 +130,11 @@ def _work(b,ctx,job):
                 for line in proc.stdout:
                     if not line.startswith(PREFIX):continue
                     msg=json.loads(line[len(PREFIX):])
-                    if "progress" in msg:
-                        with b._lock:rec["message"]=msg["progress"]
+                    if "progress" in msg and isinstance(msg["progress"],str):
+                        with b._lock:
+                            if rec["message"]!=msg["progress"]:
+                                rec["message"]=msg["progress"]
+                                log_operation(b.storage, rec, PAGES[rec["page"]][0], msg["progress"])
                     else:result=msg
             proc.wait()
     except Exception:
@@ -143,7 +152,9 @@ def _work(b,ctx,job):
             rec["busy"]=False
             b._original_until=time.monotonic()+180
             if b._action_ctx is ctx:b._action_ctx=None
-            b.storage.append_log("info" if rec["ready"] else "warn",PAGES[rec["page"]][0]+" · "+rec["message"])
+            log_operation(b.storage, rec, PAGES[rec["page"]][0], rec["message"],
+                          level="info" if rec["ready"] else "warn",
+                          task_kind="other" if rec["ready"] else "failed")
 
 
 class Notice(Exception):pass
@@ -267,6 +278,7 @@ def buy_jade(flow,info,order,pin,refresh,wallet,same):
         if isinstance(single.reply,dict) and single.reply.get("code")==502:
             raise Notice(f"已核实 {i} 种，二级密码未通过，已停止且未重发。")
         need(ok,f"已核实 {i} 种，第 {i+1} 种结果不明，已停止且未重发，请核对。")
+        emit(progress=f"已核实 {row['name']} × {row['units']*count} 到账 · 消耗 {cost} 玉珠")
         info=after
         spent+=cost
     return dict(ready=True,data=fresh,message=f"已核实 {len(order)} 种商品到账 · 消耗 {spent} 玉珠 · 已回读")
@@ -647,13 +659,17 @@ def run(job):
                         now=bag.state(info,user)["rows"]
                         need([key,count,existing] in matching(now,src,dst,kind) and profile()[2]==scope,
                              f"前 {i} 组已核对，库存或角色已变，停止。")
-                        emit(progress=f"同物整理 {i+1}/{len(plan)}")
+                        item_name=next((x.get("name") for x in now if str(x.get("id"))==str(key) and x.get("location")==src),None)
+                        emit(progress=f"同物整理 {i+1}/{len(plan)} · {item_name or ('未识别物品（编号 '+str(key)+'）')} × {count}")
                         try:
                             r,info,user=bag.move(flow,info,user,src,dst,int(key),count,pin,refresh)
                         except Exception:
                             raise Notice(f"前 {i} 组已核对，第 {i+1} 组结果未确认，请刷新核对，勿重发。") from None
                         if r.get("needs_password"):raise Notice(f"前 {i} 组已核对，服务器要求二级密码，后续未执行。")
                         need(r["verified"],f"前 {i} 组已核对，第 {i+1} 组未确认，停止。请刷新核对，勿重复提交。")
+                names={str(row["id"]):row["name"] for row in data["rows"] if row.get("location")==src}
+                for key,count,_existing in plan:
+                    emit(progress=f"已核实转移 {names.get(str(key)) or ('未识别物品（编号 '+str(key)+'）')} × {count}")
                 message=f"已核对转移 {len(plan)} 组，共 {sum(x[1] for x in plan)} 件"
             elif cmd=="runes":
                 ids=p.get("runes")
@@ -663,11 +679,12 @@ def run(job):
                     p["id"]=eid
                     row=selected(loc="rune")
                     need(not row["locked"])
-                    targets.append(eid)
-                for i,eid in enumerate(targets):
-                    emit(progress=f"出售背包灵符 {i+1}/{len(targets)}")
+                    targets.append((eid,row.get("name") or "未识别灵符"))
+                for i,(eid,name) in enumerate(targets):
+                    emit(progress=f"出售背包灵符 {i+1}/{len(targets)} · {name} × 1")
                     r,info,user=bag.sell_rune(flow,info,user,eid,pin,refresh)
                     need(r["verified"],f"前 {i} 件已核对，后续停止，请核对背包和二级密码。")
+                    emit(progress=f"已核实出售 {name} × 1")
                 message=f"已核对出售 {len(ids)} 件灵符"
             else:
                 loc=p.get("source")
@@ -739,6 +756,7 @@ def run(job):
                     raise Notice(f"已核实 {i-1} 种，第 {i} 种结果不明，已停止且未重发，请核对。")
                 need(not report.get("needs_password"),f"已核实 {i-1} 种，二级密码未通过，已停止。")
                 need(ok,f"已核实 {i-1} 种，第 {i} 种未核实，已停止且未重发，请核对。")
+                emit(progress=f"已核实购买 {row['name']} × {count} · 消耗 {row['price']*count} 仙魄")
                 spent+=row["price"]*count
             message=f"已核实 {len(order)} 种卷轴到账 · 消耗 {spent} 仙魄"
         elif page=="union":
@@ -766,7 +784,10 @@ def run(job):
             need(data["period"]==old["period"] and data["facts"]==old["facts"])
             if cmd=="claim":
                 need(data["claim"] and old["claim"])
-                ok,_,_=wp.claim_prev(flow,info)
+                ok,message,reply=wp.claim_prev(flow,info)
+                if ok:
+                    from lanyue_reward_names import format_reward_rows
+                    message += "；服务器回包奖励（到账尚未逐项核对）：" + format_reward_rows(reply.get("give") or reply.get("drops") if isinstance(reply,dict) else None)
             elif cmd in ("manual","random","ranked"):
                 import wish_pool_random as pools
                 import wish_pool_modes as modes
@@ -781,22 +802,32 @@ def run(job):
                     plan=modes.ranked_plan(flow,slot,account["uid"])
                     need(plan is not None,"本期已达目标或名额已满。")
                 if plan is not None:need(str(plan["key"])==data["period"])
-                ok,_,report=pools.do_wish(flow,info,slot=slot,report_dir=Path.cwd(),manual=plan,
+                ok,detail,report=pools.do_wish(flow,info,slot=slot,report_dir=Path.cwd(),manual=plan,
                     label={"manual":"手动许愿","ranked":"排序许愿","random":"随机许愿"}[cmd])
-                message="已许愿 %d 次"%len(report["wishes"])+("，灵魂不足" if report.get("phase")=="insufficient_spirit" else "")
+                verified=[x for x in report.get("wishes",[]) if x.get("phase")=="verified"]
+                names={str(row["id"]):row["name"] for row in data["rows"]}
+                for entry in verified:
+                    name=names.get(str(entry["wishId"])) or ("未识别许愿池（编号 "+str(entry["wishId"])+"）")
+                    emit(progress=f"已核对 {name} 许愿 1 次 · 灵魂 -{entry['expected_cost']}")
+                message="已确认许愿 %d 次"%len(verified)+("，灵魂不足" if report.get("phase")=="insufficient_spirit" else "")
+                if not ok:
+                    message+="；后续结果未确认（"+str(report.get("error_type") or "未知原因")+"），未重发。"
             else:
                 row=selected()
-                ok,_,_=wp.wish_one(flow,info,int(row["id"]))
-            need(ok,"本次许愿或领取未确认，请核对上期奖励、额度和余额。")
+                ok,message,reply=wp.wish_one(flow,info,int(row["id"]))
+                if ok:
+                    from lanyue_reward_names import format_reward_rows
+                    message+="；服务器回包消耗："+format_reward_rows(reply.get("consume") if isinstance(reply,dict) else None)
+            need(ok,message or "本次许愿或领取未确认，请核对上期奖励、额度和余额。")
         elif page=="feed":
             import fairy_feed_run as ff
             need(data==old)
             if cmd=="both":
-                ok,_,_=ff.do_feed_both(flow,info,times=None if p.get("all") is True else n)
+                ok,message,_=ff.do_feed_both(flow,info,times=None if p.get("all") is True else n)
             else:
                 row=selected(loc=p.get("role"))
-                ok,_,_=ff.do_feed(flow,info,entity_id=row["id"],role=row["role"],times=None if p.get("all") is True else n,use_item=cmd=="item")
-            need(ok,"没有确认成功的喂养结果，请核对额度、等级和持有物品。")
+                ok,message,_=ff.do_feed(flow,info,entity_id=row["id"],role=row["role"],times=None if p.get("all") is True else n,use_item=cmd=="item")
+            need(ok,message or "没有确认成功的喂养结果，请核对额度、等级和持有物品。")
         try:
             info=refresh()
             return dict(ready=True,message=message+" · 已回读",data=read())

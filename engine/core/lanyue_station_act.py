@@ -218,7 +218,27 @@ def main():
                 return result("changed")
             flow,info=connect(account,slot)
             try:
-                return execute(flow,info,job,lambda:enter(flow,slot),mark,decide)
+                latest = None
+
+                def refresh():
+                    nonlocal latest
+                    latest = enter(flow, slot)
+                    return latest
+
+                receipt = execute(flow,info,job,refresh,mark,decide)
+                # The write has already been verified. Project the same in-session
+                # readback into the next usable list. If projection fails, preserve
+                # the verified receipt without guessing or retrying any write.
+                if (receipt.get("code") in ("received", "refined", "exchanged", "kept", "replaced", "direct")
+                        and isinstance(latest, dict) and profile()[2] == job["scope"]):
+                    try:
+                        view = read(flow, latest, scope, job["kind"],
+                                    accept_secondary=bool(job.get("secondary"))).data
+                        if len(json.dumps(view, ensure_ascii=True)) <= 2_000_000:
+                            receipt["view"] = view
+                    except Exception:
+                        pass
+                return receipt
             finally:
                 flow.disconnect()
     except Exception:

@@ -17,6 +17,7 @@ import uuid
 from pathlib import Path
 
 from .engine import LegacyEngine, redact_text
+from .operation_logs import log_operation
 from .service import ConflictError, EngineNotReady, ValidationError
 
 LOOTS = (
@@ -473,9 +474,9 @@ class MainFarmRunner:
                           "first_clear": {"enabled": bool(config["first_clear"]), "state": fc_state,
                                           "label": FIRST_CLEAR_LABELS[fc_state], "detail": fc_detail},
                           "summary": start_summary,
-                          "lines": [], "partial": False}
+                          "lines": [], "partial": False, "logs_persisted": True}
                 ctx = {"record": record, "cancel": threading.Event(), "process": None}
-                wb.storage.append_log("warn", f"[真实·刷图] 准备执行 {stage['name']}（{stage['mid']}）· {plan}；将创建副本并提交结算。")
+                log_operation(wb.storage, record, "[真实·刷图]", f"准备执行 {stage['name']}（{stage['mid']}）· {plan}；将创建副本并提交结算。", level="warn")
                 thread = threading.Thread(target=self._worker, args=(ctx,), name="lanyue-" + token, daemon=True)
                 self._state, self._ctx = record, ctx
                 try:
@@ -483,6 +484,7 @@ class MainFarmRunner:
                 except Exception:
                     self._ctx = None
                     record.update(status="failed", summary="无法启动本地工作线程，未进入副本。")
+                    log_operation(wb.storage, record, "[真实·刷图]", record["summary"], level="warn", task_kind="pending")
                     raise
             finally:
                 self._starting = False
@@ -599,6 +601,7 @@ class MainFarmRunner:
                 with self._lock:
                     if line not in record["lines"] and len(record["lines"]) < 260:
                         record["lines"].append(line)
+                        log_operation(wb.storage, record, "[真实·刷图]", line)
                     event = _parse_first_clear(line)
                     if event is not None:
                         fc_state, fc_detail = event
@@ -699,8 +702,11 @@ class MainFarmRunner:
                 self._ctx = None
                 msg = record["summary"]
                 reason = redact_text(str(record.get("error") or ""), 180) if record["status"] not in ("done", "running") else ""
-            log_line = f"[真实·刷图] {msg}" + (f"｜可核对原因：{reason}" if reason else "")
-            wb.storage.append_log("info" if record["status"] == "done" else "warn", log_line)
+            log_line = msg + (f"｜可核对原因：{reason}" if reason else "")
+            kind = ("skipped" if record["status"]=="done" and record["first_clear"]["state"]=="skipped" and record["total"]==0
+                    else "other" if record["status"]=="done" else "pending" if not launched else "failed")
+            log_operation(wb.storage, record, "[真实·刷图]", log_line,
+                          level="info" if record["status"]=="done" else "warn", task_kind=kind)
 
     def stop(self, *, expected_id=None):
         with self.workbench._lock, self._lock:

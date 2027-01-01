@@ -19,6 +19,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .service import ConflictError, ValidationError, _ActiveAction
+from .engine import redact_text
 
 PREFIX = "@@DSGROW@@"
 WORKER = Path(__file__).resolve().with_name("bigfish_grow_worker.py")
@@ -179,7 +180,8 @@ class _Controller:
                 raise ConflictError("游戏环境尚未就绪，请先核对当前账号和配置。")
             token = "growth-" + uuid.uuid4().hex
             rec = {"id": token, "kind": "action" if cmd == "start" else "read", "feature": feature,
-                   "label": FEATURES[feature], "scope": scope, "busy": True, "status": "starting",
+                   "label": FEATURES[feature] + (" · " + label if cmd == "start" else ""),
+                   "scope": scope, "busy": True, "status": "starting",
                    "message": "正在准备连接游戏服务器…", "progress": "尚未连接。",
                    "options": {"action": action, "entityId": params.get("entityId"), "role": params.get("role"),
                                "composeId": params.get("composeId"), "count": params.get("count")},
@@ -248,7 +250,14 @@ class _Controller:
                     continue
                 if isinstance(message.get("progress"), str):
                     with b._lock:
-                        rec["progress"] = message["progress"][:180]
+                        progress = redact_text(message["progress"], 180)
+                        if is_action and progress != rec["progress"]:
+                            try:
+                                b.storage.append_log("info", "成长助手 · " + rec["label"] + " · " + progress,
+                                                     rec["id"], scope=rec["scope"], task_kind="other")
+                            except Exception:
+                                pass
+                        rec["progress"] = progress
                         if rec["status"] == "starting":
                             rec["status"] = "running"
                             rec["message"] = "正在处理当前存档。"
@@ -280,6 +289,10 @@ class _Controller:
                 rec["ended_at"] = now
                 rec["busy"] = False
                 self._clear_ctx(ctx)
+                current_scope = self._scope()
+                # Preserve/rebuild data only when the worker actually verified the
+                # result against the still-active save. Unknown or interrupted
+                # writes invalidate old data but never get submitted again.
                 if is_action:
                     self.cache.pop(rec["feature"], None)
                 if ctx.cancel.is_set():
@@ -291,23 +304,35 @@ class _Controller:
                         rec["message"] = "已停止本次只读查询，没有提交任何写操作。"
                 elif is_action and not ctx.cancel.is_set():
                     if result is not None and result.get("ok") is True:
-                        rec["status"] = "done"
-                        rec["message"] = str(result.get("message") or "游戏已接受操作。")[:240]
                         state = result.get("state")
-                        if isinstance(state, dict):
+                        if isinstance(state, dict) and current_scope == rec["scope"]:
+                            rec["status"] = "done"
+                            rec["message"] = str(result.get("message") or "游戏已接受操作，已回读核对。")[:240]
                             self.cache[rec["feature"]] = {"state": state, "at": now}
+                        else:
+                            rec["status"] = "incomplete"
+                            rec["message"] = str(result.get("message") or "游戏接受了请求，但未取得当前存档的完整回读。")[:240]
+                            if "不会自动重" not in rec["message"]:
+                                rec["message"] += " 请重新读取核对，不会自动重发。"
                     elif result is not None and result.get("confirmed") is True:
                         rec["status"] = "failed"
                         rec["message"] = str(result.get("message") or "游戏明确拒绝本次操作。")[:240]
+                        if isinstance(result.get("state"), dict) and current_scope == rec["scope"]:
+                            self.cache[rec["feature"]] = {"state": result["state"], "at": now}
                     elif (error is not None and error.get("uncertain")) or (error is None and result is None):
                         rec["status"] = "incomplete"
                         rec["message"] = str((error or {}).get("message") or "操作结果未确认。").rstrip("。 ") + "。请重新读取或到游戏核对；不会自动重试。"
                     else:
                         rec["status"] = "failed"
                         rec["message"] = str((error or {}).get("message") or "本次执行未确认正常结束；没有证据表明已生效，请重新读取。")[:240]
+                        fresh_state = (error or {}).get("state")
+                        if isinstance(fresh_state, dict) and current_scope == rec["scope"]:
+                            self.cache[rec["feature"]] = {"state": fresh_state, "at": now}
+                            rec["message"] += " 已保留自动核对后的最新资料，可继续选择其他操作。"
                         rec["message"] += " 不会自动重发。"
                 elif not is_action:
-                    if result is not None and result.get("ok") is True and isinstance(result.get("state"), dict):
+                    if (result is not None and result.get("ok") is True and isinstance(result.get("state"), dict)
+                            and current_scope == rec["scope"]):
                         rec["status"] = "done"
                         rec["message"] = "已读取当前存档并整理最新进度。"
                         self.cache[rec["feature"]] = {"state": result["state"], "at": now}
@@ -316,7 +341,10 @@ class _Controller:
                         rec["message"] = str((error or {}).get("message") or "只读查询未取得完整结果，请重试。")[:240]
                 try:
                     b.storage.append_log("info" if rec["status"] == "done" else "warn",
-                                         "成长助手 · " + rec["label"] + " · " + rec["message"])
+                                         "成长助手 · " + rec["label"] + " · " + redact_text(rec["message"], 300),
+                                         rec["id"], scope=rec["scope"],
+                                         task_kind="failed" if rec["status"] in ("failed", "incomplete") else
+                                         "pending" if rec["status"] == "stopped" else "other")
                 except Exception:
                     pass
 

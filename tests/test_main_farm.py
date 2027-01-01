@@ -18,7 +18,7 @@ class _Storage:
     def __init__(self):
         self.logs = []
 
-    def append_log(self, level, message):
+    def append_log(self, level, message, run_id=None, **metadata):
         self.logs.append((level, message))
 
 

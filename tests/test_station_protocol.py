@@ -57,7 +57,8 @@ class TestProtocol(unittest.TestCase):
         return q
 
     def done(self):
-        return self.wait(lambda q:q.get("operation",{}).get("status") in ('done','failed','unknown'))['operation']
+        q=self.wait(lambda q:(q.get("operation") or q.get("last_operation") or {}).get("status") in ('done','failed','unknown'))
+        return q.get("operation") or q["last_operation"]
 
     def test_inbox(self):
         self.read()
@@ -66,6 +67,23 @@ class TestProtocol(unittest.TestCase):
         with self.assertRaises(ConflictError):
             self.b.station_action(self.job)
         self.assertNotIn("每日好礼",json.dumps(self.b.storage.snapshot()['actions'],ensure_ascii=False))
+
+    def test_verified_material_exchange_auto_updates_list(self):
+        q=self.read('material_exchange')
+        row=next(x for x in q["station"]["items"] if x["offers"] and "24" in x["sub"]+x["tag"])
+        offer=row["offers"][0]
+        self.b.station_action(dict(self.job,index=offer["index"],count=3))
+        receipt=self.done()
+        self.assertEqual(receipt["status"],"done")
+        fresh=self.b.bootstrap()["query"]
+        self.assertNotEqual(fresh["request_id"],q["request_id"])
+        self.assertNotIn("operation",fresh)
+        self.assertIn("已自动更新",fresh["message"])
+        same_row=next(x for x in fresh["station"]["items"] if x["name"]==row["name"])
+        self.assertIn("21",same_row["tag"])
+        with self.assertRaises(ConflictError):
+            self.b.station_action(dict(self.job,index=offer["index"]))
+        self.assertNotEqual(self.b._station_options[1],0)
 
     def test_choice_guards(self):
         self.read()

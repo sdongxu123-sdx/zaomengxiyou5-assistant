@@ -328,7 +328,18 @@ def main():
         return 0
     except BaseException as exc:
         message = str(exc) if isinstance(exc, Exception) else type(exc).__name__
-        _emit({"error": {"message": message[:240], "uncertain": bool(gate["sent"]), "feature": feature if "feature" in locals() else ""}})
+        # For the verified single-session forge operations, a completed readback
+        # may prove an exchange/step succeeded even when the next step is refused.
+        # Keep only the freshly reconstructed display state, never a stale pre-write
+        # snapshot after an ambiguous write.
+        uncertain = bool(gate.get("pending", gate["sent"]))
+        error = {"message": message[:240], "uncertain": uncertain, "feature": feature if "feature" in locals() else ""}
+        if not uncertain and "verified_info" in gate and feature in ("petOverview", "gearAdvance", "featherBag"):
+            try:
+                error["state"] = forge.state(feature, module, gate["verified_info"], slot)
+            except Exception:
+                pass
+        _emit({"error": error})
         return 1
     finally:
         if flow is not None:

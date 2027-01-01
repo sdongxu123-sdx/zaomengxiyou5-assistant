@@ -129,8 +129,11 @@ def _message(proc):
     timer.daemon=True
     timer.start()
     try:
-        data=proc.stdout.readline(32769)
-        require(data.startswith(RESULT_MARK) and data.endswith(b"\n") and len(data)<=32768)
+        # A verified action may now carry the bounded refreshed list alongside
+        # its short receipt; UI projection still applies the existing allowlist.
+        cap=2_100_000
+        data=proc.stdout.readline(cap+1)
+        require(data.startswith(RESULT_MARK) and data.endswith(b"\n") and len(data)<=cap)
         result=json.loads(data[len(RESULT_MARK):])
         require(isinstance(result,dict))
         return result
@@ -183,6 +186,7 @@ def _finish(bench,ctx,query,job):
                 return ctx.decision
         return None
 
+    fresh_view=None
     try:
         message=run_child(bench.engine,job,review)
         code=message["code"]
@@ -195,6 +199,16 @@ def _finish(bench,ctx,query,job):
             require(bool(lines))
         if op.get("comparison"):
             require(code in ("unknown","kept","replaced"))
+        # A malformed/missing fresh view cannot alter a valid receipt's status.
+        if code in ACCEPT[kind] and isinstance(message.get("view"), dict):
+            try:
+                from .query_engine import ReadOnlyQueryRunner
+                runner=ReadOnlyQueryRunner.__new__(ReadOnlyQueryRunner)
+                candidate=normalize(kind,message["view"],runner._result)
+                if candidate["station_scope"]==job["scope"]:
+                    fresh_view=candidate
+            except Exception:
+                pass
     except Exception:
         code,lines="unknown",[]
     with bench._lock:
@@ -206,12 +220,37 @@ def _finish(bench,ctx,query,job):
         try:
             bench.storage.save_action(rec)
             bench.storage.append_log("success" if status=="done" else "warn",
-                                     rec["label"]+" · "+rec["summary"],ctx.token)
+                                     rec["label"]+" · "+rec["summary"],ctx.token,
+                                     scope=job["scope"],task_kind="other" if status=="done" else "failed")
+            if status=="done":
+                for label,value in lines:
+                    bench.storage.append_log("success",rec["label"]+" · "+label+"："+value,
+                                             ctx.token,scope=job["scope"],task_kind="other")
         except OSError:
             op["summary"]+=" 本机记录未能保存，请核对。"
         finally:
             if bench._action_ctx is ctx:
                 bench._action_ctx=None
+        if (status=="done" and fresh_view is not None
+                and bench.accounts.active_scope()==job["scope"]
+                and bench.storage.current_scope()==job["scope"]
+                and bench._query_state is query):
+            # Replace the consumed offer set, not the user's saved plan. A new
+            # request id prevents stale modal submissions from targeting new rows.
+            try:
+                from copy import deepcopy
+                updated=deepcopy(query)
+                updated["last_operation"]=deepcopy(op)
+                updated.pop("operation",None)
+                updated.update(request_id="query-"+uuid.uuid4().hex[:12], status="done",
+                               ended_at=utc_now(), summary=fresh_view["summary"],
+                               facts=fresh_view["facts"], rows=fresh_view["rows"],
+                               truncated=fresh_view.get("truncated",False), note=fresh_view["note"],
+                               message=RECEIPTS[code]+" 已自动更新当前存档清单。")
+                attach(bench,updated,fresh_view)
+                bench._query_state=updated
+            except Exception:
+                bench._station_options=([],0)
 
 
 def request(bench,body):

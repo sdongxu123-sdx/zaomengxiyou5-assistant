@@ -365,7 +365,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   const state = {route:'today',taskFilter:'all',dailyTab:'all',modal:null,logs:[],toastTimer:null};
 
   /* ── 本机服务与账号会话（仅内存；秘密只从输入框直接送到同源 API） ── */
-  const runtime = { phase: 'loading', error: '', boot: null };
+  const runtime = { phase: 'loading', error: '', boot: null, logStatus:null, logEpoch:0 };
   const auth = {
     tab: 'password',
     busy: false,
@@ -492,6 +492,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     resetView(boot,runtime.boot);
     adoptDesk(boot);
     runtime.boot = boot;
+    runtime.logEpoch++;runtime.logStatus=null;
     if(boot.quota_note)setTimeout(showQuota,0);
     runtime.phase = 'ready';
     runtime.error = '';
@@ -1678,7 +1679,11 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
         const fact=q.facts?.find(x=>x.label===g);
         return `<button type="button" data-wash-group="${esc(g)}" aria-pressed="${s.group===g}" ${off}>${esc(g||'全部')}${fact?`<small>${esc(fact.value)}</small>`:''}</button>`;
       }).join('')}</div>`;
-      content=(washing?washTabs:stationFacts(q))+`<div class="st-filter">
+      const last=q.last_operation;
+      const receipt=last?.status==='done'&&!q.operation?`<div class="st-receipt done" role="status">
+        <b>${icon('checkCircle',17)} 已核实 · 清单已自动更新</b><p>${esc(last.label||'')}${last.label?' · ':''}${esc(last.summary||'')}</p>
+        ${last.lines?.length?stationLines(last.lines):''}</div>`:'';
+      content=receipt+(washing?washTabs:stationFacts(q))+`<div class="st-filter">
         <label class="st-search">${icon('search',15)}<input data-st-find type="search" aria-label="筛选" placeholder="${placeholder}" value="${esc(s.term)}" ${off}></label>
         <select aria-label="分类" class="lx-select" ${washing?`hidden style="display:none"`:""} data-st-group ${off}>${options([['','全部分类'],...groups.map(g=>[g,g])],s.group)}</select>
         <label class="v-check"><input type="checkbox" data-st-only ${checked(s.only)} ${off}>只看可操作</label>
@@ -3729,7 +3734,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.0 · 11054';
+    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.0 · 11056';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(softwareUpdate.error?'<p role="status" style="color:var(--muted);font-size:13px;line-height:1.6">'+esc(softwareUpdate.error)+'</p>':'')+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');
@@ -4553,20 +4558,29 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     }finally{writingLayout=false;}
   }
   function logTrigger(){
-    return `<button type="button" class="lx-top-tool ly-log-trigger" data-float-toggle aria-controls="dailyLog" aria-expanded="${logFloat.open}" title="打开或收起运行日志">${icon('terminal',16)}日志${runtime.boot?.active_run?'<i></i>':''}</button>`;
+    return `<button type="button" class="lx-top-tool ly-log-trigger" data-float-toggle aria-controls="dailyLog" aria-expanded="${logFloat.open}" title="打开或收起运行日志">${icon('terminal',16)}日志${logBusy()?'<i></i>':''}</button>`;
   }
   const logKinds=[['all','全部'],['failed','失败'],['skipped','跳过'],['pending','未执行']];
   // Match task-result records, not ordinary worker text mentioning a failed attempt,
   // a skipped sub-step, or a batch summary. Historical runner summary lines are retained.
   function logTaskKind(l){
+    if(l.task_kind&&['other','failed','skipped','pending'].includes(l.task_kind))return l.task_kind;
     const msg=String(l.text||'');
     if(/^\[真实\]\s*-\s+.*[（(]未执行[）)]\s*[：:]/.test(msg)||/^\[真实\]\s*未执行[：:]/.test(msg))return 'pending';
     if(/^\[真实\]\s*(?:失败|已中止)[：:]/.test(msg)||/^\[真实\]\s*-\s+.*[（(](?:失败|中止)[）)]\s*[：:]/.test(msg))return 'failed';
     if(/^\[真实\]\s*已跳过[：:]/.test(msg)||/^\[真实\]\s*-\s+.*[（(]跳过[）)]\s*[：:]/.test(msg))return 'skipped';
+    // Existing controlled-operation records predate explicit outcome tags.
+    if(/^\[(?:受控|时光之舟|逐项兑换|库存材料|蛮荒组队|受控黑市)\]\s*(?:结果未知|结果未确认|结果未完全确认|操作被拒绝|未提交)[：:]/.test(msg))return 'failed';
+    if(/^\[受控\]\s*本次无需领取[：:]/.test(msg))return 'skipped';
+    if(/^\[(?:受控|时光之舟|逐项兑换|库存材料|蛮荒组队|受控黑市)\]\s*已取消[，,].*未(?:提交|到提交边界)/.test(msg))return 'pending';
     return 'other';
   }
+  function logBusy(){
+    if(runtime.logStatus?.scope===scopeId(runtime.boot))return !!(runtime.logStatus.busy||native.pending||boatExecUi.busy);
+    return !!(runtime.boot?.active_run||farmRunning()||queryBusy()||stationBusy()||boatExecRunning()||activeQuote()||native.pending||native.view?.busy||rebirthVoteRunning()||boatExecUi.busy);
+  }
   function logClearLocked(){
-    return !scopeId(runtime.boot)||!!(desk.busy||auth.busy||auth.pending||runtime.boot?.active_run||farmRunning()||queryBusy()||stationBusy()||boatExecRunning()||activeQuote()||native.pending||native.view?.busy||rebirthVoteRunning()||boatExecUi.busy);
+    return !scopeId(runtime.boot)||!!(desk.busy||auth.busy||auth.pending||logBusy());
   }
   async function clearCurrentLog(){
     const scope=scopeId(runtime.boot);
@@ -4583,13 +4597,16 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     }catch(e){showToast(shortError(e));}
     finally{desk.busy=false;renderApp();}
   }
+  function logRowsHTML(logs){
+    return logs.map(l=>`<div data-log-kind="${logTaskKind(l)}"><time>${esc(l.time)}</time><span class="${l.level==='error'?'dy-error':''}">${esc(l.text)}</span></div>`).join('');
+  }
   function floatingLog(logs,alerts){
-    const body=logs.map(l=>`<div data-log-kind="${logTaskKind(l)}"><time>${esc(l.time)}</time><span class="${l.level==='error'?'dy-error':''}">${esc(l.text)}</span></div>`).join('');
+    const body=logRowsHTML(logs);
     return `${alerts?`<div class="ly-run-alerts">${alerts}</div>`:''}
       <button type="button" data-log-orb aria-label="展开运行日志" title="运行日志 · 拖动可移动" aria-controls="dailyLog" ${logFloat.open?'hidden':''}>${icon('terminal',20)}</button>
       <aside id="dailyLog" aria-label="运行日志" ${logFloat.open?'':'hidden'}>
         <header data-log-grip title="拖动标题栏移动，双击恢复默认位置">
-          <i class="log-dot ${farmRunning()||runtime.boot?.active_run?'live':''}"></i><strong>运行日志</strong><small>${stoppingDaily()||stoppingFarm()?'正在停止':farmRunning()||runtime.boot?.active_run?'执行中':'等待执行'}</small>
+          <i class="log-dot ${logBusy()?'live':''}"></i><strong>运行日志</strong><small>${stoppingDaily()||stoppingFarm()?'正在停止':logBusy()?'执行中':'等待执行'}</small>
           <button type="button" data-search-log aria-label="搜索日志" title="搜索日志">${icon('search',15)}</button>
           <button type="button" data-log-clear aria-label="清空当前存档日志" title="清空当前存档日志" ${disabled(logClearLocked()||!logs.length)}>${icon('trash',15)}</button>
           <button type="button" data-log-home title="恢复默认位置" aria-label="恢复默认位置"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M8 3v14"/></svg></button>
@@ -4664,6 +4681,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       placeLog();filterLog();
       const lines=$('#dailyLog .lx-log-lines');
       lines.scrollTop=lines.scrollHeight;
+      void pullCurrentLogs();
     }
     else {placeOrb();$('[data-log-orb]')?.focus({preventScroll:true});}
   }
@@ -4695,20 +4713,64 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
 
 
 
-  function renderLogDock() {
-    const b=runtime.boot;
-    const ids=new Set([b?.active_run,...(b?.runs||[])].filter(r=>r?.routine_scope && r.routine_scope===scopeId(b)).map(r=>r.id));
-    const logs=(b?.logs||[]).filter(l=>ids.has(l.run_id)).map(l=>({text:l.message,time:new Date(l.ts).toLocaleTimeString(),level:l.level}));
-    const f=b?.farm;
-    if(f?.id&&f.scope===scopeId(b)&&!f.logs_cleared){
+  function currentLogRows() {
+    const b=runtime.boot,scope=scopeId(b);
+    const owners=new Set([b?.active_run,...(b?.runs||[]),...(b?.actions||[]),
+      ...(b?.boat_execution?.history||[]),...(b?.inventory_execution?.history||[]),
+      ...(b?.market_execution?.history||[]),...(b?.manhuang_team?.history||[])]
+      .filter(r=>scope&&(r?.routine_scope||r?.scope)===scope).map(r=>r.id));
+    // Explicit save ownership survives history eviction. Unbound old rows are
+    // displayed only if their receipt identifies this precise save.
+    const source=runtime.logStatus?.scope===scope?runtime.logStatus.logs:b?.logs||[];
+    const logs=source.filter(l=>scope&&(l.scope===scope||(!l.scope&&owners.has(l.run_id))))
+      .map(l=>({text:l.message,time:new Date(l.ts).toLocaleTimeString(),level:l.level,task_kind:l.task_kind}));
+    const f=runtime.logStatus?.scope===scope?runtime.logStatus.farm:b?.farm;
+    if(f?.id&&f.scope===scope&&!f.logs_cleared&&!f.logs_persisted){
       const rows=[...(f.lines||[]),f.summary];
       if(f.error)rows.push(f.error);
       const last=Date.parse(b.runs?.[0]?.ended_at||b.active_run?.started_at||'');
       const recent=f.status==='running'||(!b.active_run&&(!Number.isFinite(last)||Date.parse(f.ended_at)>=last));
-      const chunk=rows.filter(Boolean).map(text=>({text,level:f.status==='failed'?'error':'info',time:'主线'}));
+      const chunk=rows.filter(Boolean).map(text=>({text,level:f.status==='failed'?'error':'info',time:'主线',
+        task_kind:text===f.summary&&f.status==='failed'?'failed':null}));
       if(recent)logs.push(...chunk);else logs.unshift(...chunk);
     }
-    if(!logs.length&&!scopeId(b)) logs.push(...state.logs);
+    if(!logs.length&&!scope) logs.push(...state.logs);
+    return logs;
+  }
+  // Standalone growth/arena/pet pages poll their own endpoint, so bootstrap
+  // can be stale indefinitely. Poll the local log service independently,
+  // without rendering the page, touching drafts or issuing a game request.
+  let logPolling=false;
+  async function pullCurrentLogs(){
+    const scope=scopeId(runtime.boot),epoch=runtime.logEpoch;
+    if(!logFloat.open||document.hidden||!scope||logPolling)return;
+    logPolling=true;
+    try{
+      const reply=await apiJson('/api/logs/current');
+      if(!logFloat.open||scope!==scopeId(runtime.boot)||epoch!==runtime.logEpoch||reply.scope!==scope||!Array.isArray(reply.logs))return;
+      const old=runtime.logStatus;
+      runtime.logStatus=reply;
+      if(old&&JSON.stringify(old)===JSON.stringify(reply))return;
+      const panel=$('#dailyLog:not([hidden])'),lines=panel?.querySelector('.lx-log-lines');
+      if(!lines)return;
+      const atBottom=lines.scrollHeight-lines.scrollTop-lines.clientHeight<12,top=lines.scrollTop;
+      const logs=currentLogRows();
+      lines.innerHTML=logRowsHTML(logs)+'<p hidden>没有匹配的日志</p>';
+      filterLog();lines.scrollTop=atBottom?lines.scrollHeight:top;
+      const header=panel.querySelector('header');
+      if(header){
+        header.querySelector('.log-dot')?.classList.toggle('live',logBusy());
+        const label=header.querySelector('small');if(label)label.textContent=stoppingDaily()||stoppingFarm()?'正在停止':logBusy()?'执行中':'等待执行';
+        const clear=header.querySelector('[data-log-clear]');if(clear)clear.disabled=logClearLocked()||!logs.length;
+      }
+      const trigger=$('.ly-log-trigger');
+      if(trigger){let dot=trigger.querySelector('i');if(logBusy()&&!dot)trigger.append(document.createElement('i'));else if(!logBusy()&&dot)dot.remove();}
+    }catch(_){/* Read-only display refresh; existing log rows remain usable. */}
+    finally{logPolling=false;}
+  }
+  function renderLogDock() {
+    const b=runtime.boot;
+    const logs=currentLogRows();
     const alerts=quoteDock()+stationDock()+
       (farmRunning()&&!(state.route==='brush'&&(refView.brushTab==='main'||refView.brushTab==='dungeon'))?`<div class="v-running">${esc(b.farm.stage.name)} · ${b.farm.dungeon?'仅首通 1 场':b.farm.completed+' / '+b.farm.total} ${stopFarm()}</div>`:'');
     return floatingLog(logs,alerts);
@@ -5720,5 +5782,6 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   renderApp(false);
   void refreshBootstrap(true).then(()=>checkUpdateQuietly());
   setInterval(()=>void pollPlaySession(),1800);
+  setInterval(()=>void pullCurrentLogs(),1000);
 })();
 

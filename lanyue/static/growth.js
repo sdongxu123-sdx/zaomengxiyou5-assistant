@@ -196,24 +196,38 @@
     return choices.length?'<div class="fg-buttons">'+choices.map(r=>`<button type="button" class="lx-btn sm" data-pet-do="fight" data-role="${r.index}" data-id="${esc(x.entityId)}">${esc(r.name)} · 出战</button>`).join('')+'</div>':'<p class="dgr-source">先让当前出战的宠物休息，再安排新宠物。</p>';
   }
   const materialText=(mats,n=1)=>arr(mats).map(m=>`${m.name} ×${m.need*n}（有 ${m.own}）`).join('、');
+  // Per-equipment UI drafts survive readbacks/renders without carrying values across account/slot changes.
+  const forgeDrafts=new Map();
+  let forgePick=null;
+  const forgeDraftKey=(r,x)=>JSON.stringify([S.generation,r.index,x.part,String(x.entityId??'')]);
+  function forgeDraft(r,x){
+    const key=forgeDraftKey(r,x);
+    if(!forgeDrafts.has(key))forgeDrafts.set(key,{goals:{},power:true});
+    return forgeDrafts.get(key);
+  }
   function forgeBox(s,role,part){
+    if(role===undefined&&part===undefined&&forgePick){role=forgePick.role;part=forgePick.part;}
     const rs=arr(s.roles), r=rs.find(t=>t.index===role)||rs.find(t=>arr(t.parts).some(x=>x.forge?.stamp))||rs[0];
     if(!r)return '';
     const list=arr(r.parts).filter(x=>!x.empty),x=list.find(t=>t.part===part)||list.find(t=>t.forge?.stamp)||list[0];
+    forgePick={role:r.index,part:x?.part};
     const opts=(rows,key,chosen)=>rows.map(t=>`<option value="${esc(t[key])}" ${t===chosen?'selected':''}>${esc(t.label?t.label+' · ':'')}${val(t.name)}</option>`).join('');
     const top=`<div class="fg-pick"><label>存档角色<select data-fg-role>${opts(rs,'index',r)}</select></label><label>身上装备<select data-fg-part>${opts(list,'part',x)||'<option>未装备</option>'}</select></label></div>`;
     if(!x?.forge?.stamp)return top+'<p class="dgr-source">未取得可打造的装备或配表，请核对该角色身上的装备。</p><button class="lx-btn sm primary" data-forge="wash" disabled>开始洗练</button>';
-    const {fields,wash,steps}=x.forge;
-    const known=fields.length&&fields.every(t=>num(t.value)&&t.value>=t.low&&t.value<=t.high&&num(t.weight));
+    const {fields,wash,steps}=x.forge, draft=forgeDraft(r,x);
+    const known=fields.length&&fields.every(t=>num(t.value)&&t.value>=t.low&&t.value<=t.high&&num(t.weight)&&t.weight>0);
     const limit=x.forge.washLimit || 0;
 
     const score=known?fields.reduce((a,t)=>a+t.value*t.weight,0):null;
     return top+`<div class="fg-columns">
       <section><h3>装备洗练 <small>${known?'基础战力估算 '+val(score):'属性待核对'}</small></h3>
-      ${known?`<div class="fg-attrs"><div><span>属性</span><span>当前</span><span>范围</span><span>目标 ≥</span></div>${fields.map(t=>`<div><b>${esc(t.name)}</b><span>${t.value}</span><span>${t.low}–${t.high}</span><input data-fg-goal="${t.key}" aria-label="${t.name}目标" type="number" min="0" max="${t.high}" value="0"></div>`).join('')}</div>
+      ${known?`<div class="fg-attrs"><div><span>目标锁定</span><span>当前</span><span>范围</span><span>目标 ≥</span></div>${fields.map(t=>{
+        const saved=draft.goals[t.key], value=saved?.value??'0', selected=saved?.selected??Number(value)>0;
+        return `<div class="fg-attr-row" data-fg-selected="${selected?'1':'0'}"><label class="fg-target-lock" title="仅将此属性纳入洗练目标"><input type="checkbox" data-fg-lock="${esc(t.key)}" aria-label="锁定${esc(t.name)}目标" ${selected?'checked':''}><b>${esc(t.name)}</b></label><span>${t.value}</span><span>${t.low}–${t.high}</span><input data-fg-goal="${esc(t.key)}" aria-label="${esc(t.name)}目标" type="number" min="0" max="${t.high}" value="${esc(value)}"></div>`;
+      }).join('')}</div>
       <div class="fg-goals"><span>填入目标</span><button type="button" class="lx-btn sm" data-fg-fill="value">当前值</button><button type="button" class="lx-btn sm" data-fg-fill="high">属性上限</button><button type="button" class="lx-btn sm" data-fg-fill="clear">清空</button></div>
-      <label class="fg-toggle"><input type="checkbox" data-fg-power checked>只保留估算战力更高的结果</label>
-      <p>目标填 0 表示不限。全部达标即停；取消勾选后仅替换达标结果，战力可能降低。</p>`:''}
+      <label class="fg-toggle"><input type="checkbox" data-fg-power ${draft.power?'checked':''}>未设置目标时按估算战力提升保留</label>
+      <p>勾选仅锁定目标，不会锁住游戏词条。未勾选或填 0 不限。目标优先：保留已达标项且推进目标时可以替换；若丢失已达标项，仅估算总战力提高才替换。全部选中目标达标即停。批量填入优先选中项，未选时填全部。</p>`:''}
       <p>${wash.length?'每次：'+esc(materialText(wash)):'没有可用的普通材料洗练配方。'}</p>
       <div class="fg-buttons"><label>最多 <input data-fg-count type="number" min="1" max="${Math.max(1,limit)}" value="1" ${!limit||!known?'disabled':''}> 次</label>
       ${known&&limit?'<button type="button" class="lx-btn sm" data-fg-max>填入上限</button>':''}
@@ -237,24 +251,62 @@
     return rows.length?`<label class="fg-swap"><input type="checkbox" data-fg-swap><span><b>允许高换低 · 1:1</b>${esc(exchangeText(rows))}</span></label>`:'';
   }
   function washPlan(f,n,box){
-    const bad=f.fields.filter(t=>!num(t.value)||t.value<t.low||t.value>t.high||!num(t.weight)).map(t=>t.name);
+    const bad=f.fields.filter(t=>!num(t.value)||t.value<t.low||t.value>t.high||!num(t.weight)||t.weight<=0).map(t=>t.name);
     if(!f.wash.length)return '<p data-blocked>当前装备不支持普通材料洗练。</p>';
     if(!f.fields.length||bad.length)return `<p data-blocked>请重新读取基础属性：${esc(bad.join('、')||'没有可核对的词条')}。</p>`;
     if(f.fields.every(t=>t.value===t.high))return '<p data-blocked>所有属性已达上限。</p>';
     if(!f.washLimit)return `<p data-blocked>洗练只能使用指定材料，还缺：${esc(f.wash.filter(m=>m.need>m.own).map(m=>m.name+' ×'+(m.need-m.own)).join('、'))}</p>`;
     if(!Number.isInteger(n)||n<1||n>f.washLimit)return `<p data-blocked>请输入 1 至 ${f.washLimit} 的整数。</p>`;
     if(box){
-      const inputs=[...box.querySelectorAll('[data-fg-goal]')];
-      const badGoal=inputs.findIndex(el=>!el.validity.valid);
-      if(badGoal>=0)return `<p data-blocked>${esc(f.fields[badGoal].name)}目标须为 0 至 ${f.fields[badGoal].high} 的整数。</p>`;
-      const hasGoal=inputs.some(el=>Number(el.value)>0);
+      const result=selectedGoals(f.fields,box);
+      if(result.bad)return `<p data-blocked>${esc(result.bad.name)}目标须为 0 至 ${result.bad.high} 的整数。</p>`;
+      const hasGoal=result.names.length>0;
       if(!hasGoal&&!$('[data-fg-power]',box).checked)return '<p data-blocked>请设置目标或勾选按战力保留。</p>';
-      if(hasGoal&&inputs.every((el,i)=>Number(el.value)<=f.fields[i].value))return '<p data-blocked>当前已达标，无需洗练。</p>';
+      if(hasGoal&&f.fields.every(t=>t.value>=(result.goals[t.key]||0)))return '<p data-blocked>当前已达标，无需洗练。</p>';
     }
     return `<p class="fg-budget">本次最多消耗 ${esc(f.wash.map(m=>m.name+' ×'+m.need*n+'（剩 '+(m.own-m.need*n)+'）').join('、'))} · 上限 ${f.washLimit} 次</p>`;
   }
+  function goalRows(box){
+    return [...box.querySelectorAll('.fg-attr-row')].map(row=>({row,input:$('[data-fg-goal]',row),lock:$('[data-fg-lock]',row)}));
+  }
+  function selectedGoals(fields,box){
+    const goals={},names=[];
+    const rows=new Map(goalRows(box).map(x=>[x.input.dataset.fgGoal,x]));
+    for(const t of fields){
+      const row=rows.get(t.key);
+      if(!row?.lock.checked)continue;
+      const raw=row.input.value,value=Number(raw);
+      if(raw===''||!row.input.checkValidity()||!Number.isInteger(value)||value<0||value>t.high)return {bad:t,goals,names};
+      if(value>0){goals[t.key]=value;names.push(t.name+' ≥ '+value);}
+    }
+    return {bad:null,goals,names};
+  }
+  function rememberGoals(box,r,x){
+    if(!r||!x?.forge)return;
+    const draft=forgeDraft(r,x);
+    for(const {row,input,lock} of goalRows(box)){
+      row.dataset.fgSelected=lock.checked?'1':'0';
+      draft.goals[input.dataset.fgGoal]={value:input.value,selected:lock.checked};
+    }
+    const power=$('[data-fg-power]',box);
+    if(power)draft.power=power.checked;
+  }
   function syncForge(box){
     if(!box)return;
+    const plan=$('[data-wash-plan]',box),count=$('[data-fg-count]',box);
+    if(plan&&count){
+      const [,x]=selection(box);
+      if(x?.forge){
+        const power=$('[data-fg-power]',box);
+        if(power){
+          const result=selectedGoals(x.forge.fields,box);
+          const hasGoals=result.names.length>0;
+          power.disabled=hasGoals;
+          power.title=hasGoals?'已设置属性目标，自动采用目标优先、战力兜底策略。':'不设目标时，仅保留估算战力提升的结果。';
+        }
+        plan.innerHTML=washPlan(x.forge,Number(count.value),power?box:undefined);
+      }
+    }
     for(const section of box.querySelectorAll('.fg-columns section')){
       const btn=$('[data-forge]',section),swap=$('[data-fg-swap]',section);
       if(btn)btn.disabled=!!$('[data-blocked]',section)||!!(swap&&!swap.checked);
@@ -276,13 +328,22 @@
     const panel=e.target.closest('#growthSlot [data-pet-panel]');
     if(panel){filterPets(panel);return;}
     if(!e.target.closest('#growthSlot .fg-box')||!e.target.matches('[data-fg-count],[data-fg-goal],[data-fg-power]'))return;
-    const box=e.target.closest('.fg-box'),[,x]=selection(box);
-    $('[data-wash-plan]',box).innerHTML=washPlan(x.forge,Number($('[data-fg-count]',box).value),box);
-    syncForge(box);
+    const box=e.target.closest('.fg-box'),[r,x]=selection(box);
+    if(e.target.matches('[data-fg-goal]')){
+      const lock=$('[data-fg-lock]',e.target.closest('.fg-attr-row'));
+      if(e.target.value!=='')lock.checked=Number(e.target.value)!==0;
+    }
+    rememberGoals(box,r,x);syncForge(box);
   });
   document.addEventListener('change',e=>{
     const box=e.target.closest('#growthSlot .fg-box');if(!box)return;
     const [r,x]=selection(box);
+    if(e.target.matches('[data-fg-lock]')){
+      const input=$('[data-fg-goal]',e.target.closest('.fg-attr-row'));
+      const field=x?.forge?.fields.find(t=>t.key===input.dataset.fgGoal);
+      if(e.target.checked&&field&&(!input.value||Number(input.value)===0))input.value=field.value;
+      rememberGoals(box,r,x);
+    }
     if(e.target.matches('[data-fg-end]'))$('[data-fg-plan]',box).innerHTML=stepPlan(x.forge.steps,Number(e.target.value));
     if(e.target.matches('[data-fg-role],[data-fg-part]'))box.innerHTML=forgeBox(activeCache(),r.index,x?.part);
     syncForge(box);
@@ -311,16 +372,14 @@
       if(action==='wash'){
         title='装备洗练';const count=$('[data-fg-count]',box);
         if(!count.value||!count.checkValidity()){err.textContent='尝试次数须为 1 至 '+count.max+' 的整数。';return;}
-        params.count=Number(count.value);params.power=$('[data-fg-power]',box).checked;params.goals={};
-        const names=[];
-        for(const t of f.fields){
-          const el=$('[data-fg-goal="'+t.key+'"]',box);if(!el.checkValidity()){err.textContent=t.name+'目标须为 0 至 '+t.high+' 的整数。';return;}
-          if(Number(el.value)>0){params.goals[t.key]=Number(el.value);names.push(t.name+' ≥ '+el.value);}
-        }
+        params.count=Number(count.value);params.power=$('[data-fg-power]',box).checked;
+        const result=selectedGoals(f.fields,box),{names}=result;
+        if(result.bad){err.textContent=result.bad.name+'目标须为 0 至 '+result.bad.high+' 的整数。';return;}
+        params.goals=result.goals;
         if(f.fields.every(t=>t.value===t.high)){err.textContent='属性已全部达到上限。';return;}
         if(!names.length&&!params.power){err.textContent='请设置属性目标或勾选按战力保留。';return;}
         if(names.length&&f.fields.every(t=>t.value>=(params.goals[t.key]||0))){err.textContent='当前属性已达标，无需洗练。';return;}
-        detail+=`最多 ${params.count} 次，最多消耗 ${materialText(f.wash,params.count)}。${params.power?'仅替换基础战力估算更高的结果，个别属性可能降低。':'仅替换达标结果，战力可能降低。'}${names.length?'停止目标：'+names.join('、'):'不设属性目标。'}`;
+        detail+=`最多 ${params.count} 次，最多消耗 ${materialText(f.wash,params.count)}。${names.length?'目标优先：不丢失已达标项且推进目标时可替换；若丢失已达标项或目标没有推进，则仅在估算总战力提升时替换。全部选中目标达成即停。停止目标：'+names.join('、')+'。个别属性或总战力仍可能降低。':'不设属性目标，仅替换基础战力估算更高的结果，个别属性可能降低。'}`;
       }else{
         title='装备进阶';params.count=Number($('[data-fg-end]',box).value);
         const step=f.steps[params.count-1];
@@ -715,10 +774,15 @@
       }
       const fill=e.target.closest('[data-fg-fill]');
       if(fill){
-        const box=fill.closest('.fg-box'),[,item]=selection(box);
-        const inputs=box.querySelectorAll('[data-fg-goal]');
-        inputs.forEach((el,i)=>el.value=item.forge.fields[i][fill.dataset.fgFill]??0);
-        inputs[0].dispatchEvent(new Event('input',{bubbles:true}));return;
+        const box=fill.closest('.fg-box'),[role,item]=selection(box),kind=fill.dataset.fgFill;
+        const rows=goalRows(box),anySelected=rows.some(x=>x.lock.checked);
+        for(const {input,lock} of rows){
+          if(kind==='clear'){input.value='0';lock.checked=false;continue;}
+          if(anySelected&&!lock.checked)continue;
+          const field=item.forge.fields.find(t=>t.key===input.dataset.fgGoal);
+          if(field){input.value=field[kind]??0;lock.checked=Number(input.value)>0;}
+        }
+        rememberGoals(box,role,item);syncForge(box);return;
       }
       const max=e.target.closest('[data-fg-max]');
       if(max){
@@ -763,6 +827,7 @@
     clearTimer();
     S.generation++;S.loadToken++;S.reading=false;S.readingGen=-1;S.requeue=false;S.loading=false;S.submitting=false;S.polling=false;
     S.scope=null;S.cache={};S.record=null;S.confirm=null;S.mounted=null;S.error='';S.active=fromHash();
+    forgeDrafts.clear();forgePick=null;
     renderConfirm();
   });
   function ensure(){

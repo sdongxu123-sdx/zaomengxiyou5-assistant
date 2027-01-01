@@ -126,6 +126,15 @@
 .fg-columns select{width:100%;margin:6px 0}
 .fg-attrs>div{display:grid;grid-template-columns:1fr 1fr 1.6fr 76px;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--dgr-line);font-variant-numeric:tabular-nums}
 .fg-attrs>div:first-child{color:var(--dgr-muted);font-size:12px}
+.fg-attrs .fg-target-lock{display:flex;align-items:center;gap:5px;min-width:0;cursor:pointer;color:inherit;white-space:nowrap}
+.fg-target-lock input[type=checkbox]{accent-color:var(--dgr-blue);flex:none;margin:0;width:15px;height:15px}
+.fg-attr-row[data-fg-selected="0"] [data-fg-goal]{color:var(--dgr-muted)}
+.fg-attr-row[data-fg-selected="1"] [data-fg-goal]{border-color:var(--dgr-blue)}
+@container (max-width:350px){
+ .fg-attrs>div{grid-template-columns:minmax(55px,1fr) minmax(0,.8fr) minmax(0,1.3fr) 65px;gap:4px}
+ .fg-attrs [data-fg-goal]{width:65px;padding-inline:5px}
+ .fg-attrs .fg-target-lock{gap:3px}
+}
 .fg-toggle,.fg-buttons{margin:12px 0}
 .fg-toggle input{accent-color:var(--dgr-blue)}
 .fg-buttons{justify-content:space-between}
