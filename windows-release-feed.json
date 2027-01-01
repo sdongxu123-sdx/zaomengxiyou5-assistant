@@ -1,21 +1,21 @@
 {
-  "tag_name": "v1.0-build11058",
+  "tag_name": "v1.0-build11060",
   "draft": false,
   "prerelease": false,
-  "body": "v1.0 补丁：修复二级密码保护操作的校验与提示，统一独立日志与工作台真实母菜单名称，优化账号载入和执行状态；修复世界及联盟 BOSS 的血量、结算回执识别和未确认后的停止保护。保留原账号、存档和方案。",
-  "published_at": "2027-01-01T11:39:54Z",
+  "body": "v1.0 补丁：一键打造新增仙装独立装备槽、真实配方洗练及强化等级读取，背包装备标注仙装；修复世界与联盟 BOSS 结算成功、退出回包及奖励状态未确认时的误报，防止重复提交。保留原账号、存档和方案。",
+  "published_at": "2027-01-01T12:18:30Z",
   "assets": [
     {
       "name": "Lanyue-Windows-portable.zip",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11058/Lanyue-Windows-portable.zip",
-      "digest": "sha256:b6b0f4c395159f09eda7211176967e08eba58533e187ec84bd00b4b7ddeb3ce5",
-      "size": 34802157
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11060/Lanyue-Windows-portable.zip",
+      "digest": "sha256:0dda33a4e35151e3358bf39d53d15003acfa96a8b8d3ec5ce0d95864f44e7179",
+      "size": 34804007
     },
     {
       "name": "Lanyue-Windows-update.zip",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11058/Lanyue-Windows-update.zip",
-      "digest": "sha256:2d59cffdcf9a2ee7d091ca66c3eb622b68d7f429a01d7d684e557774485eefe4",
-      "size": 15389655
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11060/Lanyue-Windows-update.zip",
+      "digest": "sha256:dd2000a2a76a042dcb1ede94c3252ab8ce5650a9dda3509ebcfa30330a4adffd",
+      "size": 15391505
     }
   ]
 }
