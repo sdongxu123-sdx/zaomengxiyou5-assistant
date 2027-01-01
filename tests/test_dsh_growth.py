@@ -22,7 +22,9 @@ def emit(x): print(P+json.dumps(x,ensure_ascii=False),flush=True)
 mode=os.environ.get("LANYUE_TEST_DSH_GROW_MODE","done")
 trace=os.environ.get("LANYUE_TEST_DSH_GROW_TRACE")
 if trace:
-    with open(trace,"a",encoding="utf-8") as f: f.write(json.dumps({k:("<present>" if k=="password" else v) for k,v in job.items()},ensure_ascii=False)+"\n")
+    def mask(data):
+        return {k:("<present>" if v else "<blank>") if k=="password" else mask(v) if isinstance(v,dict) else v for k,v in data.items()}
+    with open(trace,"a",encoding="utf-8") as f: f.write(json.dumps(mask(job),ensure_ascii=False)+"\n")
 emit({"progress":"隔离演练：读取或提交"})
 if mode=="slow":
     time.sleep(12)
@@ -193,6 +195,53 @@ class GrowthProtocolTests(unittest.TestCase):
         self.assertEqual(cached["tabs"][0]["groups"][0]["recipes"][0]["id"],3001)
         sent=json.loads(self.trace.read_text(encoding="utf-8").splitlines()[0])
         self.assertEqual((sent["feature"],sent["action"],sent["composeId"],sent["count"]),( "stove","craft",3001,1))
+    def test_enabled_vault_reused_only_after_confirmed_protected_action(self):
+        from lanyue import secondary
+        fake="fixture-secret-not-real"
+        self.call(cmd="read",scope=self.scope,feature="gearAdvance");self.wait()
+        ctl=growth._CONTROLLERS[self.bench]
+        ctl.cache["gearAdvance"]={"state":{"roles":[{"parts":[{"forge":{"stamp":"a"*64}}]}]}}
+        p={"action":"advance","entityId":"fx-1","part":"helmet","role":0,"stamp":"a"*64,"count":1,"password":""}
+        req=dict(cmd="start",scope=self.scope,feature="gearAdvance",params=p,confirm=True)
+        with patch.object(secondary,"for_action",return_value=fake) as vault:
+            with self.assertRaises(ValidationError):self.call(**dict(req,confirm=False))
+            vault.assert_not_called()
+            self.call(**req);self.wait()
+            vault.assert_called_once_with(self.bench,self.scope)
+            lines=[json.loads(x) for x in self.trace.read_text(encoding="utf8").splitlines()]
+            self.assertEqual(lines[-1]["verified"]["password"],"<present>")
+            self.assertNotIn("password",lines[-1])
+            self.assertNotIn(fake,json.dumps(self.call(cmd="state"),ensure_ascii=False))
+            self.assertNotIn(fake,json.dumps(self.bench.bootstrap(),ensure_ascii=False))
+            self.call(cmd="start",scope=self.scope,feature="magicWeapon",
+                      params={"action":"upgrade","entityId":"fx-1","password":"manual-override"},confirm=True);self.wait()
+            self.assertEqual(vault.call_count,1)
+
+    def test_secondary_preflight_before_any_protected_write(self):
+        from lanyue import bigfish_grow_worker as worker
+        class Wallet:
+            def __init__(self,have):
+                self.have=have;self.calls=[]
+            def request(self,route,body):
+                self.calls.append(route)
+                assert route=="connector.roleHandler.getUserInfo"
+                return {"code":200,"user":{"secondPassword":{"havePwd":self.have}}}
+        for (feature,action),route in worker.PROTECTED_GROWTH.items():
+            f=Wallet(True);p={}
+            with self.assertRaisesRegex(ValueError,"尚未兑换或消耗任何材料"):
+                worker._secondary_preflight(f,feature,action,p)
+            self.assertEqual(f.calls,["connector.roleHandler.getUserInfo"])
+            p={"password":"fixture"}
+            worker._secondary_preflight(f,feature,action,p)
+            self.assertEqual(p["password"],"fixture")
+            f=Wallet(False);worker._secondary_preflight(f,feature,action,p)
+            self.assertEqual(p["password"],"")
+        f=Wallet(True)
+        worker._secondary_preflight(f,"stove","craft",{})
+        self.assertEqual(f.calls,[])
+        with self.assertRaisesRegex(ValueError,"状态格式异常"):
+            worker._secondary_preflight(Wallet("garbled"),"gearAdvance","advance",{})
+
     def test_production_preflight_rejection_never_marks_request_as_possibly_sent(self):
         from types import SimpleNamespace
         from lanyue import bigfish_grow_worker as worker

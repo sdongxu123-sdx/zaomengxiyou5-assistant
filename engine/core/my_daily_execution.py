@@ -264,6 +264,11 @@ class TaskFlow(FreeDailyFlow):
                 self.deny_recover('变更请求返回格式不明：' + route)
             self.errors.append('查询回包无效：' + route)
             raise RuntimeError('查询回包无效：' + route)
+        # Official game response 502 is secondary-password rejection, not HTTP 502.
+        if not readonly and reply.get('code') in (502, '502'):
+            if all(reply.get(field) in (None, []) for field in ('consume','give','drops')):
+                self.deny_task('游戏二级密码校验失败（502），本项已停止；请核对游戏与配置中的密码，本次不重发')
+            self.deny_recover('游戏二级密码失败（502）且回包包含变更字段，需先核对；本次不重发')
         if reply.get('error') or reply.get('code', 200) not in (None, 200):
             message = str(reply.get('error') or reply.get('code'))
             (self.skips if is_expected_skip(message) else self.errors).append(message)

@@ -157,6 +157,8 @@ class _Controller:
             bench._account_idle_locked("运行原版灵宠工具")
             if not bench._engine_status().get("ready"):
                 raise ConflictError("内置引擎尚未就绪，未启动灵宠操作。")
+            from .secondary import for_action
+            pin = for_action(bench, scope)
             token = "pet-" + uuid.uuid4().hex
             record = {"id": token, "kind": kind, "label": LABELS[kind], "scope": scope, "busy": True,
                       "status": "starting", "message": "正在准备连接游戏服务器…", "progress": "尚未连接。",
@@ -167,12 +169,12 @@ class _Controller:
             self.ctx = ctx
             bench._action_ctx = ctx
             log_operation(bench.storage, record, record["label"], "开始处理本次已确认操作。")
-            thread = threading.Thread(target=self._work, args=(ctx, kind, argv), daemon=True)
+            thread = threading.Thread(target=self._work, args=(ctx, kind, argv, pin), daemon=True)
             ctx.thread = thread
             thread.start()
             return self.state(scope)
 
-    def _work(self, ctx, kind, argv):
+    def _work(self, ctx, kind, argv, pin=""):
         bench = self.bench
         engine = bench.engine
         record = self.record
@@ -201,7 +203,7 @@ class _Controller:
                         proc.terminate()
                 assert proc.stdin is not None and proc.stdout is not None
                 try:
-                    proc.stdin.write(json.dumps({"kind": kind, "argv": argv}, ensure_ascii=False) + "\n")
+                    proc.stdin.write(json.dumps({"kind": kind, "argv": argv, **({"secondary": pin} if pin else {})}, ensure_ascii=False) + "\n")
                     proc.stdin.close()
                 except OSError:
                     pass

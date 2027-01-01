@@ -146,6 +146,8 @@ def _reply_ok(reply):
 def _reply_reason(reply):
     if isinstance(reply, dict):
         code = reply.get("code")
+        if code in (502, "502"):
+            return "二级密码校验失败（502），请核对游戏与配置中已启用的密码，或临时输入正确密码"
         if type(code) is int or (isinstance(code, str) and code.isdigit() and len(code) <= 8):
             return f"服务器状态码 {code}"
         if reply.get("error"):
@@ -269,13 +271,25 @@ def discard(mod, info, slot, p, flow, gate, refresh):
         latest.append(new)
         return new
 
+    _checkpoint(gate, info)
     gate["sent"] = True
-    result = mod.discard_feather(flow, info, slot, row["entityId"], reload_info=reload_info)
+    gate["pending"] = True
+    result = mod.discard_feather(flow, info, slot, row["entityId"], password=p.get("password", ""),
+                                 reload_info=reload_info)
+    if result.get("needs_password"):
+        fresh = reload_info()  # vendor deliberately omits readback after 502
+        require((fresh.get("bag") or {}) == (info.get("bag") or {})
+                and (info.get("uid") is None or fresh.get("uid") == info.get("uid")),
+                "二级密码失败后背包未能核实。")
+        check_wallet(info, fresh)
+        _checkpoint(gate, fresh)
+        raise ValueError("羽毛分解未执行：" + _reply_reason({"code": 502}) + "；已回读确认背包未变。")
     gains = result.get("item_gains") or []
     require(result.get("verified") and len(latest) == 1 and len(gains) == 1
             and gains[0]["id"] == "101026002" and gains[0]["matched"]
             and gains[0]["count"] == row["resolve_num"], "分解或羽枝到账未核实。")
     check_wallet(info, latest[0])
+    _checkpoint(gate, latest[0])
     return dict(ok=True, confirmed=True, state=feathers(mod, latest[0]),
                 message="已核对单根羽毛移除，羽枝 +%d。" % row["resolve_num"])
 
@@ -325,9 +339,14 @@ def validate(feature, p):
             require(all(k in ATTR and type(v) is int and 0 < v < 100000000
                         for k, v in p["goals"].items()))
             require(p["power"] or p["goals"], "至少设置一项目标，或启用按战力保留。")
-        else:
+    if action in ("advance", "wash", "discard"):
+        # Old confirmations omitted the optional password for wash/discard.
+        # A blank means use the enabled local vault or, if unprotected, no password.
+        if "password" in p:
             keys.add("password")
-            require(isinstance(p.get("password"), str) and len(p["password"]) <= 128)
+            value = p["password"]
+            require(isinstance(value, str) and len(value) <= 128 and not any(ord(c) < 32 for c in value),
+                    "二级密码格式无效。")
     require(set(p) == keys, "操作参数不匹配")
     return dict(p)
 
@@ -456,7 +475,7 @@ def run(feature, mod, info, slot, p, flow, gate, refresh, progress):
                 progress("进阶 %d / %d · %s → %s" % (i+1, count, old_name, step["name"]))
                 row = mod._part_row(info, mod.bag_counts(info), "p%d" % (role+1), part)
                 require(row["canAdvance"] and row["targetId"] == step["target"] and row["entityId"] == args["entityId"])
-                reply = send("scene.equipHandler.advance", dict(args, password=p["password"]),
+                reply = send("scene.equipHandler.advance", dict(args, password=p.get("password", "")),
                              verify_after=True)
                 got = (reply.get("equip") or {}) if isinstance(reply, dict) else {}
                 fresh = read()
@@ -512,7 +531,23 @@ def run(feature, mod, info, slot, p, flow, gate, refresh, progress):
                 require(all(mod.bag_counts(info).get(m["id"], 0) >= m["need"] for m in mats),
                         "普通材料不足，不继续洗练。")
                 progress("普通材料洗练 %d / %d · 已替换 %d 次" % (i+1, count, changed))
-                reply = send("scene.equipHandler.reset", dict(args, type=0))
+                body = dict(args, type=0)
+                if p.get("password"):
+                    body["password"] = p["password"]
+                reply = send("scene.equipHandler.reset", body, verify_after=True)
+                if not _reply_ok(reply):
+                    # Official code 502 means second-password validation refused the write.
+                    # Confirm the current material and equipment state once; never retry.
+                    fresh = read()
+                    if (isinstance(reply, dict) and not _reply_ok(reply)
+                            and equip(fresh, role, part) == equip(info, role, part)
+                            and _counts_same(mod.bag_counts(info), mod.bag_counts(fresh))):
+                        check_wallet(info, fresh)
+                        require(info.get("spirit") == fresh.get("spirit"), "灵魂余额发生变化，洗练结果未确认。")
+                        _checkpoint(gate, fresh)
+                        raise ValueError("游戏拒绝本次洗练（%s），已自动读取装备和库存；未重发。" %
+                                         _reply_reason(reply))
+                    require(False, "洗练未确认（%s）；未提交替换。" % _reply_reason(reply))
                 require(isinstance(reply.get("attr"), dict), "未取得候选属性。")
                 candidate = values(reply["attr"])
                 if "consume" in reply:

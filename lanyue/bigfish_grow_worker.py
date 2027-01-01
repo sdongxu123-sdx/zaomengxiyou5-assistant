@@ -53,6 +53,46 @@ def _ok(reply):
     return isinstance(reply, dict) and not reply.get("error") and reply.get("code", 200) == 200
 
 
+# Official SecondPassword.json (cg1_20261228_2), hashed by
+# SecondPasswordCmd.isNeedPassword, contains these four routes.
+PROTECTED_GROWTH = {
+    ("gearAdvance", "advance"): "scene.equipHandler.advance",
+    ("gearAdvance", "wash"): "scene.equipHandler.reset",
+    ("magicWeapon", "upgrade"): "scene.magicWeaponHandler.upgrade",
+    ("featherBag", "discard"): "scene.wingHandler.discard",
+}
+
+
+def _secondary_preflight(flow, feature, action, params):
+    """Check current game's protection before *any* material exchange or write.
+    One read-only wallet query and no password testing or write retry."""
+    if (feature, action) not in PROTECTED_GROWTH:
+        return
+    reply = flow.request("connector.roleHandler.getUserInfo", {})
+    if not isinstance(reply, dict) or reply.get("error") or reply.get("code") not in (200, "200"):
+        raise ValueError("未能核对当前游戏账号二级密码状态，未提交任何材料兑换或写操作。")
+    user = reply.get("user")
+    if not isinstance(user, dict):
+        raise ValueError("未能读取游戏账号的二级密码状态，未提交任何写操作。")
+    setting = user.get("secondPassword")
+    if setting is None:
+        required = False  # official client defaults to false when absent
+    elif isinstance(setting, dict):
+        value = setting.get("havePwd")
+        if type(value) not in (bool, int, str) or value not in (True, False, 1, 0, "1", "0"):
+            raise ValueError("游戏二级密码状态格式异常，未提交任何写操作。")
+        required = value in (True, 1, "1")
+    else:
+        raise ValueError("游戏二级密码状态格式异常，未提交任何写操作。")
+    password = params.get("password", "")
+    if not isinstance(password, str) or len(password) > 128 or any(ord(c) < 32 for c in password):
+        raise ValueError("二级密码格式无效，未提交任何写操作。")
+    if required and not password:
+        raise ValueError("当前游戏账号启用了二级密码。请在游戏与配置中启用已保存密码，或在本次确认框输入正确密码；尚未兑换或消耗任何材料。")
+    if not required:
+        params["password"] = ""  # don't send a saved secret to an unprotected account
+
+
 def _detail(reply):
     if isinstance(reply, dict):
         value = reply.get("error", reply.get("code", "未确认"))
@@ -163,10 +203,22 @@ def _magic_action(flow, info, slot, mw, request, gate):
         raise RuntimeError("提交后连接异常，游戏端是否生效未确认；不会自动重发。")
     if not isinstance(reply, dict):
         raise RuntimeError("提交后回包格式异常，结果未确认；不会自动重发。")
-    if reply.get("code") == 502:
-        return {"ok": False, "confirmed": True, "message": "游戏拒绝：二级密码错误（502）。未继续，不会自动重试。"}
+    if reply.get("code") in (502, "502"):
+        result = {"ok": False, "confirmed": True,
+                  "message": "游戏二级密码校验失败（502）。请核对游戏与配置中的密码，或临时输入正确密码；未继续，不会自动重试。"}
+        try:
+            latest = _refresh(flow, slot)
+            if (info.get("uid") is None or latest.get("uid") == info.get("uid")):
+                result["state"] = mw.state(latest, slot)
+        except Exception:
+            pass
+        return result
     if not _ok(reply):
-        return {"ok": False, "confirmed": True, "message": "游戏拒绝本次操作：" + _detail(reply) + "。未自动重试。"}
+        detail = _detail(reply)
+        password = request.get("password")
+        if isinstance(password, str) and password:
+            detail = detail.replace(password, "[二级密码已隐藏]")
+        return {"ok": False, "confirmed": True, "message": "游戏拒绝本次操作：" + detail + "。未自动重试。"}
     try:
         latest = _refresh(flow, slot)
         return {"ok": True, "confirmed": True, "message": "游戏已接受：" + label + "。已重新读取存档。", "state": mw.state(latest, slot)}
@@ -302,6 +354,10 @@ def main():
                 params = request.get("verified") or {}
                 if params.get("action") != action_kind:
                     raise ValueError("操作不匹配。")
+                # The freshly loaded save remains usable if preflight determines
+                # no write may be sent (e.g. configured password is missing).
+                gate["verified_info"] = info
+                _secondary_preflight(flow, feature, action_kind, params)
                 result = forge.run(feature, module, info, slot, params, flow, gate, _refresh,
                                    lambda text: _emit({"progress": text}))
                 result.update(feature=feature, action=action_kind)
@@ -311,6 +367,8 @@ def main():
             return 0
         if action_kind:
             if feature == "magicWeapon":
+                gate["verified_info"] = info
+                _secondary_preflight(flow, feature, action_kind, request)
                 result = _magic_action(flow, info, slot, module, request, gate)
             else:
                 import heart_data
@@ -328,15 +386,23 @@ def main():
         return 0
     except BaseException as exc:
         message = str(exc) if isinstance(exc, Exception) else type(exc).__name__
+        if isinstance(locals().get("request"), dict):
+            verified = request.get("verified")
+            secret = request.get("password") or (verified.get("password") if isinstance(verified, dict) else "")
+            if isinstance(secret, str) and secret:
+                message = message.replace(secret, "[二级密码已隐藏]")
         # For the verified single-session forge operations, a completed readback
         # may prove an exchange/step succeeded even when the next step is refused.
         # Keep only the freshly reconstructed display state, never a stale pre-write
         # snapshot after an ambiguous write.
         uncertain = bool(gate.get("pending", gate["sent"]))
         error = {"message": message[:240], "uncertain": uncertain, "feature": feature if "feature" in locals() else ""}
-        if not uncertain and "verified_info" in gate and feature in ("petOverview", "gearAdvance", "featherBag"):
+        if not uncertain and "verified_info" in gate:
             try:
-                error["state"] = forge.state(feature, module, gate["verified_info"], slot)
+                if feature in ("petOverview", "gearAdvance", "featherBag"):
+                    error["state"] = forge.state(feature, module, gate["verified_info"], slot)
+                elif feature == "magicWeapon":
+                    error["state"] = module.state(gate["verified_info"], slot)
             except Exception:
                 pass
         _emit({"error": error})

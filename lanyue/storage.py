@@ -380,6 +380,10 @@ class Storage:
     def _log_scope(entry, owners):
         return entry.get("scope") or owners.get(entry.get("run_id"))
 
+    def log_receipts(self):
+        with self._lock:
+            return {key: copy.deepcopy(self._state[key]) for key in ("actions", "inventory_executions")}
+
     def logs_for_scope(self, scope):
         if not isinstance(scope, str) or not SCOPE_KEY.fullmatch(scope):
             return []

@@ -40,6 +40,8 @@ def _counts(text, pattern, count=3):
 def _friendly(kind, line):
     """Return (human progress, terminal reason hint) without echoing a line."""
     if kind == "world":
+        if "伤害回包未确认" in line:
+            return "伤害上报已停止，未自动重发。", "伤害回包未确认，已停止且未重发。"
         if "已加入" in line:
             return "已加入世界 BOSS 房间，正在按原版策略输出。", ""
         if "自动选择" in line or "面板战力不可用" in line:
@@ -55,6 +57,8 @@ def _friendly(kind, line):
         if "已计伤害" in line or "共发送" in line:
             return "正在上报伤害并等待本场结算。", ""
     elif kind == "union":
+        if "伤害回包未确认" in line:
+            return "伤害上报已停止，未自动重发。", "伤害回包未确认，已停止且未重发。"
         if "已入场" in line:
             return "已进入联盟 BOSS，正在按原版策略输出。", ""
         if "等待开战" in line:

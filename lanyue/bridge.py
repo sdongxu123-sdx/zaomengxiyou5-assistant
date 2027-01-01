@@ -287,7 +287,21 @@ def daily_jobs(keys, uid, slot, task_options=None):
         raise ValueError("日常附加任务与当前方案不符")
     return checked
 
-def confirmed_login(da, order, options):
+class _QuotaSecondaryRejected(RuntimeError):
+    pass
+
+
+def _quota_request(flow, route, payload, secondary=""):
+    # Matched exactly against the official SecondPassword route hashes.
+    protected = {
+        "scene.copyHandler.copyBuyCount",
+        "scene.demonTowerHandler.buyChallengeNum",
+        "scene.copyHandler.buyDungeonTreasureCnt",
+    }
+    return flow.request(route, {**payload, "password": secondary} if secondary and route in protected else payload)
+
+
+def confirmed_login(da, order, options, secondary=""):
     # Reuse the session for the normal task, never reuse the spending approval.
     import time
     import game_version as gv
@@ -427,15 +441,17 @@ def confirmed_login(da, order, options):
             if share=="fairy":
                 reply=flow.request("scene.fairyHandler.buyCollectCount",{})
             elif share=="forest":
-                reply=flow.request("scene.copyHandler.copyBuyCount",{"buyNum":qty})
+                reply=_quota_request(flow,"scene.copyHandler.copyBuyCount",{"buyNum":qty},secondary)
             elif share=="wing":
                 reply=flow.request("scene.copyHandler.buyDungeonWingCnt",{"ticket":1})
             elif share=="halo":
                 reply=flow.request("scene.haloHandler.buyHaloRewardCnt",{"id":1,"money":price})
             elif share is None:
-                reply=flow.request("scene.demonTowerHandler.buyChallengeNum",{"buyNum":qty})
+                reply=_quota_request(flow,"scene.demonTowerHandler.buyChallengeNum",{"buyNum":qty},secondary)
             else:
-                reply=flow.request("scene.copyHandler.buyDungeonTreasureCnt",{"id":share,"num":qty})
+                reply=_quota_request(flow,"scene.copyHandler.buyDungeonTreasureCnt",{"id":share,"num":qty},secondary)
+            if isinstance(reply,dict) and reply.get("code") in (502,"502"):
+                raise _QuotaSecondaryRejected()
             if not isinstance(reply,dict) or reply.get("code")!=200 or reply.get("error"):
                 raise RuntimeError("购买未确认")
             fresh=enter(flow,slot)
@@ -456,6 +472,8 @@ def confirmed_login(da, order, options):
                 flow.disconnect()
             except Exception:
                 pass
+            if isinstance(exc, _QuotaSecondaryRejected):
+                raise RuntimeError("补次请求被游戏二级密码校验拒绝（502）；已停止且不会重发，请核对游戏与配置中的密码、点券与次数。") from None
             if sent:
                 raise RuntimeError("购买结果未核实，已停止且不会重发，请核对点券和剩余次数。") from None
             raise RuntimeError("未提交购买："+(str(exc) if type(exc) is ValueError else "当前资料核验失败")) from None
@@ -471,8 +489,12 @@ def main(argv=None):
     sys.stderr = writer
     try:
         buying = len(args)==2 and args[1]=="--confirmed-quota"
+        secondary = ""
         if buying:
             approved=json.loads(sys.stdin.readline(4096))
+            secondary=approved.pop("_secondary","")
+            if not isinstance(secondary,str) or len(secondary)>128:
+                raise ValueError("补次二级密码参数异常")
         if not buying and len(args) != 1:
             session.emit({"type": "failed", "code": "bad_invocation", "message": "执行器缺少运行请求。"})
             return 2
@@ -538,7 +560,7 @@ def main(argv=None):
         if buying:
             if keys != [approved["key"]]:
                 raise ValueError("购买目标不一致，已停止")
-            paid_login = confirmed_login(da, approved, request["task_options"][keys[0]])
+            paid_login = confirmed_login(da, approved, request["task_options"][keys[0]], secondary)
         report = runner.run_selected(da, keys, tasks, jobs, login=paid_login, report_dir=str(reports_dir), plan_errors=plan_errors)
         writer.flush()
         snapshot = _snapshot_report(report)

@@ -214,7 +214,7 @@ class LoginCenter:
         with bench.farm._lock:
             bench.farm._state = None
         label = _public(checked)["label"]
-        bench.storage.append_log("success", f"[账号] 4399 {source}登录成功并保存 {label}；尚未执行游戏任务。")
+        bench.storage.append_log("success", f"账号与存档 · 4399 {source}登录成功并保存 {label}；尚未执行游戏任务。")
         boot = bench.bootstrap()
         return {"login": {"ok": True, "message": "4399 登录成功，已保存并设为当前账号。", **result}, "workbench": boot}
 
@@ -442,6 +442,6 @@ class LoginCenter:
             with bench.farm._lock:
                 bench.farm._state = None
             label = _public(checked)["label"]
-            bench.storage.append_log("success", f"[账号] Cookie 会话校验通过并保存 {label}；尚未执行游戏任务。")
+            bench.storage.append_log("success", f"账号与存档 · Cookie 会话校验通过并保存 {label}；尚未执行游戏任务。")
             boot = bench.bootstrap()
         return {"login": {"ok": True, "message": "会话校验通过，已保存并设为当前账号。", **result}, "workbench": boot}

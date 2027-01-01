@@ -89,7 +89,7 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
     if not 0 < target_percent <= 100:
         raise ValueError("目标伤害占比须在0–100%之间")
     flow = (connector or _connect)()
-    state = {"hit": 0.0, "hp": None, "finished": None, "kicked": False, 'target_clock':None}
+    state = {"hit": 0.0, "hp": None, "finished": None, "kicked": False, "attack_failed": False, 'target_clock':None}
     done = threading.Event()
     joined = False
     try:
@@ -98,8 +98,10 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
         roster=None
         def on_hit(data):
             telemetry.self_hit(data,"onBossCopySelfHit")
-            if isinstance(data, dict) and data.get("hit") is not None:
-                state["hit"] = float(data["hit"])
+            body = telemetry.push_body(data, "onBossCopySelfHit")
+            hit = telemetry.finite(body.get("hit")) if isinstance(body, dict) else None
+            if hit is not None:
+                state["hit"] = hit
                 log("[联盟Boss] 服务器累计伤害 %.2f" % state["hit"], flush=True)
 
         def on_hp(data):
@@ -107,17 +109,22 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
             body=telemetry.push_body(data,"onLeagueBossHpChange")
             if isinstance(body,dict):
                 source=body.get("Boss") or body.get("boss") or body
-                if isinstance(source,dict) and telemetry.finite(source.get("hp")) is not None:hp_push_seen=True
+                hp = telemetry.finite(source.get("hp")) if isinstance(source, dict) else None
+                if hp is not None:
+                    hp_push_seen = True
+                    state["hp"] = hp
             telemetry.health(data,"onLeagueBossHpChange")
             if isinstance(data, dict) and data.get("hp") is not None:
-                state["hp"] = float(data["hp"])
                 if finish_at_end and isinstance(data.get('endTime'),(int,float)):
                     state['target_clock'] = time.monotonic()+float(data['endTime'])/1000-finish_margin
 
         def on_finish(data):
-            state["finished"] = data
+            body = telemetry.push_body(data, "onFinishLeagueBossCopy")
+            if not isinstance(body, dict):
+                return
+            state["finished"] = body
             log("[联盟Boss] 结算推送：%s" %
-                  json.dumps(data, ensure_ascii=False, default=str)[:2400], flush=True)
+                  json.dumps(body, ensure_ascii=False, default=str)[:2400], flush=True)
             done.set()
 
         def on_kick():
@@ -296,9 +303,19 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
                     hurt = advance_model(time.monotonic())
                 else:
                     hurt = random.uniform(0, 10000) if idle else sample_expected_hurt(rate)
-            result = flow.request("scene.leagueHandler.attackBossCopy", {"hurt": hurt})
-            if not isinstance(result, dict) or result.get("code") != 200 or result.get("error"):
-                log("[联盟Boss] 伤害上报停止：%s" % result, flush=True)
+            if done.is_set() or not flow.game._running or (state["hp"] is not None and state["hp"] <= 0):
+                continue
+            try:
+                result = flow.request("scene.leagueHandler.attackBossCopy", {"hurt": hurt})
+            except Exception:
+                state["attack_failed"] = True
+                done.set()
+                log("[联盟Boss] 伤害回包未确认，停止上报且不重发", flush=True)
+                break
+            if not isinstance(result, dict) or str(result.get("code")) != "200" or result.get("error"):
+                state["attack_failed"] = True
+                done.set()
+                log("[联盟Boss] 伤害回包未确认，停止上报且不重发", flush=True)
                 break
             sent += 1
             next_tick += 1
@@ -307,12 +324,12 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
               (sent, state["hit"]), flush=True)
         if not done.is_set() and flow.game._running:
             done.wait(max(0, deadline - time.monotonic()))
-        if state["finished"] is None:
+        if state["finished"] is None and not state["attack_failed"]:
             log("[联盟Boss] 尚未收到结算推送", flush=True)
         if state["finished"] is not None and flow.game._running:
             exited = flow.request("scene.leagueHandler.exitLeagueCopy", {})
             log("[联盟Boss] 结算后退出：%s" % exited.get("code"), flush=True)
-        return bool(isinstance(state["finished"], dict)
+        return bool(not state["attack_failed"] and isinstance(state["finished"], dict)
                     and state["finished"].get("success"))
     finally:
         if joined and state["finished"] is None and flow.game and flow.game._running:

@@ -91,7 +91,7 @@ class PlaySessionTests(unittest.TestCase):
         studio = (ROOT / "lanyue/static/studio.js").read_text(encoding="utf-8")
         self.assertIn("!pickLocked()&&refresh", studio)
         self.assertIn("data-qp-load", studio)
-        self.assertIn("待执行 · 未在线", studio)
+        self.assertIn("playReady(b)?'已载入':'待载入'", studio)
         self.assertIn("status.state===playSession(b).state", studio)
         mobile = (ROOT / "android/overlay/lanyue/static/mobile.js").read_text(encoding="utf-8")
         self.assertIn("dataset.playSession", mobile)

@@ -30,6 +30,8 @@ class Replies:
         self.trade_reject = False
         self.advance_reply = None
         self.advance_reject = False
+        self.expected_password = ""
+        self.reset_reject = False
 
     def request(self, route, body):
         self.sent.append((route, body.copy()))
@@ -53,7 +55,7 @@ class Replies:
             assert body == dict(type="pet", part="pet", index=0)
             bag["pet"]["pet1"] = eq.pop("pet")
         elif route == "scene.equipHandler.advance":
-            assert body == dict(entityId="eq1", index=1, password="")
+            assert body == dict(entityId="eq1", index=1, password=self.expected_password)
             if self.advance_reject:
                 return {"code": 502, "error": "reject"}
             first = node["id"] == 110508032
@@ -64,14 +66,16 @@ class Replies:
                 bag["item"][k]["count"] -= n
             return self.advance_reply if self.advance_reply is not None else {"equip":node.copy()}
         elif route == "scene.equipHandler.reset":
-            assert body == dict(entityId="eq1", index=1, type=0)
+            assert body == dict(entityId="eq1", index=1, type=0, **({"password":self.expected_password} if self.expected_password else {}))
+            if self.reset_reject:
+                return {"code":"502"}
             for k,n in zip(["101003014","101004014","101006041"],[26,26,5]):
                 bag["item"][k]["count"] -= n
             self.candidate = dict(mpMax=2320 if sum(r.endswith(".reset") for r,_ in self.sent)==1 else 2600,
                                   critical=340, guardian=340, phyDef=70)
             return {"attr":self.candidate}
         elif route == "scene.equipHandler.confirmReset":
-            assert body["index"] == 1 and body["entityId"] == "eq1"
+            assert body["index"] == 1 and body["entityId"] == "eq1" and "password" not in body
             if body["sure"]:
                 node.update(self.candidate)
         else:
@@ -94,6 +98,9 @@ class ForgeTests(unittest.TestCase):
     def test_partial_exchange_then_advance_rejected_keeps_new_verified_stock(self): self.launch("advanceReject")
     def test_advance_sparse_reply_uses_exact_readback(self): self.launch("advanceSparse")
     def test_progressive_goals_and_power_decision(self): self.launch("progressive")
+    def test_protected_advance_sends_password_only_to_advance(self): self.launch("advancePin")
+    def test_protected_wash_password_and_confirmation(self): self.launch("washPin")
+    def test_wash_password_rejected_no_confirmation_or_retry(self): self.launch("washReject")
     def test_later_stage_reserve(self): self.launch("reserve")
     def test_equipped_pet_array(self): self.launch("petList")
     def test_two_upgrades(self): self.launch("chain")
@@ -191,6 +198,23 @@ if __name__ == "__main__":
         else:
             flow.advance_reply={"code":"200"}
             assert execute(p)["ok"] and len(flow.sent)==1 and not gate["pending"]
+    elif mode in ("advancePin","washPin","washReject"):
+        flow.expected_password="fixture-pin"
+        p=action("advance" if mode=="advancePin" else "wash")
+        p["password"]=flow.expected_password
+        if mode=="washReject":
+            flow.reset_reject=True
+            with unittest.TestCase().assertRaisesRegex(ValueError,"二级密码校验失败（502）"):
+                execute(p)
+            assert len(flow.sent)==1 and not gate["pending"]
+            assert gate["verified_info"]==flow.info and flow.sent[0][0].endswith(".reset")
+        else:
+            result=execute(p)
+            assert result["ok"]
+            protected_routes=[(r,b) for r,b in flow.sent if r.endswith(".advance") or r.endswith(".reset")]
+            assert protected_routes and all(b.get("password")==flow.expected_password for r,b in protected_routes)
+            assert all("password" not in b for r,b in flow.sent if r.endswith(".confirmReset"))
+            assert flow.expected_password not in str(result)
     elif mode=="petList":
         x=info["bag"]["pet"].pop("pet1")
         x["_id"]=x.pop("entityId")

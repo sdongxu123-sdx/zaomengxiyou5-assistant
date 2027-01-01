@@ -53,7 +53,7 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
     if not 0 < target_percent <= 100:
         raise ValueError('目标伤害占比须在0–100%之间')
     flow = _connect()
-    state = {'hit': 0, 'finished': None, 'hp': None, 'exited': False, 'kicked': False}
+    state = {'hit': 0, 'finished': None, 'hp': None, 'exited': False, 'kicked': False, 'attack_failed': False}
     done = threading.Event()
     try:
         current_uid=None
@@ -61,8 +61,10 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
         roster=None
         def on_hit(data):
             telemetry.self_hit(data,"onWorldBossSelfHit")
-            if isinstance(data, dict) and data.get('hit') is not None:
-                state['hit'] = float(data['hit'])
+            body = telemetry.push_body(data, "onWorldBossSelfHit")
+            hit = telemetry.finite(body.get('hit')) if isinstance(body, dict) else None
+            if hit is not None:
+                state['hit'] = hit
                 print('[世界Boss] 已计伤害 %.2f' % state['hit'], flush=True)
 
         def on_hp(data):
@@ -70,14 +72,18 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
             body=telemetry.push_body(data,"onWorldBossHpChange")
             if isinstance(body,dict):
                 source=body.get("Boss") or body.get("boss") or body
-                if isinstance(source,dict) and telemetry.finite(source.get("hp")) is not None:hp_push_seen=True
+                hp = telemetry.finite(source.get("hp")) if isinstance(source, dict) else None
+                if hp is not None:
+                    hp_push_seen = True
+                    state['hp'] = hp
             telemetry.health(data,"onWorldBossHpChange")
-            if isinstance(data, dict) and data.get('hp') is not None:
-                state['hp'] = float(data['hp'])
 
         def on_finish(data):
-            state['finished'] = data
-            print('[世界Boss] 结算推送：%s' % json.dumps(data, ensure_ascii=False, default=str)[:2200], flush=True)
+            body = telemetry.push_body(data, "onFinishWorldBossCopy")
+            if not isinstance(body, dict):
+                return
+            state['finished'] = body
+            print('[世界Boss] 结算推送：%s' % json.dumps(body, ensure_ascii=False, default=str)[:2200], flush=True)
             done.set()
 
         def on_exit(data):
@@ -157,13 +163,14 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
         real = model is not None
         live=LiveControl(expected_dps,target_percent,mode="idle" if idle else "model" if real else "expected" if expected_dps is not None else "fixed_range",target_enabled=attack_to_target and idle_mode and not idle)
         pending = 0.0
-        failures = 0
         next_report = time.monotonic()
         revive_at = 0.0
         alive_until = time.monotonic() + model.alive_seconds() if model else 0.0
 
         def send(amount):
-            nonlocal sent, failures
+            nonlocal sent
+            if state['attack_failed'] or done.is_set() or not flow.game._running:
+                return False
             if amount <= 0:
                 return True
             try:
@@ -171,15 +178,16 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
                                       {'roomId': room_id,
                                        'hurt': int(round(amount)),
                                        'bossId': boss_id})
-            except Exception as exc:
-                failures += 1
-                print('[世界Boss] 伤害请求异常(%s/%s)：%s' % (failures, 3, exc), flush=True)
-                return failures < 3
-            if result.get('code') != 200 or result.get('error'):
-                failures += 1
-                print('[世界Boss] 伤害请求停止(%s/%s)：%s' % (failures, 3, result), flush=True)
-                return failures < 3
-            failures = 0
+            except Exception:
+                state['attack_failed'] = True
+                done.set()
+                print('[世界Boss] 伤害回包未确认，停止上报且不重发', flush=True)
+                return False
+            if not isinstance(result, dict) or str(result.get('code')) != '200' or result.get('error'):
+                state['attack_failed'] = True
+                done.set()
+                print('[世界Boss] 伤害回包未确认，停止上报且不重发', flush=True)
+                return False
             sent += 1
             return True
 
@@ -196,8 +204,9 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
                     real = False
                     live.lock_idle()
                     if pending > 0:
-                        send(pending)
-                        pending = 0.0
+                        amount, pending = pending, 0.0
+                        if not send(amount):
+                            break
                     print('[世界Boss] 已达目标，进入挂机模式', flush=True)
                 else:
                     print('[世界Boss] 已达目标，继续按面板估算伤害上报', flush=True)
@@ -244,10 +253,10 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
             if not send(hurt):
                 break
             done.wait(1)
-        if pending > 0 and flow.game._running and (
+        if pending > 0 and not done.is_set() and not state['attack_failed'] and flow.game._running and (
                 state['hp'] is None or state['hp'] > 0):
-            send(pending)
-            pending = 0.0
+            amount, pending = pending, 0.0
+            send(amount)
         print('[世界Boss] 共发送 %s 次，服务器计伤 %.2f；等待本场结算' %
               (sent, state['hit']), flush=True)
         if not done.is_set():
@@ -260,7 +269,7 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
         after = _entry(flow)
         print('[世界Boss] 次数 %s→%s' %
               (count_before, (after.get('worldBoss') or {}).get('count')), flush=True)
-        return bool(isinstance(state['finished'], dict)
+        return bool(not state['attack_failed'] and isinstance(state['finished'], dict)
                     and state['finished'].get('success'))
     finally:
         flow.disconnect()

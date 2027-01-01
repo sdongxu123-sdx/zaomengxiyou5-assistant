@@ -624,7 +624,7 @@
     if(c.params){
       layer.hidden=false;
       layer.innerHTML=`<div class="dgr-modal-card" role="dialog" aria-modal="true" aria-label="确认${esc(c.title)}"><span class="dgr-eyebrow">当前账号与存档 · 真实操作</span><h2>确认${esc(c.title)}？</h2><p>${esc(c.detail)}</p>
-        ${c.action==='advance'?'<label>二级密码（如需要）<input type="password" autocomplete="off" data-fg-pin maxlength="128"></label>':''}
+        ${['advance','wash','discard'].includes(c.action)?'<label class="dgr-password">二级密码（如需要）<span>留空使用「游戏与配置」已启用的密码；临时填写可覆盖本次，不保存。</span><input type="password" autocomplete="off" data-fg-pin maxlength="128" placeholder="留空使用已启用密码"></label>':''}
         <p class="dgr-modal-sub">${c.feature==='gearAdvance'?'普通材料模式，不购买、不使用点券。':''}结果不明即停，不自动重试。</p>
         ${S.record?.status==='incomplete'?'<p>上次操作未确认，请先核对游戏内结果。</p>':''}
         ${c.error?'<p role="alert">'+esc(c.error)+'</p>':''}
@@ -655,7 +655,7 @@
     layer.innerHTML=`<div class="dgr-modal-card" role="dialog" aria-modal="true" aria-label="${title}"><button type="button" class="dgr-x" data-gr-cancel aria-label="取消">×</button><span class="dgr-eyebrow">真实游戏操作 · 法宝</span><h2>${title}</h2><p class="dgr-modal-sub">只使用当前已登录账号与存档，不模拟结果，不改写其他账号数据。</p>
       ${prevUnc?'<div class="dgr-modal-warn"><b>上次法宝操作未确认</b><p>可能已经有穿戴或升级生效。请先到游戏或重新读取核对；本次勾选代表你确认继续新的真实提交，系统不会自动重发上次操作。</p></div>':''}
       <dl class="dgr-review"><dt>操作</dt><dd>${action}</dd><dt>法宝</dt><dd>${val(r.name,'法宝')}${num(r.level)?' · Lv.'+esc(r.level):''}${r.equippedText?' · '+esc(r.equippedText):''}</dd>${c.action==='upgrade'&&costs?`<dt>预检消耗</dt><dd>${costs}</dd>`:''}</dl>
-      ${c.action==='upgrade'?`<label class="dgr-password">二级密码<span>如果账号设置了二级密码请填写；仅随本次请求发送，不保存、不写日志。</span><input type="password" autocomplete="off" maxlength="128" data-gr-password placeholder="有则填写，没有可留空"></label>`:''}
+      ${c.action==='upgrade'?`<label class="dgr-password">二级密码<span>留空使用「游戏与配置」已启用的密码；临时填写可覆盖本次，不保存、不写日志。</span><input type="password" autocomplete="off" maxlength="128" data-gr-password placeholder="留空使用已启用密码"></label>`:''}
       <div class="dgr-modal-risk"><b>执行前请确认</b><p>${risk}${prevUnc?' 本次为核对后的新提交。':''}</p></div>
       ${c.error?`<div class="dgr-error">${esc(c.error)}</div>`:''}
       <label class="dgr-ack"><input type="checkbox" data-gr-ack ${c.ack?'checked':''} ${S.submitting?'disabled':''}><span>我已核对当前账号、存档、所选法宝与上述影响，确认向游戏提交这一次请求。</span></label>
@@ -692,7 +692,9 @@
   async function submitConfirm(){
     const c=S.confirm;if(!c||S.submitting||!c.ack||busyRecord())return;
     const gen=S.generation;
+    // Both password fields must be captured before rerender destroys the modal.
     const pin=$('#growthConfirm [data-fg-pin]')?.value||'';
+    const magicPin=$('#growthConfirm [data-gr-password]')?.value||'';
     S.submitting=true;c.error='';renderConfirm();
     try{
       const sc=await scope(gen);
@@ -700,7 +702,7 @@
       if(!c.scope||c.scope!==sc)throw new Error('账号或存档已变化，本次未提交；请先重新读取并核对当前存档。');
       if(c.params){
         if(S.active!==c.feature)throw new Error('页面已切换，取消并重新选择。');
-        const params={...c.params};if(c.action==='advance')params.password=pin;
+        const params={...c.params};if(['advance','wash','discard'].includes(c.action))params.password=pin;
         const reply=await api({cmd:'start',scope:sc,feature:c.feature,params,confirm:true,acknowledge_unknown:S.record?.status==='incomplete'});
         if(gen!==S.generation)return;
         adopt(reply,gen);S.submitting=false;S.confirm=null;S.error='';renderConfirm();render();schedule();return;
@@ -714,7 +716,7 @@
       }
       const params={action:c.action,entityId:String(c.row.entityId)};
       if(c.action==='equip')params.role=c.roleObj.index;
-      if(c.action==='upgrade')params.password=$('[data-gr-password]')?.value||'';
+      if(c.action==='upgrade')params.password=magicPin;
       const old=S.record;
       const reply=await api({cmd:'start',scope:sc,feature:'magicWeapon',params,confirm:true,acknowledge_unknown:!!(old?.kind==='action'&&old.status==='incomplete')});
       if(S.confirm!==c||gen!==S.generation)return;

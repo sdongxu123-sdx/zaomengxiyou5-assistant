@@ -87,8 +87,11 @@ RANGES = {
 
 
 def log(s=""):
-    lines.append(str(s))
-    print(s)
+    text=str(s)
+    pin=globals().get("_LANYUE_SECONDARY", "")
+    if pin:text=text.replace(pin, "[已隐藏]")
+    lines.append(text)
+    print(text)
 
 
 def icount(info, iid):
@@ -160,8 +163,14 @@ def parse_range(argv, key):
 
 
 def release(flow, entity_id):
-    r = flow.request(ROUTE_FREE, {"entityId": entity_id})
+    # Only the official protected release route receives the scoped password.
+    pin = globals().get("_LANYUE_SECONDARY", "")
+    r = flow.request(ROUTE_FREE, {"entityId": entity_id, **({"password": pin} if pin else {})})
+    if isinstance(r, dict) and r.get("code") in (502, "502"):
+        raise RuntimeError("游戏二级密码校验失败（502）；放生未确认，已停止抓宠，不重发，请先核对宠物背包。")
     ok = isinstance(r, dict) and r.get("code") == 200 and not r.get("error")
+    if not ok and isinstance(r,dict) and pin and isinstance(r.get("error"),str):
+        r={**r,"error":r["error"].replace(pin,"[已隐藏]")}
     return ok, r
 
 

@@ -193,7 +193,7 @@ class ControlledActionServiceTests(unittest.TestCase):
         self.assertEqual(self.engine._processes, {})
         self.assertEqual(self.bench.action_runner._processes, {})
         logs = "\n".join(row["message"] for row in boot["logs"])
-        self.assertIn("[受控] 已到达提交边界", logs)
+        self.assertIn("日常刷取 · 活动副本 · 五日登录奖励 · 已到达提交边界", logs)
         self.assertIn("[模拟断开]", logs)
         self.assertIn("[已隐藏]", logs)
         self.assert_no_secrets(boot)
@@ -305,7 +305,7 @@ class ControlledActionServiceTests(unittest.TestCase):
     def test_stop_after_submit_is_unknown_and_kills_owned_child(self):
         self.scenario("slow_after_submit")
         self.bench.start_action("old_login_reward")
-        wait_until(lambda: any(row["message"].startswith("[受控] 已到达提交边界") for row in self.bench.bootstrap()["logs"]))
+        wait_until(lambda: any(row["message"].startswith("日常刷取 · 活动副本 · 五日登录奖励 · 已到达提交边界") for row in self.bench.bootstrap()["logs"]))
         stopped = self.bench.stop_action()
         self.assertEqual(stopped["action"]["status"], "unknown")
         self.assertTrue(stopped["action"]["submitted"])

@@ -939,7 +939,7 @@ class LegacyEngine:
         request_path.write_text(json.dumps(request, ensure_ascii=False, indent=2), encoding="utf-8")
         return request_path
 
-    def run(self, run_id, plan, task_options, emit, cancel, *, purchase=None):
+    def run(self, run_id, plan, task_options, emit, cancel, *, purchase=None, secondary_password=""):
         if cancel.is_set():
             emit({"type": "finished", "report": {"status": "stopped", "tasks": [], "unexecuted": []}})
             return
@@ -1004,7 +1004,7 @@ class LegacyEngine:
             if purchase:
                 with process.stdin as pipe:
                     if not cancel.is_set():
-                        pipe.write(json.dumps(purchase)+"\n")
+                        pipe.write(json.dumps({**purchase, **({"_secondary": secondary_password} if secondary_password else {})})+"\n")
             assert process.stdout is not None
             for raw_line in process.stdout:
                 line = raw_line.rstrip("\r\n")

@@ -20,6 +20,7 @@ from pathlib import Path
 
 from .service import ConflictError, ValidationError, _ActiveAction
 from .engine import redact_text
+from .operation_logs import growth_log_label
 
 PREFIX = "@@DSGROW@@"
 WORKER = Path(__file__).resolve().with_name("bigfish_grow_worker.py")
@@ -178,9 +179,17 @@ class _Controller:
             b._account_idle_locked("读取或操作角色养成")
             if not b._engine_status().get("ready"):
                 raise ConflictError("游戏环境尚未就绪，请先核对当前账号和配置。")
+            if cmd == "start" and action in {"advance", "wash", "discard", "upgrade"}:
+                # Read the existing per-account protected vault only after a user's
+                # explicit action confirmation; manual input takes precedence.
+                # Never place the secret into the status record, plan or logs.
+                from .secondary import for_action
+                if not params.get("password"):
+                    params["password"] = for_action(b, scope)
             token = "growth-" + uuid.uuid4().hex
             rec = {"id": token, "kind": "action" if cmd == "start" else "read", "feature": feature,
                    "label": FEATURES[feature] + (" · " + label if cmd == "start" else ""),
+                   "action_label": label if cmd == "start" else "读取",
                    "scope": scope, "busy": True, "status": "starting",
                    "message": "正在准备连接游戏服务器…", "progress": "尚未连接。",
                    "options": {"action": action, "entityId": params.get("entityId"), "role": params.get("role"),
@@ -205,7 +214,7 @@ class _Controller:
                     payload["count"] = params["count"]
                 if "role" in params:
                     payload["role"] = params["role"]
-                if "password" in params and feature != "gearAdvance":
+                if "password" in params and feature == "magicWeapon":
                     payload["password"] = params["password"]
             try:
                 ctx.thread = threading.Thread(target=self._work, args=(ctx, payload, cmd == "start"), daemon=True)
@@ -253,7 +262,8 @@ class _Controller:
                         progress = redact_text(message["progress"], 180)
                         if is_action and progress != rec["progress"]:
                             try:
-                                b.storage.append_log("info", "成长助手 · " + rec["label"] + " · " + progress,
+                                b.storage.append_log("info", growth_log_label(rec["feature"]) + " · " +
+                                                     rec["action_label"] + " · " + progress,
                                                      rec["id"], scope=rec["scope"], task_kind="other")
                             except Exception:
                                 pass
@@ -341,7 +351,8 @@ class _Controller:
                         rec["message"] = str((error or {}).get("message") or "只读查询未取得完整结果，请重试。")[:240]
                 try:
                     b.storage.append_log("info" if rec["status"] == "done" else "warn",
-                                         "成长助手 · " + rec["label"] + " · " + redact_text(rec["message"], 300),
+                                         growth_log_label(rec["feature"]) + " · " + rec["action_label"] +
+                                         " · " + redact_text(rec["message"], 300),
                                          rec["id"], scope=rec["scope"],
                                          task_kind="failed" if rec["status"] in ("failed", "incomplete") else
                                          "pending" if rec["status"] == "stopped" else "other")

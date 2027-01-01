@@ -3,6 +3,11 @@ import json
 import unittest
 from unittest.mock import patch
 from lanyue import release_announcements as a
+from lanyue.software_update import BUILD as WINDOWS_BUILD
+from pathlib import Path
+import re
+
+ANDROID_BUILD=int(re.search(r"(?m)^\s*versionCode\s+(\d+)\s*$", (Path(__file__).resolve().parents[1]/"android/app/build.gradle").read_text(encoding="utf-8"))[1])
 
 class Response:
     def __init__(self, obj, url=a.URL):
@@ -44,8 +49,8 @@ class BulletinTests(unittest.TestCase):
         keys=[(x["platform"],x["version"]) for x in result["items"]]
         self.assertEqual(len(keys),len(set(keys)))
         self.assertEqual(set(keys),{("windows","1.0"),("android","1.0")})
-        self.assertEqual(next((x["version"], x["build"]) for x in result["items"] if x["platform"]=="windows"),("1.0",11054))
-        self.assertEqual(next((x["version"], x["build"]) for x in result["items"] if x["platform"]=="android"),("1.0",11055))
+        self.assertEqual(next((x["version"], x["build"]) for x in result["items"] if x["platform"]=="windows"),("1.0",WINDOWS_BUILD))
+        self.assertEqual(next((x["version"], x["build"]) for x in result["items"] if x["platform"]=="android"),("1.0",ANDROID_BUILD))
 
     def test_duplicate_build_not_duplicate_public_version(self):
         old={**item(100),"items":["old","shared"]}
@@ -73,6 +78,6 @@ class BulletinTests(unittest.TestCase):
         with patch.object(a,"urlopen",return_value=Response({"schema":1,"items":[row]})):
             result=a.read()
         latest=next(x for x in result["items"] if x["platform"]=="android")
-        self.assertEqual((latest["version"],latest["build"]),("1.0",11055))
+        self.assertEqual((latest["version"],latest["build"]),("1.0",ANDROID_BUILD))
         self.assertFalse(any(x["version"]=="1.3" for x in result["items"]))
         self.assertNotIn("stale",latest["items"])

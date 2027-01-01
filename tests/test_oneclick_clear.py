@@ -171,7 +171,7 @@ class OneClickEliteTests(unittest.TestCase):
         self.assertEqual(record["oneclick"], "elite")
         self.assertEqual([row["key"] for row in record["tasks"]], ["RUN_ELITE_FREE"])
         self.assertEqual(record["tasks"][0]["status"], "done")
-        self.assertTrue(any("[一键通关]" in line.get("message", "") for line in after["logs"]))
+        self.assertTrue(any("日常刷取 · 一键刷图 · 一键通关" in line.get("message", "") for line in after["logs"]))
         self.assertEqual(self.bench.bootstrap()["active_run"], None)
 
 

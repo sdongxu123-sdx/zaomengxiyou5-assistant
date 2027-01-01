@@ -11,6 +11,7 @@ import uuid
 
 from .engine import redact_text
 from .storage import SCOPE_KEY, utc_now
+from .operation_logs import station_log_label, log_operation
 
 TOOLS = {
     "mail_list": "邮件附件",
@@ -220,11 +221,11 @@ def _finish(bench,ctx,query,job):
         try:
             bench.storage.save_action(rec)
             bench.storage.append_log("success" if status=="done" else "warn",
-                                     rec["label"]+" · "+rec["summary"],ctx.token,
+                                     station_log_label(kind)+" · "+rec["label"]+" · "+rec["summary"],ctx.token,
                                      scope=job["scope"],task_kind="other" if status=="done" else "failed")
             if status=="done":
                 for label,value in lines:
-                    bench.storage.append_log("success",rec["label"]+" · "+label+"："+value,
+                    bench.storage.append_log("success",station_log_label(kind)+" · "+rec["label"]+" · "+label+"："+value,
                                              ctx.token,scope=job["scope"],task_kind="other")
         except OSError:
             op["summary"]+=" 本机记录未能保存，请核对。"
@@ -318,6 +319,7 @@ def request(bench,body):
             ctx.decision=None
             bench._action_ctx=ctx
             bench._action_state=rec
+            log_operation(bench.storage,rec,station_log_label(kind),label+" · 开始处理本次已确认操作。")
             job=dict(scope=scope,kind=kind,count=count,token=opt["token"],action=token,
                      expires=time.time()+max(0,deadline-time.monotonic()),confirmed=True)
             try:
@@ -332,5 +334,6 @@ def request(bench,body):
                 rec.update(status="failed",summary="无法启动操作进程，未提交。",ended_at=utc_now())
                 query["operation"].update(status="failed",summary=rec["summary"])
                 bench.storage.save_action(rec)
+                log_operation(bench.storage,rec,station_log_label(kind),label+" · "+rec["summary"],level="warn",task_kind="pending")
                 raise ConflictError(rec["summary"]) from None
     return bench.bootstrap()

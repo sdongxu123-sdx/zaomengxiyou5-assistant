@@ -42,9 +42,10 @@ def _reason(exc):
 
 
 class _Capture(io.TextIOBase):
-    def __init__(self, kind, previous):
+    def __init__(self, kind, previous, pin=""):
         self.kind = kind
         self.previous = previous
+        self.pin = pin
         self.buffer = ""
         self.last = ""
 
@@ -56,7 +57,7 @@ class _Capture(io.TextIOBase):
         self.buffer += text
         while "\n" in self.buffer:
             line, self.buffer = self.buffer.split("\n", 1)
-            cleaned = _clean(line)
+            cleaned = _clean(line.replace(self.pin, "[已隐藏]") if self.pin else line)
             if cleaned and cleaned != self.last:
                 self.last = cleaned
                 _emit({"progress": cleaned})
@@ -64,7 +65,7 @@ class _Capture(io.TextIOBase):
 
     def flush(self):
         if self.buffer:
-            cleaned = _clean(self.buffer)
+            cleaned = _clean(self.buffer.replace(self.pin, "[已隐藏]") if self.pin else self.buffer)
             self.buffer = ""
             if cleaned and cleaned != self.last:
                 self.last = cleaned
@@ -78,10 +79,14 @@ def main():
     except (ValueError, TypeError):
         _emit({"terminal": {"code": 64, "reason": "运行请求无法解析"}})
         return
-    if not isinstance(job, dict) or set(job) != {"kind", "argv"}:
+    if not isinstance(job, dict) or not {"kind", "argv"} <= set(job) <= {"kind", "argv", "secondary"}:
         _emit({"terminal": {"code": 64, "reason": "运行请求字段异常"}})
         return
     kind, argv = job["kind"], job["argv"]
+    pin = job.pop("secondary", "")
+    if not isinstance(pin, str) or len(pin)>128:
+        _emit({"terminal": {"code": 64, "reason": "二级密码参数异常"}})
+        return
     if kind not in SCRIPTS or not isinstance(argv, list) or not all(isinstance(x, str) for x in argv):
         _emit({"terminal": {"code": 64, "reason": "不支持的灵宠操作"}})
         return
@@ -90,19 +95,24 @@ def main():
         _emit({"terminal": {"code": 66, "reason": "缺少原版灵宠脚本"}})
         return
     sys.argv = [str(script)] + argv
-    capture = _Capture(kind, sys.stdout)
+    capture = _Capture(kind, sys.stdout, pin)
     sys.stdout = capture
     sys.stderr = capture
     code, reason = 0, ""
     try:
-        runpy.run_path(str(script), run_name="__main__")
+        runpy.run_path(str(script), run_name="__main__", init_globals={"_LANYUE_SECONDARY": pin})
     except SystemExit as exc:
         if isinstance(exc.code, int) and exc.code != 0:
             code, reason = exc.code, "原版脚本以非零状态退出"
         elif exc.code not in (None, 0):
-            code, reason = 1, _reason(exc.code)
+            value=str(exc.code)
+            code, reason = 1, _reason(value.replace(pin, "[已隐藏]") if pin else value)
     except BaseException as exc:
-        code, reason = 1, _reason(exc)
+        message = str(exc)
+        if message == "游戏二级密码校验失败（502）；放生未确认，已停止抓宠，不重发，请先核对宠物背包。":
+            code, reason = 1, message
+        else:
+            code, reason = 1, _reason(message.replace(pin, "[已隐藏]") if pin else message)
     finally:
         try:
             capture.flush()
