@@ -238,17 +238,25 @@ class PetCollectPolicyTests(unittest.TestCase):
         self.assertEqual(len(public["rules"]), 4)
         self.assertIn("未真写验证", public["rules"][-1])
         opts = {o["key"]: o for o in public["options"]}
-        self.assertEqual(list(opts), ["position"])
+        self.assertEqual(list(opts), ["mode", "position"])
+        self.assertEqual([x["value"] for x in opts["mode"]["choices"]], ["claim", "renew"])
         self.assertEqual([x["value"] for x in opts["position"]["choices"]], ["all", "1", "2", "3"])
-        self.assertEqual(c.default_options(KEY), {"position": "all"})
+        self.assertEqual(c.default_options(KEY), {"mode":"claim", "position": "all"})
+        self.assertEqual(c.normalize_options(KEY, {"position":"2"}), {"mode":"claim", "position":"2"})
 
         def text(value):
             return c.summarize_options(c.TASKS[KEY], c.normalize_options(KEY, value))
         self.assertEqual(text({}), "全部到期档位 · 免费领取不双倍不重派")
         self.assertEqual(text({"position": "1"}), "仅档位1 · 免费领取不双倍不重派")
         self.assertEqual(text({"position": "3"}), "仅档位3 · 免费领取不双倍不重派")
+        self.assertEqual(text({"mode":"renew", "position":"3"}), "仅档位3 · 领取后继续采集")
         engine = LegacyEngine(ROOT, app_dir=ROOT, deps_dir=ROOT / ".deps", python_exe=sys.executable)
         self.assertEqual(engine.validate([KEY], {})["PET_COLLECT_POSITION"], "all")
+        self.assertEqual(engine.validate([KEY], {})["PET_COLLECT_MODE"], "claim")
+        self.assertEqual(engine.validate([KEY], {KEY: {"mode":"renew"}})["PET_COLLECT_MODE"], "renew")
+        for invalid in (True, None, "paid", "automatic"):
+            with self.assertRaises(Exception):
+                engine.validate([KEY], {KEY:{"mode":invalid}})
         for position in ("all", "1", "2", "3"):
             self.assertEqual(engine.validate([KEY], {KEY: {"position": position}})["PET_COLLECT_POSITION"], position)
         for bad in ({"position": "0"}, {"position": "4"}, {"position": 1}, {"position": None},

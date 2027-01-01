@@ -81,7 +81,8 @@ class SavedRuntime(unittest.TestCase):
         import types
         from my_daily_policy import configure
         cases=[
-            ("RUN_PET_COLLECT", {"position":"2"}, {"PET_COLLECT_POSITION":"2"}),
+            ("RUN_PET_COLLECT", {"position":"2"}, {"PET_COLLECT_POSITION":"2", "PET_COLLECT_MODE":"claim"}),
+            ("RUN_PET_COLLECT", {"position":"3","mode":"renew"}, {"PET_COLLECT_POSITION":"3", "PET_COLLECT_MODE":"renew"}),
             ("RUN_FAIRY_FEED", {"scope":"main","count":"1"}, {"FAIRY_FEED_SCOPE":"main","FAIRY_FEED_COUNT":"1"}),
             ("RUN_FAIRY_REWARD", {"claim_first":False}, {"FAIRY_DISPATCH_CLAIM_FIRST":False})]
         for key,opts,expected in cases:
@@ -95,6 +96,7 @@ class SavedRuntime(unittest.TestCase):
                         self.assertEqual(getattr(module,name),value)
                 else:
                     self.assertEqual(module.PET_COLLECT_POSITION,'all')
+                    self.assertEqual(module.PET_COLLECT_MODE,'claim')
                     self.assertEqual(module.FAIRY_FEED_COUNT,'all')
 
     def test_no_silent_fallback(self):

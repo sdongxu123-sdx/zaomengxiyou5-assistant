@@ -380,9 +380,9 @@
       ],
     },
     RUN_PET_COLLECT: {
-      intro: '只领取三档灵宠采集中已经到期、符合免费普通领取条件的材料，可选择全部或仅一个档位。每次写前核对档位和背包空位，写后核对产量、领奖标记、实际入包、容量、灵符与钱包；不双倍、不召回、不立即完成、不重派、不花点券，异常即停。',
+      intro: '只领取三档灵宠采集中已经到期、符合免费普通领取条件的材料，可选择全部或仅一个档位，也可选择领取后继续采集。每次写前核对档位和背包空位，写后核对产量、领奖标记、实际入包、容量、灵符与钱包；续采沿用原配置且不花点券，不双倍、不召回、不立即完成，异常即停。',
       sections: [
-        { id: 'strategy', label: '本次领取档位', icon: 'layers', keys: ['position'] },
+        { id: 'strategy', label: '执行方式与档位', icon: 'layers', keys: ['mode','position'] },
         { id: 'rules', label: '固定规则', icon: 'book', kind: 'rules' },
       ],
     },
@@ -1022,7 +1022,7 @@
       }
       case 'RUN_PET_COLLECT': {
         const position = choiceDisplay(task.options.find(o => o.key === 'position'), v.position || 'all', true);
-        return `${position} · 免费领取不双倍不重派`;
+        return `${position} · ${v.mode==='renew'?'领取后继续采集':'免费领取不双倍不重派'}`;
       }
       default: return task.short_summary || task.note || '按默认策略执行';
     }

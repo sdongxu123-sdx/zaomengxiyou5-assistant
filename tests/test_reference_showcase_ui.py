@@ -70,7 +70,7 @@ class ReferenceShowcaseTests(unittest.TestCase):
             "/api/accounts/password/cancel",
             "/api/accounts/cookie",
             "/api/accounts/switch",
-            "/api/accounts/saves",
+            "/api/accounts/saves", "/api/accounts/session", "/api/accounts/session/load",
             "/api/accounts/saves/switch", "/api/accounts/saves/create",
         }, endpoints)
         self.assertEqual(self.js.count("/api/accounts/saves/create"),1)

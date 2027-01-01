@@ -386,6 +386,9 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     const accounts = accountLibrary();
     return accounts ? accounts.profiles.find(item => item && item.active === true) || null : null;
   }
+  const playSession = (b=runtime.boot) => b?.play_session || {ready:true,state:'legacy'};
+  const playReady = (b=runtime.boot) => !playSession(b).enabled || playSession(b).ready===true;
+  const playLabel = (b=runtime.boot) => playSession(b).state==='invalid'?'重新载入':playSession(b).state==='working'?'游戏处理中':playReady(b)?'待执行 · 未在线':'待载入';
   function shortError(error) {
     const message = error && typeof error.message === 'string' ? error.message : '';
     return message.trim().slice(0, 500) || '本机服务暂未返回原因，请稍后重试。';
@@ -537,7 +540,8 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       else if (!library) { saveTitle = '账号库暂不可读'; saveSub = '点击查看账号与登录'; }
       else if (profile) { const slot=auth.saves?.slots?.find(x=>x.index===profile.slot);
         saveTitle=slotName(profile.slot)+([slot?.p1?.name,slot?.p2?.name].filter(Boolean).length?' · '+[slot?.p1?.name,slot?.p2?.name].filter(Boolean).join(' / '):'');
-        saveSub=profile.note||profile.label.replace(/\s*·\s*存档\s*\d+$/,''); }
+        saveSub=profile.note||profile.label.replace(/\s*·\s*存档\s*\d+$/,'');
+        if(playSession().enabled){saveSub=saveSub+' · '+saveTitle;saveTitle=playLabel();} }
       else { saveTitle = '尚未载入账号'; saveSub = '点击登录或导入会话'; }
     }
     const footLabel = isConnected() ? '本机服务已连接' : runtime.phase === 'error' ? '本机服务未连接' : '正在连接本机服务';
@@ -552,7 +556,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
         ${renderNavigation()}
       </nav>
       <div class="lx-sidebar-bottom">
-        <button type="button" class="lx-save-card ${profile ? 'is-loaded' : ''}" data-quick-pick="saves" aria-haspopup="dialog" aria-expanded="false" aria-label="选择游戏存档">
+        <button type="button" class="lx-save-card ${profile&&playReady() ? 'is-loaded' : ''}" data-quick-pick="saves" aria-haspopup="dialog" aria-expanded="false" aria-label="选择游戏存档">
           <span class="lx-save-icon">${icon(profile ? 'user' : 'sparkles', 16)}</span>
           <span class="lx-save-copy"><strong>${esc(saveTitle)}</strong><small>${esc(saveSub)}</small></span>
           ${icon('chevronDown', 14)}
@@ -792,8 +796,8 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     const page=activeLeaf?{group:owner.label,label:activeLeaf.label}:branches.get(state.route)?{group:'玩法',label:branches.get(state.route).label}:part?{group:nav.label,label:part[1]}:nav?{group:nav.group,label:nav.label}:{group:extraCrumb?.[0]||'账号',label:extraCrumb?.[1]||'账号与登录'};
     const profile = activeProfile();
     const pillClass = runtime.phase === 'error' ? 'is-error' : runtime.phase === 'loading' ? 'is-loading' : '';
-    const pillText = isConnected() ? (runtime.boot.real_only ? `真实模式${profile ? ' · 已载入账号' : ' · 等待登录'}` : '演示模式 · 未启用真实登录') : runtime.phase === 'error' ? '本机服务未连接' : '正在连接本机服务';
-    const accountText = isConnected() && runtime.boot.real_only ? (profile ? (profile.note || profile.label.replace(/\s*·\s*存档\s*\d+$/,'')) : '尚未载入账号') : runtime.phase === 'error' ? '连接已断开' : '账号读取中';
+    const pillText = isConnected() ? (runtime.boot.real_only ? `真实模式${profile ? ' · '+(playSession().enabled?playLabel():'已载入账号') : ' · 等待登录'}` : '演示模式 · 未启用真实登录') : runtime.phase === 'error' ? '本机服务未连接' : '正在连接本机服务';
+    const accountText = isConnected() && runtime.boot.real_only ? (profile ? (playSession().enabled&&!playReady()?playLabel()+' · ':'')+(profile.note || profile.label.replace(/\s*·\s*存档\s*\d+$/,'')) : '尚未载入账号') : runtime.phase === 'error' ? '连接已断开' : '账号读取中';
     const plans=planStrip();
     return `<header class="lx-topbar">${backControl()}
       ${plans||`
@@ -808,7 +812,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
 
       ${themeButton()}
       <span class="lx-top-rule"></span>
-      <button type="button" class="lx-top-account ${profile ? 'is-loaded' : ''}" data-quick-pick="accounts" aria-haspopup="dialog" aria-expanded="false" aria-label="选择游戏账号">
+      <button type="button" class="lx-top-account ${profile&&playReady() ? 'is-loaded' : ''}" data-play-session="${playSession().enabled?esc(playLabel()):''}" data-selected-save="${profile?esc(slotName(profile.slot)):''}" title="${profile&&playSession().enabled?esc(playSession().message||playLabel()):'选择游戏账号'}" data-quick-pick="accounts" aria-haspopup="dialog" aria-expanded="false" aria-label="选择游戏账号">
         <span class="lx-top-account-avatar">${icon('user', 15)}</span><strong>${esc(accountText)}</strong>${icon('chevronDown', 13)}
       </button>
     </header>`;
@@ -880,11 +884,11 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     const locked = auth.busy || !!auth.pending;
     return `<div class="lx-profile-list">${accounts.profiles.map(item => {
       const active = item.active === true;
-      const disabled = active || locked;
+      const disabled = (active&&playReady()) || locked;
       return `<div class="home-person"><button type="button" class="lx-profile ${active ? 'is-active' : ''}" data-auth-profile="${esc(item.id)}" ${disabled ? 'disabled' : ''}>
         <span class="lx-profile-avatar">${icon(active ? 'checkCircle' : 'user', 18)}</span>
         <span class="lx-profile-copy"><strong>${esc(item.note||item.label)}</strong><small>${item.note?esc(item.label):'未设置备注'}</small></span>
-        <span class="lx-badge ${active?'green':'blue'}">${active?'当前':'切换'}</span>
+        <span class="lx-badge ${active?'green':'blue'}">${active?(playReady()?'当前':'载入'):'选择'}</span>
       </button><button type="button" class="home-edit" data-note-edit="${esc(item.id)}" title="编辑备注" aria-label="编辑备注" ${locked?'disabled':''}>${icon('pencil',15)}备注</button></div>`;
     }).join('')}</div>`;
   }
@@ -954,13 +958,14 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       body=`<button data-qp-add class="qp-add" ${lock}>${icon('plus',17)}添加游戏账号</button>`;
       body+=list.map(x=>{
         const label=String(x.label||'').replace(/\s*·\s*存档\s*\d+$/,'');
-        return `<div class="qp-person"><button class="qp-row ${x.active?'qp-on':''}" data-qp-profile="${esc(x.id)}" ${disabled(off||x.active)}>
-          <i>${x.note?esc(Array.from(x.note)[0]):icon('user',18)}</i><span><b>${esc(x.note||label)}</b><small>${esc(x.note?label+' · ':'')}${slotName(x.slot)}</small></span>${x.active?icon('check',16):''}</button>
+        return `<div class="qp-person"><button class="qp-row ${x.active?'qp-on':''}" data-qp-profile="${esc(x.id)}" ${disabled(off||(x.active&&playReady()))}>
+          <i>${x.note?esc(Array.from(x.note)[0]):icon('user',18)}</i><span><b>${esc(x.note||label)}</b><small>${esc(x.note?label+' · ':'')}${slotName(x.slot)}</small></span>${x.active?(playReady()?icon('check',16):'载入'):''}</button>
           <button class="qp-edit" data-qp-note="${esc(x.id)}" aria-label="编辑账号备注" title="编辑备注" ${lock}>${icon('pencil',15)}</button></div>`;
       }).join('');
     }else if(!p){
       body='<button class="qp-add" data-qp-accounts>请先选择游戏账号</button>';
-    }else if(qp.reading)body='<p role="status">正在读取当前账号的存档…</p>';
+    }else if(!playReady())body=`<p>${esc(playSession().message||'尚未载入游戏会话。')}</p><button data-qp-load class="qp-add" ${lock}>${icon('refresh',17)}${playLabel()==='重新载入'?'重新载入当前账号':'载入当前账号'}</button>`;
+    else if(qp.reading)body='<p role="status">正在读取当前账号的存档…</p>';
     else if(qp.slot!==null){
       body=`<div class="qp-create"><b>${slotName(qp.slot)} · 创建角色</b>
       <select aria-label="选择角色" class="lx-select" data-qp-role>${options(['孙悟空','唐三藏','小龙女','二郎神','猪八戒','沙悟净','小白龙','瑶瑶'].map((n,i)=>[2001+i,n]),2001)}</select>
@@ -987,7 +992,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     if(qp.kind===kind&&!refresh){closePick();return;}
     closePick();qp.kind=kind;qp.owner=activeProfile()?.id||'';
     const seq=qp.seq;
-    if(kind==='saves'&&qp.owner&&!pickLocked()&&(refresh||!auth.saves)){
+    if(kind==='saves'&&qp.owner&&playReady()&&!pickLocked()&&refresh){
       qp.reading=true;showPick();
       try{
         const data=await apiJson('/api/accounts/saves');
@@ -1007,7 +1012,9 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     if('qpAccounts' in d)return openPick('accounts');
     if('qpBack' in d){qp.slot=null;showPick();return;}
     if(pickLocked()){showToast('请等待当前操作和方案保存完成');return;}
+    if('qpLoad' in d){closePick();await loadSavedSession();return;}
     if('qpRefresh' in d){
+      if(qp.kind==='saves'&&!playReady()){closePick();await loadSavedSession();return;}
       if(qp.kind==='saves'){qp.slot=null;return openPick('saves',true)}
       await refreshAccountLibrary();showPick();return;
     }
@@ -1056,6 +1063,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     if (!isConnected() || !runtime.boot.real_only) return softEmpty('folder', '存档槽待账号库就绪', '真实模式登录账号后，可在这里读取服务器确认的八个存档槽摘要。');
     if (!profile) return softEmpty('folder', '先登录或选择一个账号', '存档摘要属于当前账号。没有活动账号时，本页不会猜测或展示示例存档。');
     const locked = !canLogin || auth.busy || !!auth.pending;
+    if(!playReady())return statusBar({state:'idle',title:'游戏会话',kind:'本机已保存',text:playSession().message||'尚未载入游戏会话。',stop:`<button class="lx-btn primary sm" data-auth-load ${disabled(locked)}>${icon('refresh',14)}载入当前账号</button>`});
     const readButton = `<button type="button" class="lx-btn ${auth.saves ? 'outline' : 'read'} sm" data-auth-read-saves ${locked ? 'disabled' : ''}>${icon('refresh', 14)}${auth.saves ? '重新读取' : '读取存档'}</button>`;
     let body = '';
     if (!auth.saves) {
@@ -1259,7 +1267,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     if(/^RUN_ARENA/.test(t.key))return ['shield','violet'];
     return ['sparkles','blue'];
   }
-  const canRun = () => canEdit() && runtime.boot.engine.ready;
+  const canRun = () => canEdit() && playReady() && runtime.boot.engine.ready;
   const myWindow=()=>!isLegacyDesk()&&['today','daily'].includes(state.route)&&state.taskFilter==='marks';
   const activePlanKeys=()=>myWindow()?visibleTasks().filter(t=>desk.plan.has(t.key)&&!t.paid).map(t=>t.key):savedPlanKeys();
   const foldKeys=new Set();
@@ -1495,7 +1503,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     const running=b?.active_run;
     const reason=farmRunning()?'主线刷图中':runtime.phase==='loading'?'加载中…':runtime.error||desk.warning||(queryBusy()?"正在读取数据":unavailable.length?"请取消不可用项："+unavailable.map(k=>findTask(k).label.split(" · ")[0]).join("、"):"")||
       (!b?.daily_revision ? '请重启工作台以更新服务' : !scopeId(b) ? '登录并选择存档后可保存方案' :
-      running ? `执行进度 ${running.completed} / ${running.total}` : !b.engine.ready ? b.engine.issues?.[0]||'执行环境未就绪' :
+      running ? `执行进度 ${running.completed} / ${running.total}` : !playReady()?'请点击账号菜单载入当前账号': !b.engine.ready ? b.engine.issues?.[0]||'执行环境未就绪' :
       '');
     const skip=desk.plan.size-queueKeys().length;
     const scopeNote=legacy?'':mine?'仅执行本页已选的非点券任务':(skip>0?'跳过未开放 '+skip+' 项 · ':'')+'跨分类执行，可能消耗次数、灵魂或材料';
@@ -2279,7 +2287,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   function workIssue(){
     const b=runtime.boot;
     return runtime.error||(desk.uncertain&&desk.warning)||(!isConnected()?'正在连接本机服务':desk.uncertain?'请先刷新核对':
-      !scopeId(b)||!activeProfile()?'请先选择账号与存档':b.active_run?'日常任务执行中':farmRunning()?'主线刷图中':
+      !scopeId(b)||!activeProfile()?'请先选择账号与存档':b.active_run?'日常任务执行中':farmRunning()?'主线刷图中':!playReady()?'请先载入当前账号':
       activeQuote()?'交易处理中，请等待核对完成':stationBusy()?'单次操作处理中，请等待核对完成':boatExecRunning()?'逐项兑换处理中，请先核对本批结果':boatExecUi.busy?'正在处理兑换操作…':
       queryBusy()?'读取中…':!b.engine?.ready?b.engine?.issues?.[0]||'引擎未就绪':
       auth.busy||auth.pending?'请先完成登录':desk.busy?'处理中…':'');
@@ -3721,7 +3729,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.0 · 11052';
+    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.0 · 11054';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(softwareUpdate.error?'<p role="status" style="color:var(--muted);font-size:13px;line-height:1.6">'+esc(softwareUpdate.error)+'</p>':'')+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');
@@ -5284,8 +5292,37 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     }
   }
 
+  async function loadSavedSession(){
+    if(auth.busy||auth.pending||!isConnected()||!activeProfile()||playReady())return;
+    const scope=scopeId(runtime.boot);
+    if(!await window.lyAsk('载入后会连接游戏读取当前存档，可能使其他客户端退出。空闲时不保持游戏连接，也不自动重新登录。', '载入游戏账号','确认载入'))return;
+    if(scope!==scopeId(runtime.boot)||pickLocked())return showToast('当前账号或状态已变化，请重新载入');
+    auth.busy=true;setNotice(null,'');renderApp();
+    try{
+      const data=await apiJson('/api/accounts/session/load',{method:'POST',body:{scope}});
+      if(!data.workbench||!validSavesSnapshot(data.saves)||!playReady(data.workbench))throw Error('载入结果未确认');
+      adoptBootstrap(data.workbench);auth.saves=data.saves;auth.savesError='';
+      setNotice('success','已载入当前存档；空闲时不常驻游戏连接。');
+      showToast('已载入当前账号');
+    }catch(e){
+      setNotice('error',shortError(e));showToast(shortError(e));
+      try{adoptBootstrap(await apiJson('/api/bootstrap'));}catch(_){}
+    }finally{auth.busy=false;renderApp();}
+  }
+  async function pollPlaySession(){
+    const b=runtime.boot;
+    if(!b?.play_session?.enabled||!playReady(b)||auth.busy||document.hidden)return;
+    try{
+      const status=await apiJson('/api/accounts/session');
+      if(b!==runtime.boot||auth.busy||!status.enabled||status.state===playSession(b).state)return;
+      runtime.boot.play_session=status;
+      if(status.ready===false){auth.saves=null;auth.savesError='';showToast(status.message||'游戏会话已失效，请重新载入账号');}
+      renderApp();
+    }catch(_){}
+  }
   async function switchSavedAccount(id) {
     if (auth.busy || auth.pending || !isConnected() || runtime.boot.real_only !== true || typeof id !== 'string' || !id) return;
+    if(activeProfile()?.id===id&&!playReady())return loadSavedSession();
     auth.busy = true;
     setNotice(null, '');
     renderApp();
@@ -5630,6 +5667,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     if (authEye) { toggleSecretVisibility(authEye); return; }
     if (target.closest('[data-auth-cancel]')) { void cancelPendingLogin(); return; }
     if (target.closest('[data-auth-refresh]')) { void refreshAccountLibrary(); return; }
+    if (target.closest('[data-auth-load]')) { void loadSavedSession(); return; }
     const authProfile = target.closest('[data-auth-profile]');
     if (authProfile) { void switchSavedAccount(authProfile.dataset.authProfile || ''); return; }
     if (target.closest('[data-auth-read-saves]')) { void readCurrentRoleSaves(); return; }
@@ -5681,5 +5719,6 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   new MutationObserver(()=>{if(!navGroupView()||groupRenderPending)return;groupRenderPending=true;requestAnimationFrame(()=>{groupRenderPending=false;applyNavGroup();});}).observe($('#lxApp'),{childList:true,subtree:true});
   renderApp(false);
   void refreshBootstrap(true).then(()=>checkUpdateQuietly());
+  setInterval(()=>void pollPlaySession(),1800);
 })();
 

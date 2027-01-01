@@ -342,6 +342,65 @@ class FairyBehaviorTests(unittest.TestCase):
             result = runner.run_fairy_dispatch(flow, info, 0, claim_first=claim_first, sleep=sleeps.append)
         return result, info, out.getvalue(), sleeps
 
+    def test_single_character_dispatch_with_bag_fairy(self):
+        for kind in ("absent", "null", "empty"):
+            with self.subTest(kind=kind):
+                flow = FakeFairyFlow(slot_ids=(4, 8, 7))
+                bag_fairy = flow.info.pop("p2")["equipments"]["fairy"]
+                if kind != "absent":
+                    flow.info["p2"] = None if kind == "null" else {}
+                flow.info["bag"]["fairy"][B] = bag_fairy
+                result, info, _, _ = self.run_fake(flow)
+                self.assertEqual(result["dispatched"], [{"pos": 0, "ids": (B, A), "task": "星斗探险"}])
+                self.assertEqual(flow.writes, [(runner.ROUTE_COLLECT, {"pos": 0, "ids": [B, A]})])
+                self.assertEqual(info["everyDaySetting"]["fairySendDayNum"], 1)
+                self.assertFalse(flow.halted)
+
+    def test_single_character_without_equipped_fairy_claims_and_dispatches_from_bag(self):
+        flow = FakeFairyFlow(slot_ids=(4, 8, 7), claimed=(True, False, False))
+        for role in ("p1", "p2"):
+            fairy = flow.info[role]["equipments"].pop("fairy")
+            flow.info["bag"]["fairy"][fairy["entityId"]] = fairy
+        flow.info.pop("p2")
+        result, info, out, _ = self.run_fake(flow)
+        self.assertEqual(result["claimed"], [0])
+        self.assertEqual(result["dispatched"], [{"pos": 0, "ids": (B, A), "task": "星斗探险"}])
+        self.assertEqual([route for route, _ in flow.writes], [runner.ROUTE_REWARD, runner.ROUTE_COLLECT])
+        self.assertEqual(info["everyDaySetting"]["fairySendDayNum"], 1)
+        self.assertFalse(flow.halted)
+        self.assertIn("已领取档位0", out)
+
+    def test_unoccupied_equipment_slot_uses_bag_or_skips(self):
+        for body in (None, {}, "absent"):
+            with self.subTest(body=body):
+                flow = FakeFairyFlow(slot_ids=(4, 8, 7))
+                flow.info.pop("p2")
+                if body == "absent":
+                    flow.info["p1"]["equipments"].pop("fairy")
+                else:
+                    flow.info["p1"]["equipments"]["fairy"] = body
+                result, _, out, _ = self.run_fake(flow)
+                self.assertEqual(result["status"], "no_action")
+                self.assertFalse(flow.halted)
+                self.assertEqual(flow.writes, [])
+                self.assertIn("没有满足要求的空闲幻兽", out)
+
+    def test_invalid_existing_role_or_fairy_still_refuses_writes(self):
+        for mutator in (
+                lambda info: info.pop("p1"),
+                lambda info: info.update(p1={}),
+                lambda info: info.update(p2="missing"),
+                lambda info: info.update(p2={"name":"有角色"}),
+                lambda info: info["p1"]["equipments"].update(fairy=[]),
+                lambda info: info["p1"]["equipments"].update(fairy={"id":"190040001"})):
+            with self.subTest(mutator=mutator):
+                flow = FakeFairyFlow(slot_ids=(4, 8, 7))
+                mutator(flow.info)
+                with self.assertRaises(RuntimeError):
+                    self.run_fake(flow)
+                self.assertTrue(flow.halted)
+                self.assertEqual(flow.writes, [])
+
     def test_free_refresh_then_dispatch_then_second_free_refresh(self):
         flow = FakeFairyFlow(duplicates=True)
         flow.refresh_plan = [[4, 8, 7], [8, 7, 8]]

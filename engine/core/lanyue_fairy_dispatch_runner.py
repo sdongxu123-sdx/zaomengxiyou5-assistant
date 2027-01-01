@@ -247,15 +247,22 @@ def _entities(flow, info, policy):
         _fail(flow, "幻兽背包格式异常，停止")
     for key in ("p1", "p2"):
         role = info.get(key)
-        if not isinstance(role, dict):
-            _fail(flow, "角色幻兽资料缺失，停止")
-        body = (role.get("equipments") or {}).get("fairy") if isinstance(role.get("equipments"), dict) else None
-        if not isinstance(body, dict):
-            _fail(flow, "角色幻兽资料格式异常，停止")
-        if body:
-            if "entityId" not in body:
-                _fail(flow, "角色幻兽记录格式异常，停止")
-            candidates.append(body)
+        # Single-player saves may omit the second role. An existing role may
+        # also have no fairy equipped, but malformed records remain forbidden.
+        if key == "p2" and (role is None or role == {}):
+            continue
+        label = "主角色" if key == "p1" else "副角色"
+        if not isinstance(role, dict) or not role:
+            _fail(flow, label + "幻兽资料缺失，停止")
+        equips = role.get("equipments")
+        if not isinstance(equips, dict):
+            _fail(flow, label + "装备资料格式异常，停止")
+        body = equips.get("fairy")
+        if body is None or body == {}:
+            continue
+        if not isinstance(body, dict) or "entityId" not in body:
+            _fail(flow, label + "幻兽记录格式异常，停止")
+        candidates.append(body)
     out, seen = [], set()
     for node in candidates:
         if not isinstance(node, dict):

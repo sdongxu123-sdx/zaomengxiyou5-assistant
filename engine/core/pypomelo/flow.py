@@ -16,6 +16,7 @@ import threading
 import time
 
 from .client import PomeloClient
+from . import session_guard
 from .login4399 import DEFAULT_UA
 
 
@@ -92,6 +93,7 @@ class GameLoginFlow:
     def auth(self, host, port, timeout=15):
         self._fashion_online_clock = None
         self.game = PomeloClient(proto_cache_path=self.proto_cache_path)
+        self.game._session_scene = True
         done = threading.Event()
         result = {}
 
@@ -113,6 +115,7 @@ class GameLoginFlow:
             raise
         body = result["body"]
         if isinstance(body, dict) and body.get("code") == 50:
+            session_guard.invalidate("rejected")
             raise RuntimeError("auth 被拒: %s" % body.get("error"))
         return body
 

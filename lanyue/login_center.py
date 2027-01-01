@@ -9,6 +9,7 @@ responses, logs or exception messages produced here.
 from __future__ import annotations
 
 import re
+import os
 import hmac
 import sys
 import threading
@@ -107,7 +108,9 @@ def validate_cookie_session(engine, account):
         sys.path.insert(0, str(engine.deps_dir))
         from pypomelo.login4399 import fetch_game_token
 
-        token = fetch_game_token(str(clean["uid"]), clean["username"], clean["cookies"])
+        # Explicit sign-in validation is not a background game re-login.
+        extra = {"session_required": False} if os.environ.get("LANYUE_PLAY_SESSION_DIR") else {}
+        token = fetch_game_token(str(clean["uid"]), clean["username"], clean["cookies"], **extra)
     except Exception:
         raise LoginError("会话校验未完成：Cookie 可能已失效，或登录服务暂时不可用，请重新登录后再试。") from None
     if not isinstance(token, str) or "|" not in token or len(token) < 6:
@@ -203,6 +206,7 @@ class LoginCenter:
         if checked is None:
             raise LoginError("登录未返回完整会话，未保存。")
         result = bench.accounts.install_session(checked)
+        bench._reset_play_session_locked()
         bench._query_state = None
         bench._action_state = None
         bench._boat_state = None
@@ -428,6 +432,7 @@ class LoginCenter:
             if checked is None or str(checked["uid"]) != str(account["uid"]):
                 raise LoginError("登录校验返回的账号信息不一致，未保存。")
             result = bench.accounts.install_session(checked)
+            bench._reset_play_session_locked()
             # The active session and possibly its credentials changed. Do not
             # leave an older account's displayed result attached to it.
             bench._query_state = None

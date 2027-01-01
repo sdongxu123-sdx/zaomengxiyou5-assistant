@@ -98,6 +98,13 @@ def manual_stop_requested():
     return os.path.isfile(os.environ.get("LANYUE_STOP_FILE", ""))
 
 
+def check_play_session():
+    from pypomelo import session_guard
+    try:
+        session_guard.check()
+    except session_guard.SessionInvalidated as exc:
+        raise BatchFatal(str(exc)) from None
+
 def check_manual_stop():
     if manual_stop_requested():
         raise ManualStop("已手动停止本项；已发送请求不会撤销，请核对游戏进度后再执行。")
@@ -177,6 +184,7 @@ class TaskFlow(FreeDailyFlow):
         self.checkpoint_attempted = False
 
     def before_transport(self,readonly):
+        check_play_session()
         check_manual_stop()  # Last boundary before an actual game request.
         if not readonly:self.write_attempts += 1
 
@@ -229,6 +237,7 @@ class TaskFlow(FreeDailyFlow):
         self.flow.disconnect()
 
     def request(self, route, params=None, *args, **kwargs):
+        check_play_session()
         check_manual_stop()
         readonly = is_readonly_route(route)
         if self.halted:
@@ -302,9 +311,11 @@ def run_tasks(keys, execute, *, halted=lambda: False, save=lambda report: None, 
         report['tasks'].append(row)
         save(report)
         try:
+            check_play_session()
             if halted():
                 raise BatchFatal('上一操作结果不明，停止后续项目')
             result = execute(key) or {}
+            check_play_session()
             if halted():
                 raise BatchFatal('本项存在未确认请求或付费拦截')
             row.update(result)
@@ -324,9 +335,13 @@ def run_tasks(keys, execute, *, halted=lambda: False, save=lambda report: None, 
             save(report)
             return report
         except Exception as exc:
+            # Attribute a revoked game connection to the current task.
+            revoked=False
+            try: check_play_session()
+            except BatchFatal as invalid: revoked=True;exc=invalid
             # Attribute an actual fatal condition to the task that caused it,
             # not to the next task which was never attempted.
-            if halted():
+            if revoked or halted():
                 row.update(status='fatal',message=str(exc))
                 report.update(status='stopped',unexecuted=keys[index+1:])
                 log('[我的日常] 必须停止：'+str(exc))

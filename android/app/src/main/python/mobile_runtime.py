@@ -207,6 +207,7 @@ def start(root,secret):
     global SERVER
     if SERVER is not None:return SERVER.server_port
     setup(root);subprocess.Popen=MobileProcess
+    os.environ["LANYUE_PLAY_SESSION_ENABLED"]="1"
     from lanyue import secondary
     secondary._dpapi=protect_secret
     check=ROOT/"data"/"android-runtime-10304.ok"

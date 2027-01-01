@@ -138,6 +138,7 @@ def configure(module,keys,catalog):
     # v0.61 灵宠采集是独立新键；只领到期材料，不双倍、不召回、不重派。
     module.PET_COLLECT_ADAPTER='RUN_PET_COLLECT' in selected
     module.PET_COLLECT_POSITION='all'
+    module.PET_COLLECT_MODE='claim'
     # Reset every time, then restore only the validated, per-run selections.
     # Never inherit a stale selection from a different task or GUI session.
     settings = getattr(getattr(module, '_gc', None), '_settings', None)
@@ -159,6 +160,10 @@ def configure(module,keys,catalog):
             if position not in ('all','1','2','3'):
                 raise ValueError('请重新选择灵宠采集档位')
             module.PET_COLLECT_POSITION = position
+            mode = settings.get('PET_COLLECT_MODE','claim')
+            if mode not in ('claim','renew'):
+                raise ValueError('请重新选择灵宠采集执行方式')
+            module.PET_COLLECT_MODE = mode
         if module.FAIRY_FEED_ADAPTER:
             scope = settings.get('FAIRY_FEED_SCOPE')
             count = settings.get('FAIRY_FEED_COUNT')

@@ -1137,6 +1137,7 @@ engine/core/cg_config_out_cg1_20261228_2/YuanXiaoGuess.json
 engine/core/pypomelo/client.py
 engine/core/pypomelo/flow.py
 engine/core/pypomelo/login4399.py
+engine/core/pypomelo/session_guard.py
 engine/core/pypomelo/message.py
 engine/core/pypomelo/package.py
 engine/core/pypomelo/protodef.py

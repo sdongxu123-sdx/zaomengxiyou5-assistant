@@ -403,8 +403,9 @@ TIME_ENERGY_COUNT = 'all'
 FAIRY_FEED_ADAPTER = False # v0.60：只给当前出战幻兽做严格灵魂喂养，旧自由喂养辅助入口不参与
 FAIRY_FEED_SCOPE = 'both'
 FAIRY_FEED_COUNT = 'all'
-PET_COLLECT_ADAPTER = False # v0.61：独立灵宠采集，只免费领到期材料，不双倍不重派
+PET_COLLECT_ADAPTER = False # 独立灵宠采集，默认只免费领到期材料，可选免费续采
 PET_COLLECT_POSITION = 'all'
+PET_COLLECT_MODE = 'claim'
 TASKBOOK_GROWTH_ADAPTER = False # 独立任务册：仅接35项免费PvE成长任务，不接世界首领、不领奖
 TASKBOOK_NOVICE_ADAPTER = False # 独立任务册：仅领已达标新手任务和当天礼包，并核对实际物品入包
 GROWTH_MAIN_COMBAT_ADAPTER = False # 独立成长战斗：主线逐场回读并只领对应官方奖励
@@ -4114,8 +4115,8 @@ def main():
               FAIRY_FEED_SCOPE, FAIRY_FEED_COUNT)
     if PET_COLLECT_ADAPTER:
         from lanyue_pet_collect_runner import run_pet_collect
-        _step('灵宠采集到期材料领取', run_pet_collect, flow, info, RECORD_INDEX,
-              PET_COLLECT_POSITION)
+        _step('灵宠采集', run_pet_collect, flow, info, RECORD_INDEX,
+              PET_COLLECT_POSITION, PET_COLLECT_MODE)
     if RUN_BLACK_MARKET_DAILY:
         try:
             from black_market_daily import run as run_black_market_daily

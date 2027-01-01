@@ -24,7 +24,7 @@ import ssl
 import threading
 import time
 
-from . import package
+from . import package, session_guard
 from .routedic import Routedic
 from .protodef import Protobuf
 from .message import MessageCodec
@@ -57,6 +57,7 @@ class PomeloClient:
         self._hb_timer: threading.Timer | None = None
         self._reader: threading.Thread | None = None
         self._running = False
+        self._session_scene = False
 
     # ------------------------------------------------------------------ connect
     def connect(self, host: str, port: int, user: dict | None = None,
@@ -68,6 +69,7 @@ class PomeloClient:
         handshake_cb:  握手完成回调(参数为服务端握手 JSON)
         local_protos:  本地缓存的 protos {client, server}; 提供时计算 protoVersion
         """
+        session_guard.check()
         self._handshake_cb = handshake_cb
 
         # TLS: 对应 AS trustAllCertificates / ignoreCommonNameMismatch
@@ -175,6 +177,7 @@ class PomeloClient:
 
     # ------------------------------------------------------------------ send
     def _send_package(self, pkg_type: int, body: bytes | None = None) -> None:
+        session_guard.check()
         packet = package.encode(pkg_type, body)
         try:
             with self._send_lock:
@@ -183,6 +186,8 @@ class PomeloClient:
                     raise ConnectionError("连接已断开，未发送请求")
                 sock.sendall(packet)
         except OSError:
+            if self._session_scene and self._running:
+                session_guard.invalidate("disconnected")
             self.disconnect()
             raise
 
@@ -209,6 +214,8 @@ class PomeloClient:
         except (OSError, ConnectionError):
             pass
         finally:
+            if self._session_scene and self._running:
+                session_guard.invalidate("disconnected")
             self.disconnect()
             if self._close_cb:
                 try:
@@ -229,6 +236,8 @@ class PomeloClient:
         elif pkg_type == package.TYPE_DATA:
             self._on_data(body)
         elif pkg_type == package.TYPE_KICK:
+            # Revoke before callbacks: no follow-up or re-login may seize the slot.
+            session_guard.invalidate("kicked")
             if self._kicked_cb:
                 try:
                     self._kicked_cb()

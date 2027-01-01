@@ -1,4 +1,4 @@
-"""灵宠采集：只免费领取已到期的三档材料，不双倍、不花点券、不重新派遣。"""
+"""灵宠采集：免费领取到期材料，可选按服务器原配置续采一次。"""
 from collections import Counter
 import copy
 import time
@@ -11,6 +11,8 @@ SLEEP = 1.2
 SLOTS = ("0", "1", "2")
 POSITIONS = ("all", "1", "2", "3")
 ROUTE = "scene.petHandler.getCollectReward"
+RENEW_ROUTE = "scene.petHandler.collect"
+MODES = ("claim", "renew")
 
 
 def _fail(flow, message):
@@ -155,7 +157,121 @@ def _after_record(flow, before, after, pos, next_reward):
         _fail(flow, "领取后目标档位除领奖标记外发生意外变化，停止且不重领")
 
 
-def run_pet_collect(flow, info, record_index, position="all", *,
+def _owned_pet(info, eid):
+    """Client roster includes equipped p1/p2 pets and bag.pet (map/list)."""
+    if eid in ("", "-1"):
+        return False
+    bag = info.get("bag") or {}
+    nodes = bag.get("pet")
+    if isinstance(nodes, dict):
+        if any(isinstance(row, dict) and (row.get("entityId") or key) == eid
+               for key, row in nodes.items()):
+            return True
+    elif isinstance(nodes, (list, tuple)):
+        if any(isinstance(row, dict) and row.get("entityId") == eid for row in nodes):
+            return True
+    for side in ("p1", "p2"):
+        role = info.get(side)
+        equip = role.get("equipments") if isinstance(role, dict) else None
+        node = equip.get("pet") if isinstance(equip, dict) else None
+        for row in node if isinstance(node, (list, tuple)) else (node,):
+            if isinstance(row, dict) and row.get("entityId") == eid:
+                return True
+    return False
+
+
+def _renew_wallet(flow, info):
+    """Compare all known currency fields as well as the paid balances."""
+    reply = taskbook._read(flow, "connector.roleHandler.getUserInfo", {}, "续采读取钱包失败，停止且不重发")
+    user = reply.get("user")
+    if not isinstance(user, dict):
+        _fail(flow, "续采钱包回包格式异常，停止")
+    checks = {}
+    for key in ("ticket", "yuanbao", "spirit"):
+        if key not in user and key == "spirit":
+            continue
+        value = user.get(key)
+        if type(value) is not int or value < 0:
+            _fail(flow, "续采钱包字段格式异常，停止")
+        checks[key] = value
+    if "fairyMoney" in info:
+        value = info["fairyMoney"]
+        if type(value) is not int or value < 0:
+            _fail(flow, "续采仙魄字段格式异常，停止")
+        checks["fairyMoney"] = value
+    return checks
+
+
+def _renew_slots(flow, info, record_index, selected, policy, state, *, sleep):
+    """Match the official '再来一次' operation, never choose a new pet or config."""
+    renewed = []
+    for pos in selected:
+        old = state["slots"][pos]
+        if old is None or old["reward"] == 0:
+            continue
+        pet = old["petEntityId"]
+        # The client disallows dispatch while the pet occupies any unclaimed slot.
+        if any(r is not None and other != pos and r["petEntityId"] == pet and r["reward"] == 0
+               for other, r in state["slots"].items()):
+            print(LABEL + "档位%d的原灵宠仍在其它档位采集，保留已领记录" % (int(pos)+1))
+            continue
+        if not _owned_pet(info, pet):
+            print(LABEL + "档位%d的原灵宠未在当前名册中，保留已领记录" % (int(pos)+1))
+            continue
+        # 3/6/12-hour accessibility also depends on the current VIP table.
+        # Gear 0 is universally free; never try to buy or unlock a higher gear.
+        if old["gear"]:
+            vip = info.get("vip")
+            level = vip.get("level") if isinstance(vip, dict) else None
+            if isinstance(level, str) and level.isascii() and level.isdigit() and str(int(level)) == level:
+                level = int(level)
+            try:
+                vip_table, = taskbook._tables("VIP.json")
+                maximum = int(vip_table.get(str(level), {}).get("collectGear", -1))
+            except (ValueError, TypeError, OSError, RuntimeError, AttributeError, KeyError):
+                maximum = -1
+            if type(level) is not int or old["gear"] > min(2, maximum):
+                print(LABEL + "档位%d的原时长档当前不能确认免费开放，保留已领记录" % (int(pos)+1))
+                continue
+        wallet = _renew_wallet(flow, info)
+        inventory = copy.deepcopy(taskbook._inventory(info, flow))
+        params = {"pos": int(pos), "collectId": old["collectId"], "entityId": pet,
+                  "gear": old["gear"]}
+        try:
+            reply = flow.request(RENEW_ROUTE, params)
+        except Exception as exc:
+            if getattr(flow, "halted", False):
+                raise
+            _fail(flow, "续采请求异常，停止且不重发：" + str(exc))
+        if not taskbook._ok(reply):
+            _fail(flow, "续采未获服务器确认，停止且不重发")
+        taskbook._no_consume(flow, reply, "灵宠续采")
+        if reply.get("give") not in (None, []):
+            _fail(flow, "续采回包出现意外奖励，停止且不重发")
+        sleep(SLEEP)
+        taskbook._refresh(flow, info, record_index)
+        after = _collect_state(flow, info, policy)
+        new = after["slots"][pos]
+        if (new is None or new["reward"] != 0
+                or any(new[key] != old[key] for key in ("collectId", "petEntityId", "gear"))
+                or new["createTime"] <= old["createTime"]
+                or new["finishTime"] <= max(after["server_time"], new["createTime"])):
+            _fail(flow, "续采后档位未确认按原配置重新开始，停止且不重发")
+        if any(after["slots"][other] != state["slots"][other] for other in SLOTS if other != pos):
+            _fail(flow, "续采后其它档位发生变化，停止且不重发")
+        if taskbook._inventory(info, flow) != inventory:
+            _fail(flow, "续采后背包、容量或灵符发生变化，停止且不重发")
+        if _renew_wallet(flow, info) != wallet:
+            _fail(flow, "续采后钱包余额发生变化，停止且不重发")
+        renewed.append(pos)
+        state = after
+        print(LABEL + "已继续采集档位%d：%s · %d小时 · 原灵宠" %
+              (int(pos)+1, policy["rows"][old["collectId"]]["name"],
+               policy["rows"][old["collectId"]]["hours"][old["gear"]]))
+    return renewed
+
+
+def run_pet_collect(flow, info, record_index, position="all", mode="claim", *,
                     sleep=time.sleep, policy=None):
     """逐档单写领取到期材料；每档写后独立回读奖励、槽位、背包与钱包。"""
     if not _checked_int(record_index) or not 0 <= record_index <= 7:
@@ -164,6 +280,8 @@ def run_pet_collect(flow, info, record_index, position="all", *,
         raise ValueError("采集存档资料非法")
     if not isinstance(position, str) or position not in POSITIONS:
         raise ValueError("采集档位选项非法")
+    if not isinstance(mode, str) or mode not in MODES:
+        raise ValueError("采集执行方式非法")
     position = str(position)
     checked = _policy_default() if policy is None else _checked_policy(policy)
     taskbook._refresh(flow, info, record_index)
@@ -223,7 +341,8 @@ def run_pet_collect(flow, info, record_index, position="all", *,
         gains[str(cid)] = gains.get(str(cid), 0) + quantity
         totals, free, runes, before = fresh_totals, expected_free, fresh_runes, after
         print(LABEL + "已免费领取档位%s：%s ×%d" % (int(pos) + 1, row["name"], quantity))
-    if not claimed:
+    renewed = _renew_slots(flow, info, record_index, selected, checked, before, sleep=sleep) if mode == "renew" else []
+    if not claimed and not renewed:
         reasons = []
         for n, reason in ((counters["already_claimed"], "档奖励已领取"),
                           (counters["running"], "档采集尚未到期"),
@@ -232,8 +351,11 @@ def run_pet_collect(flow, info, record_index, position="all", *,
             if n:
                 reasons.append(str(n) + reason)
         print(LABEL + "没有可领取的采集奖励：" + "；".join(reasons) + "，本次零写")
-    return {"status": "claimed" if claimed else "nothing_to_claim",
-            "claimed_slots": tuple(claimed), "gains": gains,
-            "kept_for_space": tuple(kept),
-            "skipped": dict(counters), "position": position,
-            "paid_double_requests": 0, "restart_requests": 0}
+    result = {"status": "claimed" if claimed else "nothing_to_claim",
+              "claimed_slots": tuple(claimed), "gains": gains,
+              "kept_for_space": tuple(kept),
+              "skipped": dict(counters), "position": position,
+              "paid_double_requests": 0, "restart_requests": len(renewed)}
+    if mode == "renew":
+        result.update(status="renewed" if renewed else result["status"], renewed_slots=tuple(renewed))
+    return result

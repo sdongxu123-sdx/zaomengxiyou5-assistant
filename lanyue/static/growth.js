@@ -67,7 +67,9 @@
       if(!alive())return;
       adopt(first,gen);
       if(busyRecord()){S.loading=false;render();schedule(gen);return;}
-      if(force||S.requeue||!activeCache()){
+      // A page mount may show cached data, but should not claim the game slot.
+      // Only an explicit read button (or its queued read) starts a connection.
+      if(force||S.requeue){
         S.requeue=false;
         S.loading=true;render();
         try{

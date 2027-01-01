@@ -43,7 +43,7 @@ ARENA_FREE_ROUNDS ARENA_FREE_MODE PET_ARENA_FREE_ROUNDS PET_ARENA_FREE_MODE
 DAILY_ACCEPT_TASK DAILY_ACCEPT_LIMIT GROWTH_DAN_TASK GROWTH_DAN_MATERIAL
 GROWTH_HALO_ROUNDS CELEBRATION_CLAIM_SCOPE TIME_ENERGY_ACTION
 TIME_ENERGY_TARGET TIME_ENERGY_COUNT FAIRY_FEED_SCOPE FAIRY_FEED_COUNT
-PET_COLLECT_POSITION FAIRY_DISPATCH_CLAIM_FIRST
+PET_COLLECT_POSITION PET_COLLECT_MODE FAIRY_DISPATCH_CLAIM_FIRST
 """.split())
 
 # 旧版工具箱没有这些隔离运行字段，或懒月有意使用更保守的覆盖值。
@@ -871,6 +871,11 @@ class LegacyEngine:
                     problems.append("灵宠采集：领取档位只能选全部到期档位或仅档位1、2、3。")
                 else:
                     config["PET_COLLECT_POSITION"] = position
+                mode = options.get("mode", "claim")
+                if not isinstance(mode, str) or mode not in {"claim", "renew"}:
+                    problems.append("灵宠采集：执行方式只能选择仅领取奖励或领取后继续采集。")
+                else:
+                    config["PET_COLLECT_MODE"] = mode
             elif key == "RUN_FUN_CARD_CAVE":
                 mode = options.get("mode", "recommend")
                 times = options.get("times", "5")

@@ -23,6 +23,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from . import session_guard
 
 # 4399 鉴权偶发 TLS 握手被对端重置；仅对这类瞬时网络错误重试，业务拒绝不重试。
 TRANSIENT_ERRORS = (ssl.SSLError, urllib.error.URLError, TimeoutError, ConnectionError)
@@ -38,7 +39,7 @@ def fetch_game_token(uid: str,
                      cookies: dict,
                      game_id: str = GAME_ID,
                      referer: str = "https://sda.4399.com/4399swf/upload_swf/ftp22/csya/20170622/1/v4720g.htm",
-                     timeout: float = 10.0) -> str:
+                     timeout: float = 10.0, *, session_required: bool = True) -> str:
     """带 4399 登录 cookie 换游戏 token。
 
     :param uid:    4399 用户 id(对应 cookie 里的 Puser)
@@ -73,6 +74,8 @@ def fetch_game_token(uid: str,
 
     token = None
     for attempt in range(3):
+        if session_required:
+            session_guard.check()
         try:
             with opener.open(req, timeout=timeout) as resp:
                 token = resp.read().decode("utf-8", "replace").strip()
@@ -85,5 +88,7 @@ def fetch_game_token(uid: str,
             time.sleep(0.8 * (attempt + 1))
     # 对应 AS connectServer() 的合法性检查: 必须含 "|" 且长度 >=6
     if token is None or "|" not in token or len(token) < 6:
-        raise RuntimeError("4399 user_auth 返回异常(可能 cookie 已失效): %r" % token)
+        if session_required:
+            session_guard.invalidate("rejected")
+        raise RuntimeError("4399 登录会话未通过校验，请手动重新登录。")
     return token

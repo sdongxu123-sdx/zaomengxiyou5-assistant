@@ -127,6 +127,7 @@ def main(argv=None):
 
     # 正式入口只服务真实账号。演练仍可用于内部回归，但不能从产品入口启用。
     os.environ["LANYUE_REAL_ONLY"] = "1"
+    os.environ["LANYUE_PLAY_SESSION_ENABLED"] = "1"
     # Desktop loopback only. Never override an explicit operator opt-out.
     # Each action still needs a fresh quote and a single confirmed POST.
     os.environ.setdefault("LANYUE_INVENTORY_LIVE_WRITE", "1")

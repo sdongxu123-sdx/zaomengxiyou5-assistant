@@ -11,6 +11,7 @@ import subprocess
 import threading
 import uuid
 from time import monotonic
+from pathlib import Path
 from dataclasses import dataclass, field
 
 from .storage import Storage as TabStorage, RETIRED
@@ -159,8 +160,93 @@ class Workbench:
         self.accounts = AccountCenter(self.engine)
         from .login_center import LoginCenter
         self.login_center = LoginCenter(self)
+        # Only official product entrypoints turn this on. Isolated legacy/demo
+        # tools remain independent, but both published platforms start unloaded.
+        self._play_session_dir = None
+        self._play_session_scope = None
+        self._play_session_token = None
+        self._play_session_reason = ""
+        if self.real_only and os.environ.get("LANYUE_PLAY_SESSION_ENABLED") == "1":
+            import tempfile
+            self._play_session_dir = Path(tempfile.mkdtemp(prefix="play-session-", dir=self.storage.root))
+            os.environ["LANYUE_PLAY_SESSION_DIR"] = str(self._play_session_dir)
+            os.environ.pop("LANYUE_PLAY_SESSION_TOKEN", None)
         with self._lock:
             self._sync_plan_scope_locked()
+
+    def _reset_play_session_locked(self, reason=""):
+        if self._play_session_dir is None:
+            return
+        token = self._play_session_token
+        if token:
+            (self._play_session_dir / ("invalid-" + token)).touch(exist_ok=True)
+        self._play_session_token = None
+        self._play_session_scope = None
+        self._play_session_reason = reason
+        os.environ.pop("LANYUE_PLAY_SESSION_TOKEN", None)
+
+    def _play_session_status_locked(self):
+        if self._play_session_dir is None:
+            return {"enabled": False, "ready": True, "state": "legacy"}
+        scope = self.accounts.active_scope()
+        token = self._play_session_token
+        if token:
+            path = self._play_session_dir / ("invalid-" + token)
+            if path.exists():
+                try:
+                    reason = path.read_text(encoding="ascii")
+                except OSError:
+                    reason = ""
+                self._reset_play_session_locked("游戏账号已在其他客户端登录，本次会话已退出。" if reason == "kicked" else "游戏会话已失效，请重新载入。")
+                token = None
+            elif not scope or self._play_session_scope != scope.split(":")[0]:
+                self._reset_play_session_locked()
+                token = None
+        busy = bool(self._active_public_locked() or self._query_ctx or self._action_ctx or self._boat_ctx or self._inventory_ctx or self._market_ctx or self._manhuang_ctx or self.farm.active)
+        if not token:
+            return {"enabled": True, "ready": False, "state": "invalid" if self._play_session_reason else "unloaded", "message": self._play_session_reason or "本机账号已保存，尚未载入游戏会话。"}
+        # Each worker opens and closes its own short connection. 'working'
+        # denotes activity, not a promise that a game socket is connected.
+        return {"enabled": True, "ready": True, "state": "working" if busy else "loaded",
+                "message": "正在处理游戏任务。" if busy else "已载入本机存档；空闲时不常驻游戏，不自动探测或重新登录。"}
+
+    def play_session_status(self):
+        with self._lock:
+            return self._play_session_status_locked()
+
+    def require_play_session(self):
+        with self._lock:
+            status = self._play_session_status_locked()
+            if not status["ready"]:
+                raise ConflictError(status["message"] + " 请点击账号菜单重新载入。")
+
+    def load_play_session(self, expected_scope):
+        """Explicitly load the selected saved account; never a polling path."""
+        with self._lock:
+            self._account_idle_locked("载入账号")
+            scope = self.accounts.active_scope()
+            if not isinstance(expected_scope, str) or not scope or scope != expected_scope:
+                raise ConflictError("当前账号或存档已变化，请刷新后重新载入。")
+            if self._play_session_dir is None:
+                return {"workbench": self.bootstrap(), "saves": self._role_snapshot_locked()}
+            self._reset_play_session_locked()
+            token = uuid.uuid4().hex
+            marker = self._play_session_dir / ("pending-" + token)
+            marker.write_text(token, encoding="ascii")
+            os.replace(marker, self._play_session_dir / "current")
+            self._play_session_token = token
+            self._play_session_scope = scope.split(":")[0]
+            os.environ["LANYUE_PLAY_SESSION_TOKEN"] = token
+            try:
+                saves = self._role_snapshot_locked()
+                if saves.get("active_slot") != int(scope.rsplit(":", 1)[1]):
+                    raise ConflictError("服务器存档已变化，请核对后重新载入。")
+                self.require_play_session()
+            except BaseException:
+                if self._play_session_token:
+                    self._reset_play_session_locked("游戏会话载入未确认，请重新载入或登录。")
+                raise
+            return {"workbench": self.bootstrap(), "saves": saves}
 
     def _sync_plan_scope_locked(self):
         """Track the execution identity independently from the shared plan."""
@@ -489,6 +575,7 @@ class Workbench:
             "farm_preference": self.farm.preference(scope, farm_catalog),
             "clear_execution": self._clear_execution_preview(state, status, scope),
             "accounts": self._named_accounts() if self.real_only else None,
+            "play_session": self.play_session_status(),
             "game_release": {
                 "monitor": self.release_monitor.snapshot(),
                 "local_config": status.get("game_config") or self._local_config_status(),
@@ -609,6 +696,7 @@ class Workbench:
             except AccountSwitchError as exc:
                 raise ValidationError(str(exc)) from exc
             if not result["already_active"]:
+                self._reset_play_session_locked()
                 # Never show one saved account's previous query/action panel as
                 # though it belonged to the newly activated account.
                 self._query_state = None
@@ -678,6 +766,7 @@ class Workbench:
             raise ValidationError("账号存档功能仅在独立真实产品中可用。")
         with self._lock:
             self._account_idle_locked("读取账号存档")
+            self.require_play_session()
             return self._role_snapshot_locked()
 
     def switch_role_slot(self, slot):
@@ -913,6 +1002,7 @@ class Workbench:
             if not item.get("available"):
                 raise EngineNotReady(item.get("issue") or "内置引擎缺少这次查询需要的脚本。")
             if not item.get("local_only"):
+                self.require_play_session()
                 if expected_scope is not None and (not isinstance(expected_scope, str) or not expected_scope or self.accounts.active_scope() != expected_scope
                                                    or self.storage.current_scope() != expected_scope):
                     raise ConflictError("当前账号或存档已变化，请刷新。")
@@ -2446,6 +2536,7 @@ class Workbench:
                 raise ConflictError("主线刷图仍在执行，请等待结束或停止后再启动每日任务。")
             if self.login_center.busy:
                 raise ConflictError("账号登录验证正在进行，请先完成或取消登录。")
+            self.require_play_session()
             state = self.storage.snapshot()
             if daily is not None:
                 state = self._check_daily_locked(daily.get("revision"))

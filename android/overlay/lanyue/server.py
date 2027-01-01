@@ -242,6 +242,9 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             image, content_type = self.server.workbench.password_captcha_image(challenge)
             self._send_bytes(200, image, content_type)
             return
+        if path == "/api/accounts/session":
+            self._send_json(200, self.server.workbench.play_session_status())
+            return
         if path == "/api/accounts/saves":
             self._send_json(200, self.server.workbench.read_role_saves())
             return
@@ -355,6 +358,18 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
     def _post(self):
         path = self._path()
+        if path == "/api/accounts/session/load":
+            body = self._read_json_object()
+            self._send_json(200, self.server.workbench.load_play_session(body.get("scope")))
+            return
+        if path in {
+            "/api/actions", "/api/station", "/api/game-choice",
+            "/api/boat-execution/start", "/api/inventory-execution/start",
+            "/api/market-execution/start", "/api/manhuang-team/start",
+            "/api/clear/elite/start", "/api/farm/start",
+            "/api/accounts/saves/switch", "/api/accounts/saves/create",
+        }:
+            self.server.workbench.require_play_session()
         if path in ("/api/software-update/check", "/api/software-update/download", "/api/software-update/ready"):
             from . import software_update as su
             body = self._read_json_object()
@@ -385,21 +400,33 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         if path == "/api/pvp":
             # DSH 独立模块：不进入或改动 Codex 的 /api/original 状态。
             from .pvp import dispatch as dispatch_pvp
-            self._send_json(200, dispatch_pvp(self.server.workbench, self._read_json_object()))
+            body = self._read_json_object()
+            if body.get("cmd") not in ("state", "poll", "stop", "save"):
+                self.server.workbench.require_play_session()
+            self._send_json(200, dispatch_pvp(self.server.workbench, body))
             return
         if path == "/api/petlab":
             # DSH 独立灵宠模块：仍由原版工具箱脚本真实访问游戏服务器。
             from .petlab import dispatch as dispatch_petlab
-            self._send_json(200, dispatch_petlab(self.server.workbench, self._read_json_object()))
+            body = self._read_json_object()
+            if body.get("cmd") not in ("state", "poll", "stop", "save"):
+                self.server.workbench.require_play_session()
+            self._send_json(200, dispatch_petlab(self.server.workbench, body))
             return
         if path == "/api/growth":
             # DSH 独立成长模块：复用大肥鱼只读数据层与法宝单次操作。
             from .growth import dispatch as dispatch_growth
-            self._send_json(200, dispatch_growth(self.server.workbench, self._read_json_object()))
+            body = self._read_json_object()
+            if body.get("cmd") not in ("state", "poll", "stop", "save"):
+                self.server.workbench.require_play_session()
+            self._send_json(200, dispatch_growth(self.server.workbench, body))
             return
         if path == "/api/original":
             from .original import dispatch
-            self._send_json(200, dispatch(self.server.workbench,self._read_json_object()))
+            body = self._read_json_object()
+            if body.get("cmd") not in ("state", "poll", "stop", "save"):
+                self.server.workbench.require_play_session()
+            self._send_json(200, dispatch(self.server.workbench, body))
             return
         if path == "/api/runs/favorites":
             body = self._read_json_object()
