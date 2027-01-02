@@ -141,6 +141,7 @@ engine/core/lanyue_create_role.py
 engine/core/lanyue_daily_accept_runner.py
 engine/core/lanyue_dungeon_catalog.json
 engine/core/lanyue_dungeon_first_clear.py
+engine/core/lanyue_dungeon_farm.py
 engine/core/lanyue_elite_runner.py
 engine/core/lanyue_elite_stone_runner.py
 engine/core/lanyue_elite_sweep_list_runner.py

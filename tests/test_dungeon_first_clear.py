@@ -95,15 +95,32 @@ class CatalogTests(unittest.TestCase):
         self.assertNotIn("scene.copyHandler.getCard",f.routes())
         self.assertNotIn("scene.copyHandler.getDungeonTreasureReward",f.routes())
 
-    def test_advanced_locked_zero_quota_and_low_power_do_not_write(self):
-        for dungeon,remain,power in [
-            ({"81":{"passNum":1}},6,2500000),
-            ({"81":{"passNum":1},"30800":{"passNum":1}},0,2500000),
-            ({"81":{"passNum":1},"30800":{"passNum":1}},6,1)]:
-            f=FakeFlow();b=base_info(dungeon,treasures={1400700:remain});b["info"]["power"]=power;f.queue(ENTRY,b)
+    def test_advanced_locked_or_zero_quota_do_not_write(self):
+        for dungeon,remain in [
+            ({"81":{"passNum":1}},6),
+            ({"81":{"passNum":1},"30800":{"passNum":1}},0)]:
+            f=FakeFlow();b=base_info(dungeon,treasures={1400700:remain});b["info"]["power"]=2500000;f.queue(ENTRY,b)
             out,_,_=run_case(f,"advanced",30810)
             self.assertEqual(out["state"],"failed")
             self.assertNotIn(CREATE,f.routes())
+
+    def test_advanced_low_or_unknown_power_is_not_a_local_gate(self):
+        # Dungeon.powerMin is only the official recommendation. Whether a role
+        # may enter is decided by the server, not by our local comparison.
+        for power in (1, None):
+            with self.subTest(power=power):
+                f=FakeFlow()
+                before=base_info({"81":{"passNum":1},"30800":{"passNum":1}},treasures={1400700:6})
+                after=base_info({"81":{"passNum":1},"30800":{"passNum":1},"30810":{"passNum":1}},treasures={1400700:5})
+                before["info"]["power"]=after["info"]["power"]=power
+                f.queue(ENTRY,before,after)
+                w={"code":200,"user":{"ticket":50,"yuanbao":20}}
+                f.queue("connector.roleHandler.getUserInfo",w,w,w,w)
+                f.queue(CREATE,{"code":200,"rnd":777});f.queue(FINISH,{"code":200})
+                out,_,_=run_case(f,"advanced",30810)
+                self.assertEqual(out["state"],"confirmed",out)
+                self.assertEqual(len(f.calls(CREATE)),1)
+                self.assertEqual(len(f.calls(FINISH)),1)
 
     def test_advanced_status_is_read_separately_from_ordinary_elite(self):
         from lanyue_main_stage_status import _first_group_rows
@@ -608,8 +625,13 @@ class DungeonFarmRunnerTests(unittest.TestCase):
         self.assertEqual((cfg["dungeon_kind"], cfg["mid"], cfg["first_clear"], cfg["times"], cfg["loot"]),
                          ("elite", 30010, True, 0, "none"))
         self.assertEqual(cfg["base_seconds"], 20.0)
+        repeat = self.runner.validate(self.payload(times=2))
+        self.assertEqual((repeat["first_clear"],repeat["times"],repeat["progress"]), (True,2,"increase"))
+        only_repeat = self.runner.validate(self.payload(first_clear=False,times=2))
+        self.assertEqual((only_repeat["first_clear"],only_repeat["times"]), (False,2))
         for bad in (self.payload(dungeon_kind="nope"), self.payload(mid=1), self.payload(mid="30010"),
-                    self.payload(first_clear=False), self.payload(times=1), self.payload(progress="keep"),
+                    self.payload(first_clear=False), self.payload(times=-1), self.payload(times=True),
+                    self.payload(first_clear="yes"), self.payload(progress="keep"),
                     self.payload(base_seconds=-1), self.payload(confirm=False),
                     self.payload(mid=True)):
             with self.subTest(bad=bad):
@@ -625,7 +647,7 @@ class DungeonFarmRunnerTests(unittest.TestCase):
         self.assertEqual((state["status"], state["first_clear"]["state"], state["completed"], state["total"]),
                          ("done", "confirmed", 0, 0))
         self.assertEqual(state["dungeon"], {"kind": "elite", "label": "精英副本", "stage_name": "碧玉径"})
-        self.assertEqual(state["plan"]["text"], "仅首通 1 场（副本首通，不追加重复）")
+        self.assertEqual(state["plan"]["text"], "仅首通 1 场（不重复）")
         self.assertIn("首通已确认：精英副本·碧玉径；本次仅首通 1 场，未额外重复挑战", state["summary"])
 
     def test_dungeon_skipped_and_unverified_states(self):

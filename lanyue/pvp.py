@@ -1,8 +1,8 @@
 """DSH 模块：把原版工具箱的竞技战斗接到蓝白工作台。
 
 只增加本模块自己的接口状态；不改动原版脚本、刷图、日常或 Codex 的
-original 桥。真实写操作只由原版脚本向游戏服务器发送，本桥不模拟战果，
-不把「脚本正常退出」说成奖励到账。
+original 桥。真实写操作只由原版脚本向游戏服务器提交所选伤害策略，
+不把「请求被接受或脚本正常退出」说成奖励到账。
 """
 from __future__ import annotations
 
@@ -109,29 +109,35 @@ def build_job(kind, params):
         raise ValidationError("请检查战斗选项。")
     if kind == "world":
         boss = _number(params.get("boss_id", 0), "目标 BOSS", integer=True, low=0, high=2147483647)
-        mode = _choice(params, "damage_mode", {"model", "custom"}, "model")
+        mode = _choice(params, "damage_mode", {"model", "custom", "fixed"}, "model")
         dps = _number(params.get("expected_dps", 300000), "每秒期望伤害", low=0.000001, high=1e15)
+        fixed = _number(params.get("fixed_damage"), "每包固定伤害", integer=True, low=1, high=2147483647) if mode == "fixed" else None
         target = _number(params.get("target_percent", 5.05), "目标占比", low=0.000001, high=100)
         auto = _flag(params, "auto_boss", True)
         attack = _flag(params, "attack_target", True)
         idle = _flag(params, "idle_mode", False)
-        argv = ["--boss-id", str(boss), "--expected-dps", _fmt(dps), "--target-percent", _fmt(target)]
+        argv = ["--boss-id", str(boss), "--target-percent", _fmt(target)]
+        if mode != "fixed":
+            argv[2:2] = ["--expected-dps", _fmt(dps)]
         max_seconds = _max_seconds(params)
         if max_seconds:
             argv += ["--max-seconds", str(max_seconds), "--cap-wait"]
         if mode == "custom":
             argv.append("--mock-damage")
+        if mode == "fixed":
+            argv += ["--mock-damage", "--fixed-damage", str(fixed)]
         if auto:
             argv.append("--auto-boss")
         if not attack:
             argv.append("--no-target")
         if idle:
             argv.append("--idle-mode")
-        summary = {"boss_id": boss, "damage_mode": mode, "expected_dps": dps, "target_percent": target,
+        summary = {"boss_id": boss, "damage_mode": mode, "expected_dps": dps, "fixed_damage": fixed, "target_percent": target,
                    "auto_boss": auto, "attack_target": attack, "idle_mode": idle, "max_seconds":max_seconds}
     elif kind == "union":
-        mode = _choice(params, "damage_mode", {"model", "custom"}, "model")
+        mode = _choice(params, "damage_mode", {"model", "custom", "fixed"}, "model")
         dps = _number(params.get("expected_dps"), "每秒期望伤害", low=0.000001, high=1e15, allow_empty=True)
+        fixed = _number(params.get("fixed_damage"), "每包固定伤害", integer=True, low=1, high=2147483647) if mode == "fixed" else None
         target = _number(params.get("target_percent", 0.2), "目标占比", low=0.000001, high=100)
         attack = _flag(params, "attack_target", True)
         idle = _flag(params, "idle_mode", False)
@@ -144,11 +150,13 @@ def build_job(kind, params):
             argv += ["--max-seconds", str(max_seconds), "--cap-wait"]
         if mode == "custom":
             argv.append("--mock-damage")
+        if mode == "fixed":
+            argv += ["--mock-damage", "--fixed-damage", str(fixed)]
         if not attack:
             argv.append("--no-target")
         if idle:
             argv.append("--idle-mode")
-        summary = {"damage_mode": mode, "expected_dps": dps, "target_percent": target,
+        summary = {"damage_mode": mode, "expected_dps": dps, "fixed_damage": fixed, "target_percent": target,
                    "attack_target": attack, "idle_mode": idle, "max_seconds":max_seconds}
     elif kind == "duel":
         matches = _number(params.get("matches", 7), "匹配场数", integer=True, low=1, high=200)

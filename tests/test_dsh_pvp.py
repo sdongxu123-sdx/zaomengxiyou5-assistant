@@ -156,6 +156,21 @@ class PvpJobMappingTests(unittest.TestCase):
         # reason to replace the real game request with a local demo.
         self.assertIn("--expected-dps", argv)
 
+    def test_fixed_damage_maps_both_bosses_to_explicit_engine_flag(self):
+        for kind in ("world", "union"):
+            with self.subTest(kind=kind):
+                argv, summary = pvp.build_job(kind, {"damage_mode": "fixed", "fixed_damage": "123456789"})
+                self.assertEqual(argv[argv.index("--fixed-damage") + 1], "123456789")
+                self.assertIn("--mock-damage", argv)
+                self.assertNotIn("--expected-dps", argv)
+                self.assertEqual(summary["damage_mode"], "fixed")
+                self.assertEqual(summary["fixed_damage"], 123456789)
+        with self.assertRaises(ValidationError):
+            pvp.build_job("world", {"damage_mode": "fixed"})
+        for bad in (0, -1, 1.5, "1.0", True, "nan", "2147483648"):
+            with self.subTest(bad=bad), self.assertRaises(ValidationError):
+                pvp.build_job("union", {"damage_mode": "fixed", "fixed_damage": bad})
+
     def test_union_defaults_and_auto_tier(self):
         self.assertEqual(
             _argv("union"),

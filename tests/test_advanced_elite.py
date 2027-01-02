@@ -89,18 +89,26 @@ class AdvancedEliteTests(unittest.TestCase):
                 self.assertEqual(f.info["sweepEnergy"],60)
                 self.assertEqual(f.info["dungeonTreasure"][str(a.SHARE)]["remainCnt"],5)
     def test_preconditions_zero_write(self):
-        for reason in ("no_share","zero","unpassed","no_predecessor","power","star","energy","unlocked"):
+        for reason in ("no_share","zero","unpassed","no_predecessor","star","energy","unlocked"):
             with self.subTest(reason=reason):
                 f=Flow()
                 if reason=="no_share":del f.info["dungeonTreasure"][str(a.SHARE)]
                 elif reason=="zero":f.info["dungeonTreasure"][str(a.SHARE)]["remainCnt"]=0
                 elif reason=="unpassed":f.info["dungeon"][str(a.MID)]["passNum"]=0
                 elif reason=="no_predecessor":del f.info["dungeon"]["81"]
-                elif reason=="power":f.info["power"]=1
                 elif reason=="star":f.info["dungeon"][str(a.MID)]["star"]=2
                 elif reason=="energy":f.info["sweepEnergy"]=9
                 elif reason=="unlocked":del f.info["dungeon"]["30060"]
                 self.assertEqual(self.go(f),0);self.assertEqual(f.writes,[])
+    def test_recommended_power_is_not_an_execution_gate(self):
+        for power in (1,None):
+            with self.subTest(power=power),patch("lanyue_advanced_elite_runner._policy",
+                    return_value={"battle_power":2433000,"sweep_power":2212000,
+                                  "sweep_star":3,"sweep_unlock":30060,"predecessors":(81,30800)}):
+                f=Flow();f.info["power"]=power
+                self.assertEqual(self.go(f,times=1),1)
+                self.assertEqual(len(f.writes),1)
+                self.assertFalse(f.halted)
     def test_bad_record_does_not_report_verified_no_first_clear(self):
         from contextlib import redirect_stdout
         from io import StringIO

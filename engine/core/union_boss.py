@@ -77,7 +77,7 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
         expected_dps=None, target_percent=0.2, idle_only=False,
         attack_to_target=True, idle_mode=False, connector=None, entry=None,
         label=None, finish_at_end=False, participant_count=None, finish_margin=5,
-        finish_power=1, real_damage=True, cap_wait=False):
+        finish_power=1, real_damage=True, cap_wait=False, fixed_damage=None):
     def log(*args, **kwargs):
         print(('[' + label + '] ') if label else '', *args, **kwargs)
     if level != 0 and level not in LEVELS:
@@ -86,6 +86,10 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
         raise ValueError("每分钟伤害比例须在 0–1% 之间")
     if expected_dps is not None and expected_dps <= 0:
         raise ValueError("每秒期望伤害须大于0")
+    if fixed_damage is not None and (type(fixed_damage) is not int or fixed_damage < 1):
+        raise ValueError("固定伤害须为不小于1的整数")
+    if fixed_damage is not None and finish_at_end:
+        raise ValueError("固定伤害与定时击杀不能同时启用")
     if not 0 < target_percent <= 100:
         raise ValueError("目标伤害占比须在0–100%之间")
     flow = (connector or _connect)()
@@ -177,7 +181,7 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
         goal = server_hp_max * target_percent / 100
         model = None
         model_state = None
-        if real_damage and not finish_at_end:
+        if real_damage and not finish_at_end and fixed_damage is None:
             try:
                 from world_boss_model import WorldBossModel, _table
                 monster = _table('Monster').get(str(expected['monsterId'])) or {}
@@ -257,7 +261,7 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
         next_tick = time.monotonic()
         idle = idle_only or (idle_mode and not attack_to_target)
         target_reached = False
-        live=LiveControl(rate,target_percent,mode="unavailable" if finish_at_end else "idle" if idle else "model" if model else "expected",target_enabled=not finish_at_end and attack_to_target and idle_mode and not idle)
+        live=LiveControl(rate,target_percent,mode="unavailable" if finish_at_end else "fixed_range" if fixed_damage is not None else "idle" if idle else "model" if model else "expected",target_enabled=not finish_at_end and attack_to_target and idle_mode and not idle and fixed_damage is None)
         next_finish_log=0
         while time.monotonic() < deadline and not done.is_set():
             if not flow.game._running:
@@ -270,13 +274,15 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
             goal=server_hp_max*target_percent/100
             if attack_to_target and not target_reached and state["hit"] >= goal:
                 target_reached = True
-                if idle_mode:
+                if idle_mode and fixed_damage is None:
                     idle = True
                     live.lock_idle()
                     log("[联盟Boss] 已达目标，进入挂机模式", flush=True)
                 else:
-                    log("[联盟Boss] 已达目标，继续按期望伤害上报", flush=True)
-            if finish_at_end:
+                    log("[联盟Boss] 已达目标，继续按本次伤害策略上报", flush=True)
+            if fixed_damage is not None:
+                hurt = fixed_damage
+            elif finish_at_end:
                 if state['hp'] is None:
                     hurt=0
                 else:
@@ -365,6 +371,8 @@ if __name__ == "__main__":
     parser.add_argument("--idle-mode", action="store_true")
     parser.add_argument("--mock-damage", action="store_true",
                         help="不启用面板/技能估算模型，沿用每分钟比例控伤")
+    parser.add_argument("--fixed-damage", type=int, default=None,
+                        help="每次攻击固定提交的整数伤害；优先于模型与随机期望")
     parser.add_argument("--batch-file", help="多账号列表文件")
     options = parser.parse_args()
     if options.batch_file:
@@ -374,4 +382,5 @@ if __name__ == "__main__":
                       options.max_seconds, options.expected_dps,
                       options.target_percent, options.idle_only,
                       not options.no_target, options.idle_mode,
-                      real_damage=not options.mock_damage,cap_wait=options.cap_wait) else 1)
+                      real_damage=not options.mock_damage,cap_wait=options.cap_wait,
+                      fixed_damage=options.fixed_damage) else 1)

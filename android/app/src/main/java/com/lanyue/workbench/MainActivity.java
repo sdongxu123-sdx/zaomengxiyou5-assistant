@@ -47,7 +47,7 @@ public final class MainActivity extends Activity {
     }
     private File installBundle() throws IOException {
         File root=new File(getFilesDir(),"workbench");root.mkdirs();
-        File marker=new File(root,".mobile-build");String version="11065";
+        File marker=new File(root,".mobile-build");String version="11071";
         if(marker.isFile())try(FileInputStream in=new FileInputStream(marker)){
             byte[] bytes=new byte[32];int n=in.read(bytes);if(n>0&&new String(bytes,0,n,StandardCharsets.UTF_8).equals(version))return root;
         }
@@ -83,7 +83,7 @@ public final class MainActivity extends Activity {
         web=new WebView(this);web.setBackgroundColor((intro.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES ? 0xff17233c : Color.rgb(244,248,254));
         WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setSupportZoom(false);s.setJavaScriptCanOpenWindowsAutomatically(false);
         web.setWebChromeClient(new WebChromeClient()); web.addJavascriptInterface(new UpdateBridge(),"LanyueUpdate");
-        web.setWebViewClient(new WebViewClient(){ 
+        web.setWebViewClient(new WebViewClient(){
             @Override public void onPageFinished(WebView v,String url){
                 if(url.startsWith(origin+"/")){ready(v,0);}
                 if(url.startsWith(origin+"/"))v.postDelayed(()->v.evaluateJavascript("Boolean(document.querySelector('.lx-topbar'))",result->android.util.Log.i("Lanyue","local UI initialized: "+result)),2500);
@@ -120,7 +120,7 @@ public final class MainActivity extends Activity {
             File apk=UpdateFileProvider.apk(this);
             if(!apk.isFile()||!new File(apk.getParentFile(),"ready.json").isFile())throw new IOException("更新包未准备");
             android.content.pm.PackageInfo next=getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(),0);
-            if(next==null||!getPackageName().equals(next.packageName)||next.versionCode<=11065)
+            if(next==null||!getPackageName().equals(next.packageName)||next.versionCode<=11071)
                 throw new IOException("版本或包名不匹配");
             if(android.os.Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
                 return;

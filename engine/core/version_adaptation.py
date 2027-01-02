@@ -11,10 +11,11 @@ except ImportError:
 
 ROOT=Path(__file__).resolve().parent
 TABLES=("Dungeon","DungeonHelper","DungeonGrade","DungeonTreasureShare","Sweep","ConsumeConfig")
-BASE={"elite":tuple(range(30010,30801,10)),"advanced":(30810,),"nightmare":tuple(range(40010,40271,10))}
-LABEL={"elite":"精英","advanced":"绝煞","nightmare":"噩梦"}
-SHARE={"advanced":1400700,"nightmare":1400200}
-DAILY={"advanced":6,"nightmare":2}
+BASE={"elite":tuple(range(30010,30801,10)),"advanced":(30810,),"haojie":(),"nightmare":tuple(range(40010,40271,10))}
+LABEL={"elite":"精英","advanced":"绝煞","haojie":"浩劫","nightmare":"噩梦"}
+SHARE={"advanced":1400700,"haojie":1400700,"nightmare":1400200}
+DAILY={"advanced":6,"haojie":6,"nightmare":2}
+ADVANCED_KINDS=("advanced","haojie")
 
 def _ints(value):
     parts=str(value or "").split(";")
@@ -38,7 +39,7 @@ def _classify(t,mid):
     if not d or not _free_grade(g) or not isinstance(d.get("name"),str) or not d["name"].strip() or len(d["name"])>40:return None
     if not(mid%10==0 and 30010<=mid<50000 and d.get("activityId")==-1 and d.get("sceneId")==1 and d.get("onlineCopy")==0 and d.get("teamMinNum")==1):return None
     diff,advanced=d.get("difficult"),d.get("advancedChallenge")
-    kind= "elite" if (diff,advanced)==(1,1) else "advanced" if (diff,advanced)==(1,2) else "nightmare" if (diff,advanced)==(2,1) else None
+    kind= "elite" if (diff,advanced)==(1,1) else "advanced" if (diff,advanced)==(1,2) else "haojie" if (diff,advanced)==(1,3) else "nightmare" if (diff,advanced)==(2,1) else None
     if kind is None:return None
     pattern="HARD_" if kind=="nightmare" else "EASY_"
     if not str(d.get("mapURL","")).startswith(pattern):return None
@@ -53,9 +54,9 @@ def _classify(t,mid):
     sw=_row(t["Sweep"],mid);c=_row(t["ConsumeConfig"],7)
     # Existing early elite stages are supported even where the official sweep row is absent.
     # Newly discovered elite/advanced stages must match the established sweep contract.
-    if kind!="nightmare" and (kind=="advanced" or mid not in BASE["elite"]):
-        if not (sw.get("type")== (4 if kind=="advanced" else 0) and sw.get("dungeonTreasureShareId")== (SHARE["advanced"] if kind=="advanced" else -1) and sw.get("consumeId")==7 and sw.get("star")==3 and _positive(sw.get("openSweepDungeonId")) and _row(t["Dungeon"],sw["openSweepDungeonId"]) and _natural(sw.get("powerMin")) and c.get("consume_type")=="coin" and c.get("consume_subType")=="sweepEnergy" and str(c.get("consume_count"))=="10"):return None
-    if kind=="advanced":
+    if kind!="nightmare" and (kind in ADVANCED_KINDS or mid not in BASE["elite"]):
+        if not (sw.get("type")== (4 if kind in ADVANCED_KINDS else 0) and sw.get("dungeonTreasureShareId")== (SHARE["advanced"] if kind in ADVANCED_KINDS else -1) and sw.get("consumeId")==7 and sw.get("star")==3 and _positive(sw.get("openSweepDungeonId")) and _row(t["Dungeon"],sw["openSweepDungeonId"]) and _natural(sw.get("powerMin")) and c.get("consume_type")=="coin" and c.get("consume_subType")=="sweepEnergy" and str(c.get("consume_count"))=="10"):return None
+    if kind in ADVANCED_KINDS:
         h=_row(t["DungeonHelper"],mid)
         # Helper may specify one representative per group. When supplied for this
         # stage, it must corroborate the existing group and single-copy entry.

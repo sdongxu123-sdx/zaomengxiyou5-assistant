@@ -228,7 +228,7 @@ class MainFarmRunner:
             "dungeon_first_clear": {
                 "supported": True,
                 "label": "副本首通",
-                "reason": "精英、绝煞、噩梦、上古蛮荒、神兽森林、天树王、万象古树、万兽秘境可由工作台发起首次挑战并回读通关记录；只执行首通 1 场，不追加重复、不领掉落/宝箱/翻牌、不购买次数。",
+                "reason": "目录中已载入的精英、绝煞、噩梦、上古蛮荒、神兽森林、天树王、万象古树、万兽秘境可由工作台发起首次挑战并回读通关记录；也可设置重复次数逐场挑战。官方配置提供经结构核验的浩劫类关卡时自动入目录（当前本地快照未提供该类关卡）。每次创建前只读核对额度，不领掉落/宝箱/翻牌、不购买次数；配置推荐战力不作门槛。",
             },
             "dungeon_kinds": (_read_json(core / "lanyue_dungeon_catalog.json", {}) if core else {}).get("kinds", []),
         }
@@ -245,17 +245,21 @@ class MainFarmRunner:
         stage = next((s for s in kind.get("stages", []) if s.get("mid") == mid), None)
         if stage is None:
             raise ValidationError("所选关卡不在该副本目录中。")
-        if payload.get("first_clear") is not True:
-            raise ValidationError("副本首通仅执行首次挑战，请勾选「首次挑战（首通）」。")
-        if payload.get("times") not in (None, 0):
-            raise ValidationError("副本首通每次只执行 1 场；重复挑战请使用原副本任务。")
+        first_clear = payload.get("first_clear", True)
+        if type(first_clear) is not bool:
+            raise ValidationError("首次挑战选项须为布尔值。")
+        times = payload.get("times", 0)
+        if isinstance(times, bool) or not isinstance(times, int) or not 0 <= times <= 9999:
+            raise ValidationError("副本重复次数须为 0 到 9999 的整数。")
+        if not first_clear and times < 1:
+            raise ValidationError("请至少选择首次挑战，或设置至少 1 次重复挑战。")
         if payload.get("progress") not in (None, "increase"):
-            raise ValidationError("副本首通使用通关结算。")
+            raise ValidationError("副本刷图使用通关结算。")
         wait = payload.get("base_seconds", kind.get("wait_seconds", 20))
         if isinstance(wait, bool) or not isinstance(wait, (int, float)) or not 0 <= float(wait) <= 300:
             raise ValidationError("挑战等待须在 0–300 秒。")
-        return {"dungeon_kind": kind_key, "mid": mid, "times": 0, "progress": "increase",
-                "loot": "none", "allow_supplies": False, "first_clear": True,
+        return {"dungeon_kind": kind_key, "mid": mid, "times": times, "progress": "increase",
+                "loot": "none", "allow_supplies": False, "first_clear": first_clear,
                 "base_seconds": float(wait), "boss_seconds": 0.0, "round_seconds": 0.0}
 
     def validate(self, payload, *, catalog=None):
@@ -447,11 +451,15 @@ class MainFarmRunner:
                     kind = next(k for k in cat.get("dungeon_kinds", []) if k["key"] == config["dungeon_kind"])
                     st = next(s for s in kind["stages"] if s["mid"] == config["mid"])
                     stage = {"mid": st["mid"], "name": f"{kind['label']}·{st['name']}"}
-                    first_games = 1
-                    plan = "仅首通 1 场（副本首通，不追加重复）"
-                    fc_state, fc_detail = "pending", ""
+                    first_games = 1 if config["first_clear"] else 0
+                    if config["first_clear"]:
+                        plan = ("首通 1 场 + 重复 %d 场" % config["times"]) if config["times"] else "仅首通 1 场（不重复）"
+                    else:
+                        plan = "重复 %d 场（先只读核对已有通关记录，不执行首通）" % config["times"]
+                    fc_state, fc_detail = ("pending", "") if config["first_clear"] else ("not_applicable", "")
                     dungeon = {"kind": kind["key"], "label": kind["label"], "stage_name": st["name"]}
-                    start_summary = "正在启动副本首次挑战，尚未进入副本。"
+                    start_summary = ("正在启动副本首次挑战，尚未进入副本。" if config["first_clear"]
+                                     else "正在启动副本重复挑战，尚未进入副本。")
                 else:
                     stage = next(row for row in cat["stages"] if row["mid"] == config["mid"])
                     first_games = 0
@@ -546,6 +554,14 @@ class MainFarmRunner:
         engine = self.workbench.engine
         core = Path(engine.app_dir)
         if config.get("dungeon_kind"):
+            if config["times"] > 0 or not config.get("first_clear"):
+                cmd = [str(engine.python_exe), "-u", str(core / "lanyue_dungeon_farm.py"),
+                       "--kind", config["dungeon_kind"], "--mid", str(config["mid"]),
+                       "--times", str(config["times"]),
+                       "--wait-seconds", str(config.get("base_seconds", 20))]
+                if not config.get("first_clear"):
+                    cmd.append("--no-first-clear")
+                return cmd
             return [str(engine.python_exe), "-u", str(core / "lanyue_dungeon_first_clear.py"),
                     "--kind", config["dungeon_kind"], "--mid", str(config["mid"]),
                     "--wait-seconds", str(config.get("base_seconds", 20))]
@@ -574,12 +590,14 @@ class MainFarmRunner:
             engine = wb.engine
             runtime = Path(engine.root)
             runtime.mkdir(parents=True, exist_ok=True)
+            # 工作台载入账号后，把已校验的会话交给刷图子进程；session_guard
+            # 只认这两个内部变量。不能因为变量名里有 TOKEN 就一并清掉，
+            # 否则子进程每次都会以“会话已失效”结束，既不能首通也不能多轮。
+            play_session = {"LANYUE_PLAY_SESSION_DIR", "LANYUE_PLAY_SESSION_TOKEN"}
             env = {key: value for key, value in os.environ.items()
-                   if not key.upper().startswith("ZM5_") and key.upper() not in {"ACCOUNT_PASSWORD"}
-                   and (key == "LANYUE_PLAY_SESSION_TOKEN" or not any(word in key.upper() for word in ("TOKEN", "COOKIE", "SECRET")))}
-            # Only the Workbench's local generation marker is inherited. The
-            # child verifies it against the shared current/invalid files; all
-            # other token, cookie and secret variables stay filtered.
+                   if key.upper() in play_session
+                   or (not key.upper().startswith("ZM5_") and key.upper() not in {"ACCOUNT_PASSWORD"}
+                       and not any(word in key.upper() for word in ("TOKEN", "COOKIE", "SECRET")))}
             env["PYTHONIOENCODING"] = "utf-8"
             env["PYTHONDONTWRITEBYTECODE"] = "1"
             env["PYTHONPATH"] = str(Path(engine.app_dir)) + os.pathsep + str(Path(engine.deps_dir))

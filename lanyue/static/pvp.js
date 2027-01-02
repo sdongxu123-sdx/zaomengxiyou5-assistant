@@ -73,9 +73,9 @@
     if (kind === 'world') {
       const list = bossChoices();
       const choice = list.length >= 2 ? list[list.length - 2] : list[0];
-      return { boss_id: String(choice ? choice.id : '960101'), damage_mode: 'model', expected_dps: '300000', target_percent: '5.05', auto_boss: true, attack_target: true, idle_mode: false, max_seconds:'0' };
+      return { boss_id: String(choice ? choice.id : '960101'), damage_mode: 'model', expected_dps: '300000', fixed_damage: '100000', target_percent: '5.05', auto_boss: true, attack_target: true, idle_mode: false, max_seconds:'0' };
     }
-    if (kind === 'union') return { damage_mode: 'model', expected_dps: '', target_percent: '0.2', attack_target: true, idle_mode: false, max_seconds:'0' };
+    if (kind === 'union') return { damage_mode: 'model', expected_dps: '', fixed_damage: '100000', target_percent: '0.2', attack_target: true, idle_mode: false, max_seconds:'0' };
     if (kind === 'duel') return { matches: '7', human: 'surrender', robot: 'lose', robot_streak:'7' };
     return { matches: '4', human: 'escape_load', robot: 'lose', escape_limit:'3', robot_fail_streak:'4' };
   }
@@ -193,7 +193,7 @@
   function waitField(c){return field('最长等待（秒）',number('max_seconds',c.max_seconds,0,1800),'0＝按原机制自动结束；可设 60–1800 秒，仅提前停止。');}
   function bossSettings(kind,c,head){
     const world=kind==='world';
-    return `<section class="pvp-section pvp-boss-config pvp-boss-config-${kind}"><div class="pvp-section-title"><h3>挑战设置与执行方式</h3><small>${world?'实际档位、伤害及奖励以游戏服务器记录为准；可提前停止。':'进房后识别联盟阶数；可提前停止，不会延长官方等待。'}</small></div>${grid([head,waitField(c)])}<div class="pvp-switches pvp-boss-switches">${world?check('auto_boss','自动选档','按当前存档信息自动推荐档位。',c.auto_boss):''}${check('attack_target','按目标占比切换','关闭后不以目标伤害为切换点。',c.attack_target)}${check('idle_mode','挂机模式','有目标时达标后挂机；未设目标则直接挂机。',c.idle_mode)}</div></section>`;
+    return `<section class="pvp-section pvp-boss-config pvp-boss-config-${kind}"><div class="pvp-section-title"><h3>挑战设置与执行方式</h3><small>${world?'实际档位、伤害及奖励以游戏服务器记录为准；可提前停止。':'进房后识别联盟阶数；可提前停止，不会延长官方等待。'}</small></div>${grid([head,waitField(c)])}<div class="pvp-switches pvp-boss-switches">${world?check('auto_boss','自动选档','按当前存档信息自动推荐档位。',c.auto_boss):''}${check('attack_target','按目标占比切换','关闭后不以目标伤害为切换点。',c.attack_target)}${check('idle_mode','挂机模式',c.damage_mode==='fixed'?'固定伤害模式会持续逐包提交所选值，不切换到挂机。':'开启时挂机与主动攻击互斥；未设目标则直接挂机。',c.idle_mode)}</div></section>`;
   }
   function worldForm(c) {
     const list=bossChoices();
@@ -205,9 +205,13 @@
   }
   function outputFields(kind,c){
     const union=kind==='union';
+    const fixed=c.damage_mode==='fixed';
+    const amount=fixed
+      ? field('每包固定伤害（整数）',`<input class="pvp-input" type="number" inputmode="numeric" min="1" max="2147483647" step="1" required data-pvp-field="fixed_damage" value="${esc(c.fixed_damage)}">`,'每个伤害数据包提交同一整数值，不受随机倍率影响。')
+      : field(c.damage_mode==='custom'?'每秒期望伤害（随机均值）':'面板估算的兜底期望',`<input class="pvp-input" type="number" inputmode="decimal" min="0.000001" max="1000000000000000" step="any" data-pvp-field="expected_dps" value="${esc(c.expected_dps)}" ${union?'placeholder="按当前阶数自动计算"':'required'}>`,c.damage_mode==='custom'?(union?'留空则按当前阶数血量自动计算均值；实际每包在均值的 25%–175% 间随机。':'仅决定随机区间：实际每包在均值的 25%–175% 间随机，不是每包固定值。'):'仅在估算模型不可用时作为随机期望兜底。');
     return [
-      field('伤害策略',`<select class="pvp-input" data-pvp-field="damage_mode">${options([['model','面板估算模型'],['custom','自定义期望伤害']],c.damage_mode)}</select>`),
-      field('每秒期望伤害',`<input class="pvp-input" type="number" inputmode="decimal" min="0.000001" max="1000000000000000" step="any" data-pvp-field="expected_dps" value="${esc(c.expected_dps)}" ${union?'placeholder="按当前阶数自动计算"':'required'}>`,union?'留空自动计算；填写须大于 0。':'模型模式下也是兜底值。'),
+      field('伤害策略',`<select class="pvp-input" data-pvp-field="damage_mode">${options([['model','面板估算模型'],['custom','自定义期望（随机区间）'],['fixed','固定伤害（每包同值）']],c.damage_mode)}</select>`,fixed?'固定模式优先于模型与随机期望。':''),
+      amount,
       field('目标伤害占比（%）',`<input class="pvp-input" type="number" inputmode="decimal" min="0.000001" max="100" step="any" required data-pvp-field="target_percent" value="${esc(c.target_percent)}">`,union?'原默认 0.2%，并非 20%。':'大于 0，不超过 100。')
     ];
   }
@@ -252,8 +256,11 @@
     }
     const original=formConfig(kind,pvp.record?.options||config(kind)),draft=liveDraft(kind),{l,fields,values}=draft;
     const disabled=pvp.adjustBusy||!!l?.pending||stopping()||pvp.loading;
-    const items=[field('伤害策略',`<input class="pvp-input" disabled value="${esc(original.damage_mode==='custom'?'自定义期望伤害':'面板估算模型')}">`,'本次模式已固定。')];
+    const MODE_LABELS={model:'面板估算模型',custom:'自定义期望（随机区间）',fixed:'固定伤害（每包同值）'};
+    const items=[field('伤害策略',`<input class="pvp-input" disabled value="${esc(MODE_LABELS[original.damage_mode]||MODE_LABELS.model)}">`,original.damage_mode==='fixed'?'每包固定提交所选整数，不支持本次随机改值。':'本次模式已固定。')];
+    if(original.damage_mode==='fixed')items.push(field('每包固定伤害',`<input class="pvp-input" type="number" disabled value="${esc(original.fixed_damage)}">`,'本次固定值已确认，不能在线更改。'));
     for(const [key,label] of Object.entries(LIVE_FIELDS)){
+      if(key==='expected_dps'&&original.damage_mode==='fixed')continue;
       const a=fields[key],inactive=l?.mode==='idle'||l?.status==='closed',v=a?values[key]:inactive?'':(l?.current?.[key]??original[key]);
       items.push(field(label,`<input class="pvp-input" type="number" inputmode="decimal" step="any" ${a?`data-pvp-live-field="${key}" min="${esc(a.min)}" max="${esc(a.max)}" required`:''} value="${esc(v)}" ${!a||disabled?'disabled':''}>`,a?'当前 '+formatNumber(a.value)+' · 可调上限 '+formatNumber(a.max):inactive?'已转挂机，不再主动攻击。':'配置参考 · 本次未开放即时调整。'));
     }
@@ -439,22 +446,22 @@
       const selected = list.find(x => String(x.id) === String(c.boss_id));
       const rows = [
         ['目标 Boss', c.auto_boss ? '自动推荐档位（备选：' + (selected ? selected.name : c.boss_id) + '）' : (selected ? selected.name + '（' + c.boss_id + '）' : '编号 ' + c.boss_id)],
-        ['伤害策略', c.damage_mode === 'custom' ? '自定义期望伤害' : '面板估算模型（兜底期望伤害）'],
-        ['每秒期望伤害', c.expected_dps],
+        ['伤害策略', c.damage_mode === 'fixed' ? '固定伤害（每包同值）' : c.damage_mode === 'custom' ? '自定义期望（每包随机）' : '面板估算模型（兜底期望伤害）'],
+        ...(c.damage_mode === 'fixed' ? [['每包固定伤害', String(c.fixed_damage)]] : [['每秒期望伤害' + (c.damage_mode === 'custom' ? '（随机均值）' : '（兜底）'), c.expected_dps]]),
         ['目标占最大血量', c.target_percent + ' %'],
-        ['目标切换点', c.attack_target ? '以目标占比为切换点' : '不按目标切换'],
-        ['挂机模式', c.idle_mode ? '开启' : '关闭'],
+        ['目标切换点', c.damage_mode === 'fixed' ? '固定模式不按目标切换，持续提交固定值' : c.attack_target ? '以目标占比为切换点' : '不按目标切换'],
+        ['挂机模式', c.damage_mode === 'fixed' ? '不适用（固定模式持续提交）' : c.idle_mode ? '开启' : '关闭'],
         ['最长等待', Number(c.max_seconds)===0?'自动按原机制结束':c.max_seconds+' 秒'],
       ];
       return rows;
     }
     if (kind === 'union') return [
       ['联盟阶数', '进入时自动识别'],
-      ['伤害策略', c.damage_mode === 'custom' ? '自定义期望伤害' : '面板估算模型'],
-      ['每秒期望伤害', c.expected_dps === '' ? '留空，按当前阶数自动计算' : c.expected_dps],
+      ['伤害策略', c.damage_mode === 'fixed' ? '固定伤害（每包同值）' : c.damage_mode === 'custom' ? '自定义期望（每包随机）' : '面板估算模型'],
+      ...(c.damage_mode === 'fixed' ? [['每包固定伤害', String(c.fixed_damage)]] : [['每秒期望伤害' + (c.damage_mode === 'custom' ? '（随机均值）' : ''), c.expected_dps === '' ? '留空，按当前阶数自动计算' : c.expected_dps]]),
       ['目标占最大血量', c.target_percent + ' %'],
-      ['目标切换点', c.attack_target ? '以目标伤害为切换点' : '不设切换点'],
-      ['挂机模式', c.idle_mode ? '开启' : '关闭'],
+      ['目标切换点', c.damage_mode === 'fixed' ? '固定模式不按目标切换，持续提交固定值' : c.attack_target ? '以目标伤害为切换点' : '不设切换点'],
+      ['挂机模式', c.damage_mode === 'fixed' ? '不适用（固定模式持续提交）' : c.idle_mode ? '开启' : '关闭'],
       ['最长等待', Number(c.max_seconds)===0?'自动按原机制结束':c.max_seconds+' 秒'],
     ];
     if (kind === 'duel') return [
@@ -585,7 +592,7 @@
     const key = el.dataset.pvpField;
     c[key] = el.type === 'checkbox' ? el.checked : el.value;
     pvp.saveMessage='';
-    if(event.type==='change'&&['human','robot'].includes(key)){renderBoard();return;}
+    if(event.type==='change'&&['human','robot','damage_mode'].includes(key)){renderBoard();return;}
     renderSaveStatus();
   }
 

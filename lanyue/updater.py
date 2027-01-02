@@ -147,6 +147,7 @@ def _build_dungeon_catalog(folder):
         return None
     elite=stages(stage(r["mid"]) for r in classified["elite"])
     advanced=stages(stage(r["mid"],{"power_min":r["battle_power"]}) for r in classified["advanced"])
+    haojie=stages(stage(r["mid"],{"power_min":r["battle_power"]}) for r in classified.get("haojie",[]))
     nightmare=stages(stage(r["mid"]) for r in classified["nightmare"])
     manhuang = stages(stage(m, {"create_mid": m + 10000}) for m in range(1400101, 1400114))
     forest = stages(stage(m) for m in range(300101, 300113))
@@ -161,15 +162,13 @@ def _build_dungeon_catalog(folder):
         prev = [] if prev_id == 1 else [[prev_id, pet_names.get(prev_id, str(prev_id))]]
         pet_stages.append({"mid": int(v["id"]), "name": str(v["name"]), "prev": prev,
                            "prev_id": prev_id, "need_level": 1})
-    return {
-        "source": folder.name,
-        "kinds": [
+    kinds = [
             {"key": "elite", "label": "精英副本", "group_label": "精英", "protocol": "single_copy",
              "record": "passNum", "wait_seconds": 20, "daily_max": 2, "daily_scope": "stage",
              "note": "需先通关该关前置主线/精英关；每关每日免费 2 次；首通不翻牌、不领场景掉落。", "stages": elite},
             {"key": "advanced", "label": "绝煞副本", "group_label": "绝煞", "protocol": "single_copy",
              "record":"passNum","wait_seconds":25,"treasure_id":1400700,
-             "note":"按官方配置核对前置关卡、战力及共享免费宝箱；只做首通，不额外购买或翻牌。","stages":advanced},
+             "note":"按官方配置核对前置关卡及共享免费宝箱；战力仅为推荐展示，不拦角色。不额外购买或翻牌。","stages":advanced},
             {"key": "nightmare", "label": "噩梦副本", "group_label": "噩梦", "protocol": "single_copy",
              "record": "passNum", "wait_seconds": 20, "treasure_id": 1400200,
              "note": "需先通关该关前置主线/精英/噩梦关，且噩梦共享宝箱剩余次数大于 0；首通不领宝箱奖励、不翻牌。", "stages": nightmare},
@@ -188,8 +187,17 @@ def _build_dungeon_catalog(folder):
             {"key": "pet_pve", "label": "万兽秘境", "group_label": "万兽秘境", "protocol": "pet_pve",
              "record": "pet_copy", "wait_seconds": 3,
              "note": "按层首通：需前一层已通关；免费首通不占每日次数；沿用既有 enterPveWait→startPveBattle→endPveBattle 预设结果参数（btlResult=5、hps）。", "stages": pet_stages},
-        ],
-    }
+    ]
+    if haojie:
+        # Never publish an empty, apparently usable category. Real rows come
+        # only from a complete, structurally validated official snapshot.
+        kinds.insert(2, {
+            "key": "haojie", "label": "浩劫副本", "group_label": "浩劫", "protocol": "single_copy",
+            "record": "passNum", "wait_seconds": 25, "treasure_id": 1400700,
+            "note": "由官方配置 advancedChallenge=3 识别的浩劫类关卡；前置、共享免费额度与钱包先核对，推荐战力仅展示、不拦角色。是否可进以服务端回包为准；本入口不购买次数或翻牌。",
+            "stages": haojie,
+        })
+    return {"source": folder.name, "kinds": kinds}
 
 
 def refresh_dungeon_catalog(folder, core):

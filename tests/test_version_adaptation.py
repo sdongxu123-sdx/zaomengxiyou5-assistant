@@ -45,6 +45,8 @@ def make_future(root):
     clone(d,30810,30840,name="模拟浩劫新关",advancedChallenge=3,prevId="30830;82",nextId=-1)
     clone(h,30810,30840,name="浩劫")
     clone(g,30810,30840)
+    clone(sw,30810,30840,name="模拟浩劫新关",powerMin=2220000)
+    s["1400700"]["shareDailyDungeonId"]+=";30840"
     for n,v in t.items():save(new,n,v)
     return old,new
 
@@ -53,15 +55,15 @@ class FutureVersionTests(unittest.TestCase):
         self.tmp=TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name);self.old,self.new=make_future(self.root)
     def test_current_baseline_all_categories_unchanged(self):
-        self.assertEqual({k:len(v) for k,v in va.scan(self.old).items()},{"elite":80,"advanced":1,"nightmare":27})
-    def test_known_classes_and_unknown_candidate(self):
+        self.assertEqual({k:len(v) for k,v in va.scan(self.old).items()},{"elite":80,"advanced":1,"haojie":0,"nightmare":27})
+    def test_known_classes_and_haojie_contract(self):
         groups=va.scan(self.new)
-        self.assertEqual({k:len(v) for k,v in groups.items()},{"elite":81,"advanced":2,"nightmare":28})
+        self.assertEqual({k:len(v) for k,v in groups.items()},{"elite":81,"advanced":2,"haojie":1,"nightmare":28})
         report=va.report(self.new)
-        self.assertEqual(report["candidate_count"],1,report)
-        self.assertEqual(report["candidates"][0]["category"],"浩劫")
-        self.assertEqual(report["candidates"][0]["mid"],30840)
-        self.assertNotIn(30840,[r["mid"] for rows in groups.values() for r in rows])
+        self.assertEqual(report["candidate_count"],0,report)
+        self.assertEqual(groups["haojie"][0]["mid"],30840)
+        self.assertEqual(groups["haojie"][0]["battle_power"],2433000)
+        self.assertEqual(groups["haojie"][0]["sweep_power"],2220000)
     def test_derived_update_and_same_name_hotfix_preserves_advanced(self):
         core=self.root/"core";core.mkdir()
         shutil.copy2(CORE/"main_custom_stages.json",core/"main_custom_stages.json")

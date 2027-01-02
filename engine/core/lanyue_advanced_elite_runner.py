@@ -84,7 +84,9 @@ def _ready(info,state,policy,mode):
     if any(not _record(info,k) or _record(info,k)["passNum"]<1 for k in policy["predecessors"]):
         return "前置主线或精英关未通关，跳过"
     if not state["remain"]:return "共享免费次数已用完"
-    if not _natural(state["power"]) or state["power"]<policy["sweep_power" if mode=="sweep" else "battle_power"]:return "战力不足或未知，跳过"
+    # Dungeon.powerMin / Sweep energy recommendations are not entry gates.
+    # The server decides whether the role may enter; never block on a local
+    # comparison with the configuration's recommended combat power.
     if mode=="sweep":
         unlock=_record(info,policy["sweep_unlock"])
         if not unlock or unlock["passNum"]<1 or not _natural(rec.get("star")) or rec["star"]<policy["sweep_star"]:

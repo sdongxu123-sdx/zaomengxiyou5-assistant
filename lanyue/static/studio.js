@@ -510,7 +510,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       auth.saves = null;
       auth.savesError = '';
       if (initial) {
-    
+
         state.logs = [{ time: nowTime(), level: 'INFO', text: `本机服务已连接（${boot.real_only ? '真实模式' : '演示模式'}）。` }];
       } else if (auth.notice && auth.notice.tone === 'error') {
         setNotice('success', '已重新读取本机账号库。');
@@ -2260,14 +2260,14 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
 
 
   /* 1.1 · 配置与确认分离。页面切换只读本机快照，不启动任何任务。 */
-  const refView={brushTab:'main', common:'RUN_FOREST', dungeonKind:'elite', dungeonMid:30010, start:0, end:0, missing:false, waitOpen:false,
+  const refView={brushTab:'main', common:'RUN_FOREST', dungeonKind:'elite', dungeonMid:30010, dungeonFirstClear:true, dungeonTimes:1, start:0, end:0, missing:false, waitOpen:false,
     draft:null, preference:null, bagKind:'全部', store:'warehouse', bagFind:'', bagLock:false, page:[0,0]};
   const FARM_WAITS=[['base_seconds','主图等待'],['boss_seconds','Boss 房等待'],['round_seconds','每回合之间']];
   const FIRST_CLEAR_64_WARNING='穹顶宫（第 64 关）首次通关曾被参考工具注释记录过封禁风险；本版已按要求开放该关首通，请自行确认风险，仅在明确同意时执行。';
   const FIRST_CLEAR_STATES={pending:'待开始',challenging:'挑战中',awaiting_sync:'已获胜，等待记录同步',confirmed:'首通已确认',failed:'挑战失败',unverified:'结果待核实',skipped:'已有通关记录，跳过首通',stopped:'已停止'};
   const waitNumber=value=>typeof value==='number'&&Number.isFinite(value)?String(Math.round(value*1000)/1000):'—';
   const waitSummary=d=>FARM_WAITS.map(([key,label])=>`${label} ${waitNumber(d[key])} 秒`).join(' · ');
-  const REF_BRUSH_TABS=[['main','主线刷图'],['common','常用副本'],['clear','通关路线'],['dungeon','副本首通'],['elite','一键精英'],['advanced','一键绝煞'],['stones','万能强化石']];
+  const REF_BRUSH_TABS=[['main','主线刷图'],['common','常用副本'],['clear','通关路线'],['dungeon','副本首通 · 刷图'],['elite','一键精英'],['advanced','一键绝煞'],['stones','万能强化石']];
   const farmRunning=()=>runtime.boot?.farm?.status==='running';
   const scopedQuery=id=>{
     const b=runtime.boot;
@@ -2390,7 +2390,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     if(changed){
       packing='';packKind='全部';
       desk.query='';extra.filter='';desk.logQuery='';desk.logKind='all';
-      Object.assign(refView,{draft:null,preference:null,waitOpen:false,start:0,end:0,missing:false,common:'RUN_FOREST',dungeonKind:'elite',dungeonMid:30010,
+      Object.assign(refView,{draft:null,preference:null,waitOpen:false,start:0,end:0,missing:false,common:'RUN_FOREST',dungeonKind:'elite',dungeonMid:30010,dungeonFirstClear:true,dungeonTimes:1,
         bagKind:'全部',store:'warehouse',bagFind:'',bagLock:false,page:[0,0]});
       state.modal=null;
     }
@@ -2495,9 +2495,9 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     const plan=f.plan?.text?`<span class="ly-fc-plan">计划：${esc(f.plan.text)}</span>`:'';
     const fcNote=fcOn&&fc.state&&fc.state!=='not_applicable'?`<span class="ly-fc ly-fc-${esc(fc.state)}">首通 · ${esc(fc.label||FIRST_CLEAR_STATES[fc.state]||'待开始')}${fc.detail?' · '+esc(fc.detail):''}</span>`:'';
     const isDungeon=!!f.dungeon;
-    const head=isDungeon?`${esc(f.stage?.name||'副本首通')} · ${note}　仅首通 1 场`:`${esc(f.stage?.name||'刷图')} · ${note}　${f.completed} / ${f.total}`;
+    const head=`${esc(f.stage?.name||(isDungeon?'副本刷图':'刷图'))} · ${note}　${f.completed} / ${f.total}${isDungeon?' 次':''}`;
     return `<div class="v-receipt ${f.partial?'v-partial':''}" role="status"><strong>${active?'':'上次 · '}${head}</strong>
-      ${plan}${fcNote}<span>${esc(f.summary||f.error||'')}</span>${f.error&&f.summary?`<span class="ly-fc-error">原因：${esc(f.error)}</span>`:''}${active&&!isDungeon?`<progress value="${f.completed}" max="${Math.max(1,f.total)}"></progress>`:''}</div>`;
+      ${plan}${fcNote}<span>${esc(f.summary||f.error||'')}</span>${f.error&&f.summary?`<span class="ly-fc-error">原因：${esc(f.error)}</span>`:''}${active&&f.total>0?`<progress value="${f.completed}" max="${f.total}"></progress>`:''}</div>`;
   }
   function farmWaitSettings(d,off){
     const current=FARM_WAITS.map(([key,label])=>`<span>${label} <b data-wait-show="${key}">${waitNumber(d[key])}</b> 秒</span>`).join('<i>·</i>');
@@ -3154,35 +3154,51 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     }
     return {missing,unknown,text};
   }
+  function dungeonPlan(first,times){
+    if(!Number.isInteger(times)||times<0||times>9999)return '重复次数须为 0–9999 的整数';
+    if(first)return times>0?`先核对首通（无记录才挑战 1 场） + 重复 ${times} 场`:'仅首通（无记录才挑战 1 场，不追加重复）';
+    if(times<1)return '不执行首通时，重复次数至少为 1';
+    return `仅重复 ${times} 场（须已有通关记录）`;
+  }
   function dungeonFirstPage(){
-    const b=runtime.boot,c=b?.farm_catalog,kinds=c?.dungeon_kinds||[];
+    const b=runtime.boot,c=b?.farm_catalog,kinds=dungeonKinds().filter(k=>Array.isArray(k.stages)&&k.stages.length);
     if(!c?.available||!kinds.length)return card('layers','副本首通',softEmpty('layers','副本首通目录未就绪',''),syncBtn());
-    const kind=dungeonKind(refView.dungeonKind),stage=dungeonStage(kind,refView.dungeonMid);
+    const kind=kinds.find(k=>k.key===refView.dungeonKind)||kinds[0],stage=dungeonStage(kind,refView.dungeonMid);
     const off=!!(desk.busy||farmRunning()||b.active_run||queryBusy()||auth.busy||auth.pending);
     const rec=dungeonRecord(kind,stage.mid);
     const prevInfo=dungeonPrevInfo(kind,stage);
+    const fc=refView.dungeonFirstClear===true,times=refView.dungeonTimes;
+    const timesOk=Number.isInteger(times)&&times>=0&&times<=9999;
+    const plan=dungeonPlan(fc,times);
     let statusText,err='';
     if(rec){
       if(rec.count>0)statusText=`已有通关记录（${rec.count} 次）`;
       else if(rec.state==='invalid')statusText='记录异常';
       else statusText=rec.state==='zero'?'0 次（可首次挑战）':'无记录（可首次挑战）';
-    }else statusText='将在开始时只读核对（无记录才首通；已有记录跳过）';
-    if(rec&&rec.state==='invalid')err='本关通关记录格式异常，暂不可首通';
-    else if(rec&&rec.count>0)err='本关已有通关记录，将跳过首通；重复挑战请使用原副本任务';
+    }else statusText=fc?'将在开始时只读核对（已有记录跳过首通，无记录才首通）':'将在开始时只读核对已有通关记录';
+    if(rec&&rec.state==='invalid')err='本关通关记录格式异常，暂不可执行刷图';
+    else if(!timesOk||(!fc&&times<1))err=plan;
+    else if(!fc&&rec&&rec.count===0)err='本关尚无通关记录；请先勾选首次挑战，首通确认后再重复';
     else if(prevInfo.missing.length)err=`前置未通关：${prevInfo.missing.map(x=>x.name+'（'+x.mid+'）').join('、')}；请先完成前置`;
     else if(prevInfo.unknown.length)err='尚未读取到前置关卡记录，请先点「读取进度」';
     const meta=[`前置关卡：${prevInfo.text}`,stage.need_level>1?`等级要求：角色等级 ≥ ${stage.need_level}`:''].filter(Boolean).join(' · ');
-    const note=desk.warning||workIssue()||err||'计划：仅首通 1 场（不追加重复；不领取掉落/宝箱/翻牌，不购买次数）';
+    const skippedHint=fc&&rec&&rec.count>0?'；已有通关记录时自动跳过首通，再执行重复次数':'';
+    const note=desk.warning||workIssue()||err||`计划：${plan}${skippedHint}（每场核对次数与免费额度；不领取掉落/宝箱、不翻牌、不购买次数）`;
     const safeOff=!canEdit()||!b.engine.ready||!!err;
+    const min=fc?0:1;
+    const stepDown=off||!Number.isInteger(times)||times<=min,stepUp=off||!Number.isInteger(times)||times>=9999;
+    const actionLabel=fc?(times>0?'首通并刷图':'开始首通'):'开始刷图';
     const body=`<div class="v-grid">
       ${selectField('dkind','副本类型',kinds.map(k=>[k.key,k.label]),kind.key,off)}
       ${selectField('dmid','关卡',kind.stages.map(s=>[s.mid,s.name+'（'+s.mid+'）']),stage.mid,off)}
+      <div class="v-field"><span>重复次数${fc?'（首通确认后）':''}</span><div class="v-step"><button type="button" data-dungeon-step="-1" aria-label="减少一次" ${disabled(stepDown)}>−</button><input data-dungeon-times class="lx-input" type="number" min="${min}" max="9999" step="1" value="${esc(times)}" aria-label="副本重复次数" ${disabled(off)}><button type="button" data-dungeon-step="1" aria-label="增加一次" ${disabled(stepUp)}>＋</button></div></div>
+      <div class="v-wide"><label class="v-check"><input type="checkbox" data-dungeon-first ${checked(fc)} ${disabled(off)}>先执行首次挑战（已有通关记录时自动跳过）</label></div>
       <div class="v-wide v-sub">记录状态：<b>${esc(statusText)}</b>${meta?' · '+esc(meta):''}</div>
       <p class="v-wide ly-first-note" role="note">${esc(kind.note)}</p>
       </div>${farmReceipt()}`;
-    const foot=msg(note,desk.warning||err?'dy-error':'')+`<div class="v-actions">${fallbackButtons()||btn('data-dungeon-go','首次挑战','play','primary',safeOff)}</div>`;
-    const bar=queryBar('main_stage_status',{title:'副本首通',idle:'读取进度后可核对副本记录；未读取时也可开始，引擎会在创建副本前先只读核对。'});
-    return card('layers','副本首通',body,readBtn('main_stage_status'),foot,bar);
+    const foot=msg(note,desk.warning||err?'dy-error':'')+`<div class="v-actions">${fallbackButtons()||btn('data-dungeon-go',actionLabel,'play','primary',safeOff)}</div>`;
+    const bar=queryBar('main_stage_status',{title:'副本首通与刷图',idle:'用于核对副本记录和前置；开始前引擎仍会只读核对，未取得实际通关确认不会追加重复。'});
+    return card('layers','副本首通与刷图',body,readBtn('main_stage_status'),foot,bar);
   }
   function renderBrush(){
     const tab=refView.brushTab;
@@ -3194,6 +3210,11 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   }
   function brushChange(e){
     const t=e.target,k=t.dataset.vpick,value=t.value,d=refView.draft;
+    if(t.matches('[data-dungeon-first]')){
+      refView.dungeonFirstClear=t.checked;
+      if(!refView.dungeonFirstClear&&!(Number.isInteger(refView.dungeonTimes)&&refView.dungeonTimes>=1))refView.dungeonTimes=1;
+      renderApp();return true;
+    }
     if(t.matches('[data-pick-flag]')&&d){
       const id=t.dataset.pickFlag,on=t.checked,p=d.pickup;
       if(id==='clear'){
@@ -3297,11 +3318,12 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   function brushDialog(m){
     if(m.kind==='dungeonFirst'){
       const k=dungeonKind(m.kindKey),st=dungeonStage(k,m.mid),pv=dungeonPrevInfo(k,st);
-      const rows=[['副本',k.label],['关卡',`${st.name}（${st.mid}）`],['执行计划','仅首通 1 场（不追加重复）'],['前置关卡',pv.text],...(st.need_level>1?[['等级要求','角色等级 ≥ '+st.need_level]]:[]),['是否领取掉落','否（不领场景掉落、宝箱奖励，不翻牌）']];
-      return confirmDialog('确认副本首次挑战',`<p>${esc(activeProfile()?.label||'')}</p>
+      const plan=dungeonPlan(m.firstClear,m.times);
+      const rows=[['副本',k.label],['关卡',`${st.name}（${st.mid}）`],['执行计划',plan],['已有记录时','先只读核对；已有通关记录则跳过首通，再按重复次数执行'],['前置关卡',pv.text],...(st.need_level>1?[['等级要求','角色等级 ≥ '+st.need_level]]:[]),['是否领取掉落','否（本入口不领场景掉落、宝箱奖励，不翻牌）']];
+      return confirmDialog(m.firstClear?'确认副本首通与刷图':'确认副本重复刷图',`<p>${esc(activeProfile()?.label||'')}</p>
         ${rows.map(([name,value])=>`<div><span>${esc(name)}</span><strong>${esc(value)}</strong></div>`).join('')}
         <p>${esc(k.note)}</p>
-        <p class="dy-error">将真实创建副本、等待挑战时长并提交一次胜利结算；只有回读同一存档确认通关记录增加才显示首通已确认。不购买次数/能量/道具；失败、记录未同步或停止不会重试、不会追加重复。停止不会撤销已执行的操作。</p>`,'确认首次挑战');
+        <p class="dy-error">${m.firstClear?'需要首通时会真实创建副本、等待挑战时长并提交胜利结算；只有回读同一存档确认通关记录增加，才会继续重复。':''}每场重复都逐次核对免费额度和通关记录，回读确认增加才计为完成；不购买次数/能量/道具，不领取场景掉落或宝箱、不翻牌。拒绝、失败、记录未同步或停止都不会自动重试；停止不会撤销已执行的操作。</p>`,'确认执行');
     }
     if(m.kind==='stageLink')return confirmDialog('核对推荐关卡',`<p>${esc(activeProfile()?.label||'')}</p>${m.previous?`<p>原设置：${esc(m.previous)}</p>`:''}<p><strong>${esc(m.title)}</strong></p><p>${esc(m.note)}</p>`,m.target==='main'?'带入草稿':'保存并查看');
     const b=runtime.boot;
@@ -3325,7 +3347,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       <p class="dy-error">${farm?(fc?'将真实创建副本、等待挑战时长并提交胜利结算；首通获胜且回读确认通关记录增加后，才会继续重复挑战。':'将进入真实副本，可能消耗体力、改变进度与背包。'):d.mode==='sweep'?'速通扫荡将消耗能量，不翻牌，不购买次数。':'将消耗真实挑战次数，按所选方式结算，不购买次数。'}停止不会撤销已执行的操作。</p>`,fc?'确认首次挑战':'确认执行');
   }
   function brushClick(el){
-    const hit=el.closest('[data-step],[data-to-main],[data-first-stage],[data-dungeon-go],[data-farm-go],[data-farm-stop],[data-farm-save],[data-brush-help],[data-elite-go],[data-stone-go],[data-vaccept]');
+    const hit=el.closest('[data-step],[data-dungeon-step],[data-to-main],[data-first-stage],[data-dungeon-go],[data-farm-go],[data-farm-stop],[data-farm-save],[data-brush-help],[data-elite-go],[data-stone-go],[data-vaccept]');
     if(!hit)return false;
     const b=runtime.boot, d=refView.draft, scope=scopeId(b), m=state.modal;
     if(hit.disabled)return true;
@@ -3345,6 +3367,9 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       renderApp(false);
     }else if(hit.dataset.step){
       d.times=Math.min(2147483647,Math.max(d.first_clear===true?0:1,Math.trunc(Number(d.times)||0)+Number(hit.dataset.step)));renderApp();
+    }else if(hit.dataset.dungeonStep){
+      const fc=refView.dungeonFirstClear===true,min=fc?0:1,current=Number.isInteger(refView.dungeonTimes)?refView.dungeonTimes:1;
+      refView.dungeonTimes=Math.min(9999,Math.max(min,current+Number(hit.dataset.dungeonStep)));renderApp();
     }else if(hit.dataset.toMain&&!farmRunning()){
       setStage(Number(hit.dataset.toMain));refView.brushTab='main';renderApp(false);
     }else if(hit.hasAttribute('data-brush-help')){
@@ -3356,8 +3381,9 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       state.modal={kind:'farm',scope,settings:{...d,first_clear:d.first_clear===true}};renderModal();
     }else if(hit.hasAttribute('data-dungeon-go')&&b.engine.ready){
       const kk=dungeonKind(refView.dungeonKind),st=dungeonStage(kk,refView.dungeonMid);
-      if(!kk||!st)return true;
-      state.modal={kind:'dungeonFirst',scope,kindKey:kk.key,mid:st.mid};renderModal();
+      const fc=refView.dungeonFirstClear===true,times=refView.dungeonTimes;
+      if(!kk||!st||!Number.isInteger(times)||times<0||times>9999||(!fc&&times<1))return true;
+      state.modal={kind:'dungeonFirst',scope,kindKey:kk.key,mid:st.mid,firstClear:fc,times};renderModal();
     }else if(hit.hasAttribute('data-stone-go')&&b.clear_execution?.available){
       const rounds=Number($('[data-stone-limit]')?.value);
       if(Number.isInteger(rounds)&&rounds>=1&&rounds<=4){
@@ -3369,7 +3395,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     }else if(hit.hasAttribute('data-vaccept')&&m&&m.scope===scope&&b.engine.ready){
       state.modal=null;
       if(m.kind==='farm'&&!farmError())void syncDaily('/api/farm/start','POST',{scope,...m.settings,confirm:true});
-      if(m.kind==='dungeonFirst')void syncDaily('/api/farm/start','POST',{scope,dungeon_kind:m.kindKey,mid:m.mid,first_clear:true,confirm:true});
+      if(m.kind==='dungeonFirst'&&Number.isInteger(m.times)&&m.times>=0&&m.times<=9999&&(m.firstClear===true||m.times>=1))void syncDaily('/api/farm/start','POST',{scope,dungeon_kind:m.kindKey,mid:m.mid,first_clear:m.firstClear===true,times:m.times,confirm:true});
       if(m.kind==='stones'&&m.fingerprint===b.clear_execution?.fingerprint)void syncDaily('/api/clear/elite/start','POST',{scope,fingerprint:m.fingerprint,confirm:true,stone_rounds:m.rounds});
       if(m.kind==='elite'&&m.fingerprint===b.clear_execution?.fingerprint)void syncDaily('/api/clear/elite/start','POST',{scope,fingerprint:m.fingerprint,confirm:true});
     }
@@ -3735,7 +3761,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.0 · 11064';
+    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.0 · 11070';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(softwareUpdate.error?'<p role="status" style="color:var(--muted);font-size:13px;line-height:1.6">'+esc(softwareUpdate.error)+'</p>':'')+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');
@@ -4773,7 +4799,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     const b=runtime.boot;
     const logs=currentLogRows();
     const alerts=quoteDock()+stationDock()+
-      (farmRunning()&&!(state.route==='brush'&&(refView.brushTab==='main'||refView.brushTab==='dungeon'))?`<div class="v-running">${esc(b.farm.stage.name)} · ${b.farm.dungeon?'仅首通 1 场':b.farm.completed+' / '+b.farm.total} ${stopFarm()}</div>`:'');
+      (farmRunning()&&!(state.route==='brush'&&(refView.brushTab==='main'||refView.brushTab==='dungeon'))?`<div class="v-running">${esc(b.farm.stage.name)} · ${b.farm.dungeon?`已确认 ${b.farm.completed} / ${b.farm.total} 次重复${b.farm.first_clear?.enabled?'（首通另行核对）':''}`:b.farm.completed+' / '+b.farm.total} ${stopFarm()}</div>`:'');
     return floatingLog(logs,alerts);
   }
   function renderModal() {
@@ -4971,6 +4997,10 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       for(const step of $$('[data-step]'))step.disabled=view.querySelector(`[data-step="${step.dataset.step}"]`)?.disabled;
       return;
     }
+    if(t.matches('[data-dungeon-times]')){
+      refView.dungeonTimes=t.value===''?'':t.valueAsNumber;
+      return;
+    }
     if(t.matches('[data-vwait]')){syncFarmWait(t);return;}
     if(t.matches('[data-find-result]')){extra.filter=t.value;filterReport();}
     if(t.matches('[data-guide-find]')){
@@ -4998,6 +5028,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
       state.catalogGroup=input.value;desk.query='';desk.group='';state.taskFilter='all';renderApp(false);return;
     }
     if(input.matches('[data-vwait]')){syncFarmWait(input);return;}
+    if(input.matches('[data-dungeon-times]')){refView.dungeonTimes=input.value===''?'':input.valueAsNumber;renderApp();return;}
     if(input.matches('[data-ticket-toggle]')){
       const scope=input.closest('[data-pin-scope]').dataset.pinScope;
       if(!scope||scope!==scopeId(runtime.boot)||!canEdit()||$('[data-pin-value]')?.value){
@@ -5790,4 +5821,3 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   setInterval(()=>void pollPlaySession(),1800);
   setInterval(()=>void pullCurrentLogs(),1000);
 })();
-

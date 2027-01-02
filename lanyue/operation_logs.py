@@ -200,7 +200,16 @@ def log_operation(storage, record, label, text, *, level="info", task_kind=None)
         return
     try:
         label = OLD_LABELS.get(label,label)
-        storage.append_log(level, str(label) + " · " + message, record.get("id"),
-                           scope=record.get("scope"), task_kind=task_kind)
-    except OSError:
+        line = str(label) + " · " + message
+        try:
+            storage.append_log(level, line, record.get("id"),
+                               scope=record.get("scope"), task_kind=task_kind)
+        except TypeError as exc:
+            # Lightweight storage doubles used by embedders/tests implement the
+            # original two-argument append_log. Logging is observational and
+            # must never turn a completed in-game action into a failed batch.
+            if "unexpected keyword argument" not in str(exc):
+                raise
+            storage.append_log(level, line)
+    except (OSError, TypeError):
         return

@@ -87,9 +87,11 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
         keepalive_min=0, keepalive_max=10000,
         room_override=None, expected_dps=None, idle_only=False,
         attack_to_target=True, idle_mode=False, real_damage=True,
-        auto_boss=False, cap_wait=False):
+        auto_boss=False, cap_wait=False, fixed_damage=None):
     if hurt_min < 0 or hurt_max < hurt_min:
         raise ValueError('伤害范围无效')
+    if fixed_damage is not None and (type(fixed_damage) is not int or fixed_damage < 1):
+        raise ValueError('固定伤害须为不小于 1 的整数')
     if keepalive_min < 0 or keepalive_max < keepalive_min:
         raise ValueError('达标后伤害范围无效')
     if expected_dps is not None and expected_dps <= 0:
@@ -194,7 +196,7 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
         idle = idle_only or (idle_mode and not attack_to_target)
         target_reached = False
         model = None
-        if real_damage and not idle:
+        if real_damage and not idle and fixed_damage is None:
             try:
                 model = WorldBossModel(before, boss_id)
                 print('[世界Boss] 面板估算伤害：%s' % model.summary(), flush=True)
@@ -205,7 +207,7 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
             except Exception as exc:
                 print('[世界Boss] 面板估算伤害模型不可用（%s），改用随机伤害' % exc, flush=True)
         real = model is not None
-        live=LiveControl(expected_dps,target_percent,mode="idle" if idle else "model" if real else "expected" if expected_dps is not None else "fixed_range",target_enabled=attack_to_target and idle_mode and not idle)
+        live=LiveControl(expected_dps,target_percent,mode="fixed_range" if fixed_damage is not None else "idle" if idle else "model" if real else "expected" if expected_dps is not None else "fixed_range",target_enabled=attack_to_target and idle_mode and not idle and fixed_damage is None)
         pending = 0.0
         next_report = time.monotonic()
         revive_at = 0.0
@@ -243,7 +245,7 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
             goal=hp_max*target_percent/100
             if attack_to_target and not target_reached and state['hit'] >= goal:
                 target_reached = True
-                if idle_mode:
+                if idle_mode and fixed_damage is None:
                     idle = True
                     real = False
                     live.lock_idle()
@@ -256,6 +258,11 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
                     print('[世界Boss] 已达目标，继续按面板估算伤害上报', flush=True)
             if state['hp'] is not None and state['hp'] <= 0:
                 done.wait(min(1, max(0, deadline - time.monotonic())))
+                continue
+            if fixed_damage is not None:
+                if not send(fixed_damage):
+                    break
+                done.wait(1)
                 continue
             now = time.monotonic()
             if real:
@@ -361,6 +368,8 @@ if __name__ == '__main__':
                         help='开启挂机伤害；有目标时达标后切换，否则立即挂机')
     parser.add_argument('--mock-damage', action='store_true',
                         help='不启用面板/技能估算模型，沿用旧随机伤害')
+    parser.add_argument('--fixed-damage', type=int, default=None,
+                        help='固定模式：每个上报包发送同一正整数伤害，不用模型或随机倍率')
     parser.add_argument('--auto-boss', action='store_true',
                         help='按面板战力自动选择档位（1.2倍门槛内最高档）')
     args = parser.parse_args()
@@ -371,4 +380,5 @@ if __name__ == '__main__':
                       args.keepalive_min, args.keepalive_max, args.room_id,
                       args.expected_dps, args.idle_only,
                       not args.no_target, args.idle_mode,
-                      not args.mock_damage, args.auto_boss, cap_wait=args.cap_wait) else 1)
+                      not args.mock_damage, args.auto_boss, cap_wait=args.cap_wait,
+                      fixed_damage=args.fixed_damage) else 1)

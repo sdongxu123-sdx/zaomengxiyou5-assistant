@@ -192,8 +192,14 @@ def _pet_post(flow, route, payload, label):
 
 def run_dungeon_first_clear(flow, kind_key, mid, *, entry, notify=None,
                             sleep=time.sleep, wait_seconds=None, pet_round_wait=None,
-                            sync_attempts=3, sync_interval=1.5, catalog=None):
-    """执行一次副本首次挑战并回读确认；返回与主线首通同结构的结果字典。"""
+                            sync_attempts=3, sync_interval=1.5, catalog=None,
+                            allow_repeat=False):
+    """执行一次副本挑战并回读确认；返回与主线首通同结构的结果字典。
+
+    allow_repeat=False 只允许首次挑战（已有通关记录时跳过）。allow_repeat=True
+    仅供刷图编排器在已核验通关记录后逐次调用；它仍先只读核对存档与额度，
+    每次只创建一次、结算一次，并以本次回读的通关次数相对调用前增加为确认。
+    """
     cat = catalog or load_catalog()
     kind = find_kind(kind_key, cat)
     stage = find_stage(kind, int(mid)) if kind else None
@@ -243,10 +249,12 @@ def run_dungeon_first_clear(flow, kind_key, mid, *, entry, notify=None,
         except Exception as exc:
             return result(FAILED, "无法读取%s进度（%s），未进入副本" % (label, _short(exc)))
         before = state0["copy"].get(str(mid), 0)
-        if before >= 1:
+        if before >= 1 and not allow_repeat:
             text = "%s 已有通关记录（copy=%s），跳过首次挑战" % (name, before)
             note(SKIPPED, text)
             return result(SKIPPED, text, before=before, after=before)
+        if before < 1 and allow_repeat:
+            return result(FAILED, "%s 尚无通关记录，不能直接重复；未进入副本" % name)
         prev_id = stage.get("prev_id", 1)
         if prev_id not in (1, "1", None):
             prev = state0["copy"].get(str(prev_id), 0)
@@ -333,7 +341,7 @@ def run_dungeon_first_clear(flow, kind_key, mid, *, entry, notify=None,
     state0 = stage_state(info.get("dungeon"), mid)
     if state0 == "invalid":
         return result(FAILED, "%s 通关记录格式异常，无法确认是否已首通，未进入副本" % name)
-    if state0 == "cleared":
+    if state0 == "cleared" and not allow_repeat:
         count = main_pass_count(info, mid)
         text = "%s 已有通关记录（passNum=%s），跳过首次挑战" % (name, count)
         note(SKIPPED, text)
@@ -341,6 +349,8 @@ def run_dungeon_first_clear(flow, kind_key, mid, *, entry, notify=None,
     before = main_pass_count(info, mid)
     if before is None:
         return result(FAILED, "%s 通关记录无法校验，未进入副本" % name)
+    if allow_repeat and before <= 0:
+        return result(FAILED, "%s 尚无通关记录，不能直接重复；未进入副本" % name)
     # 前置关卡（Dungeon.prevId，多项须全部通关）
     for prev_mid, prev_name in stage.get("prev") or []:
         prev_count = main_pass_count(info, prev_mid)
@@ -375,22 +385,15 @@ def run_dungeon_first_clear(flow, kind_key, mid, *, entry, notify=None,
             scope_text = "今日共享免费次数" if kind.get("daily_scope") == "kind" else "本关今日免费次数"
             return result(FAILED, "%s%s已用完（%s/%s），不会购买次数，未进入副本"
                           % (label, scope_text, used, maximum))
-    if kind_key in ("elite","advanced","nightmare"):
-        from version_adaptation import stage_ids
-        if mid not in stage_ids(kind_key):
-            return result(FAILED,"所选副本已不符合当前版本核验规则，未进入副本")
     advanced_wallet = None
-    if kind_key == "advanced":
-        from lanyue_advanced_elite_runner import _policy, _wallet, MAX_DAILY
+    if kind_key in ("advanced", "haojie"):
+        from lanyue_advanced_elite_runner import _wallet, MAX_DAILY
         try:
-            policy=_policy(mid=mid)
-            if type(info.get("power")) is not int or info["power"] < policy["battle_power"]:
-                return result(FAILED,"绝煞战力不足或未知，未进入副本")
             if remain > MAX_DAILY:
-                return result(FAILED,"绝煞共享次数超出配置，未进入副本")
+                return result(FAILED,"%s共享次数超出配置，未进入副本" % label)
             advanced_wallet=_wallet(flow)
         except Exception as exc:
-            return result(FAILED,"绝煞官方配置或钱包无法确认，未进入副本："+_short(exc))
+            return result(FAILED,"%s钱包无法确认，未进入副本：%s" % (label, _short(exc)))
     save_id = info.get("_id")
     note(CHALLENGING, "%s（%s）正在挑战：已开始创建副本" % (name, mid))
 
@@ -426,11 +429,11 @@ def run_dungeon_first_clear(flow, kind_key, mid, *, entry, notify=None,
             finish_error = ("unknown", _short(exc))
     else:
         try:
-            if kind_key == "advanced":
+            if kind_key in ("advanced", "haojie"):
                 from lanyue_advanced_elite_runner import _checked, _same_wallet
                 client_rnd=random.randint(0,9999)
                 created_reply=_checked(flow,"scene.copyHandler.createSinglePlayerCopy",{"mid":mid,"rnd":client_rnd})
-                if type(created_reply.get("rnd")) is not int:raise RuntimeError("绝煞开局校验字段缺失")
+                if type(created_reply.get("rnd")) is not int:raise RuntimeError("副本开局校验字段缺失")
                 _same_wallet(flow,advanced_wallet)
             else:
                 client_rnd, created_reply = _create_for(kind, flow, mid, stage)
@@ -441,7 +444,7 @@ def run_dungeon_first_clear(flow, kind_key, mid, *, entry, notify=None,
         created = True
         sleep(wait)
         try:
-            if kind_key == "advanced":
+            if kind_key in ("advanced", "haojie"):
                 from lanyue_advanced_elite_runner import _checked,_same_wallet
                 _checked(flow,"scene.copyHandler.finishSingleCopy",{"win":1,"rnd":created_reply["rnd"]^client_rnd,"star":3,"starInfo":7,
                     "sceneBuffScore":0,"maxCombo":0,"killMonsterCnt":0,"useMagicWeaponCnt":0,"useBossCardCnt":0})
@@ -480,13 +483,13 @@ def run_dungeon_first_clear(flow, kind_key, mid, *, entry, notify=None,
             break
         after = main_pass_count(fresh, mid)
         if after is not None and after > before:
-            if kind_key=="advanced":
+            if kind_key in ("advanced", "haojie"):
                 from lanyue_advanced_elite_runner import _wallet
                 try:
                     if not settled or _wallet(flow)!=advanced_wallet or treasure_remain(fresh,1400700) not in (remain,remain-1):
-                        return result(UNVERIFIED,"绝煞首通记录已变化但共享宝箱、钱包或结算未确认；请核查，不重发",before=before,after=after,created=True,settled=settled,reads=reads)
+                        return result(UNVERIFIED,"%s通关记录已变化但共享宝箱、钱包或结算未确认；请核查，不重发" % label,before=before,after=after,created=True,settled=settled,reads=reads)
                 except Exception:
-                    return result(UNVERIFIED,"绝煞首通核对中断，请核查，不重发",before=before,after=after,created=True,settled=settled,reads=reads)
+                    return result(UNVERIFIED,"%s通关核对中断，请核查，不重发" % label,before=before,after=after,created=True,settled=settled,reads=reads)
             note(CONFIRMED, "passNum %s→%s，首通已确认" % (before, after))
             return result(CONFIRMED, "回读确认首通：passNum %s→%s" % (before, after),
                           before=before, after=after, created=True, settled=settled, reads=reads)
