@@ -47,7 +47,7 @@ public final class MainActivity extends Activity {
     }
     private File installBundle() throws IOException {
         File root=new File(getFilesDir(),"workbench");root.mkdirs();
-        File marker=new File(root,".mobile-build");String version="11063";
+        File marker=new File(root,".mobile-build");String version="11065";
         if(marker.isFile())try(FileInputStream in=new FileInputStream(marker)){
             byte[] bytes=new byte[32];int n=in.read(bytes);if(n>0&&new String(bytes,0,n,StandardCharsets.UTF_8).equals(version))return root;
         }
@@ -120,7 +120,7 @@ public final class MainActivity extends Activity {
             File apk=UpdateFileProvider.apk(this);
             if(!apk.isFile()||!new File(apk.getParentFile(),"ready.json").isFile())throw new IOException("更新包未准备");
             android.content.pm.PackageInfo next=getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(),0);
-            if(next==null||!getPackageName().equals(next.packageName)||next.versionCode<=11063)
+            if(next==null||!getPackageName().equals(next.packageName)||next.versionCode<=11065)
                 throw new IOException("版本或包名不匹配");
             if(android.os.Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
                 return;

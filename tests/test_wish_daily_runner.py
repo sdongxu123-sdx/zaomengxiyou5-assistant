@@ -44,7 +44,34 @@ class Flow(FakeRewardFlow):
             if self.wish_fault=="wallet":self.wallet["ticket"]-=1
             if self.wish_fault=="wrong_count":pos[p]+=1
             if self.wish_fault=="wrong_consume":cost+=1
-            return {"code":200,"consume":[{"type":"coin","subType":"spirit","count":cost}]}
+            if self.wish_fault=="missing_consume_bag":
+                self.info["bag"]["item"]["a"]["count"]-=1
+            if self.wish_fault=="missing_consume_spirit":
+                self.info["spirit"]-=1
+            if self.wish_fault=="missing_consume_wallet":
+                self.wallet["ticket"]-=1
+            if self.wish_fault=="missing_consume_wrong_count":
+                pos[p]+=1
+            if self.wish_fault=="missing_consume_no_write":
+                pos.pop(p)
+                self.info["spirit"]+=cost
+            reply={"code":200,"consume":[{"type":"coin","subType":"spirit","count":cost}]}
+            if self.wish_fault=="string_count":reply["consume"][0]["count"]=str(cost)
+            if self.wish_fault and self.wish_fault.startswith("missing_consume"):
+                # Reference wish API returns wishData, everyWeekSetting,
+                # and may omit the consume detail. Fresh entry is authoritative.
+                del reply["consume"]
+                reply.update(wishData={"id":cfg["id"]},everyWeekSetting=copy.deepcopy(self.info["everyWeekSetting"]))
+            if self.wish_fault=="empty_consume":reply["consume"]=[]
+            if self.wish_fault=="null_consume":reply["consume"]=None
+            if self.wish_fault=="empty_maps":reply.update(consume={},give={})
+            if self.wish_fault=="wrong_currency":reply["consume"][0]["subType"]="ticket"
+            if self.wish_fault=="multiple_rows":reply["consume"].append({"type":"coin","subType":"ticket","count":1})
+            if self.wish_fault=="reward":reply["give"]=[{"type":"item","subType":101,"count":1}]
+            if self.wish_fault=="bad_consume_map":reply["consume"]={"coin":"spirit"}
+            if self.wish_fault=="bad_consume_bool":reply["consume"][0]["count"]=True
+            if self.wish_fault=="bad_consume_sign":reply["consume"][0]["count"]=-cost
+            return reply
         return super().request(route,args)
 
 def run(flow,mode="random",count="1"):
@@ -95,6 +122,44 @@ class WishDailyTests(unittest.TestCase):
         for fault in ("transport","wallet","wrong_count","wrong_consume"):
             with self.subTest(fault=fault):
                 f=Flow();f.wish_fault=fault
+                guard=TaskFlow(f,{},f.uid)
+                with self.assertRaises(RuntimeError):run(guard)
+                self.assertTrue(guard.batch_halted)
+                self.assertEqual(f.count(wish.WISH),1)
+
+    def test_optional_consume_detail_requires_exact_readback_and_does_not_repeat(self):
+        for fault in ("missing_consume","empty_consume","null_consume","string_count"):
+            with self.subTest(fault=fault):
+                f=Flow({3:1,4:1})
+                f.wish_fault=fault
+                guard=TaskFlow(f,{},f.uid)
+                before=f.info["spirit"]
+                result=run(guard,"random","1")
+                self.assertEqual(result["wishes"],1)
+                self.assertEqual(result["spirit_spent"],1000)
+                self.assertEqual(f.info["spirit"],before-1000)
+                self.assertFalse(guard.batch_halted)
+                self.assertEqual(f.count(wish.WISH),1)
+                self.assertEqual(run(guard,"random","1")["wishes"],0)
+                self.assertEqual(f.count(wish.WISH),1)
+
+    def test_missing_consume_is_not_success_without_matching_after_state(self):
+        for fault in ("missing_consume_bag","missing_consume_wallet","missing_consume_spirit",
+                      "missing_consume_wrong_count","missing_consume_no_write"):
+            with self.subTest(fault=fault):
+                f=Flow()
+                f.wish_fault=fault
+                guard=TaskFlow(f,{},f.uid)
+                with self.assertRaises(RuntimeError):run(guard)
+                self.assertTrue(guard.batch_halted)
+                self.assertEqual(f.count(wish.WISH),1)
+
+    def test_nonempty_wrong_expense_or_reward_still_stops_even_with_correct_readback(self):
+        for fault in ("wrong_currency","multiple_rows","reward","bad_consume_map","empty_maps",
+                      "bad_consume_bool","bad_consume_sign"):
+            with self.subTest(fault=fault):
+                f=Flow()
+                f.wish_fault=fault
                 guard=TaskFlow(f,{},f.uid)
                 with self.assertRaises(RuntimeError):run(guard)
                 self.assertTrue(guard.batch_halted)

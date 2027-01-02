@@ -39,6 +39,19 @@ class QuotaClassificationTests(unittest.TestCase):
             self.assertEqual(classify_task_output(line,0)["status"],"failed")
         self.assertEqual(classify_task_output(msg+"\n[绝煞]结算失败：回包未确认",0)["status"],"failed")
 
+    def test_manhuang_verified_missing_selected_stage_is_skip(self):
+        # The reported real log; bridge may normalize 蛮荒 to 上古蛮荒.
+        observed="[真实] [上古蛮荒·单人版] 所选关卡“小次之山”尚无通关记录，未开局；请先在游戏内通关，不自动切换其他关卡"
+        updated="[蛮荒·单人版] 所选关卡“小次之山”尚无通关记录，未开局；请先在「一键刷图 → 副本首通」完成对应首通或在游戏内通关，不自动切换其他关卡"
+        for line in (observed,updated,"[真实] "+updated):
+            self.assertEqual(classify_task_output(line,0),{"status":"skipped","message":line})
+        for line in (observed+"；回包异常",observed.replace("尚无通关记录","无法确认尚无通关记录"),
+                     observed.replace("上古蛮荒·单人版","其他任务"),
+                     "[上古蛮荒·单人版] 所选关卡通关记录格式异常，未开局"):
+            self.assertEqual(classify_task_output(line,0)["status"],"failed")
+        self.assertEqual(classify_task_output(observed+"\n[蛮荒] 结算失败：回包异常",0)["status"],"failed")
+        self.assertEqual(classify_task_output(observed,0,errors=["通关资料缺失"])["status"],"failed")
+
     def test_uncertain_or_contradictory_counts_are_not_relabelled(self):
         for msg in (
             "[聚灵池] VIP8免费次数0/1，跳过（不消耗聚灵石或点券）",

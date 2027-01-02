@@ -319,6 +319,92 @@ class SkyBehaviorTests(unittest.TestCase):
                     run_sky(flow, "700101", 1)
                 self.assertTrue(flow.halted)
 
+    def test_official_coin_resources_in_both_rooms_do_not_prevent_item_pickup_or_counting(self):
+        # 官方 700301 / 700302 Drop 表含 coin.exp 与 coin.spirit；
+        # 它们可出现在普通掉落前、中、后，但不能转成物品拾取或改变原始序号。
+        flow = FakeSkyFlow()
+        original = flow.request
+        def resource_rows(route, params):
+            result = original(route, params)
+            if route == CREATE:
+                rows = result["drops"]
+                rows.insert(0, {"type": "coin", "subType": "spirit", "count": 1240})
+                rows.insert(2, {"type": "coin", "subType": "exp", "count": 2640})
+                rows.append({"type": "petAttr", "subType": "petEXP", "count": 2640})
+                # 游戏主场景可用全局序号（无 dropIndex）；首领房显式索引亦须遵守。
+                for index, row in enumerate(rows):
+                    row.pop("dropIndex", None)
+                    if params["mid"] == 700302:
+                        row["dropIndex"] = index + 10
+                flow.available = {row.get("dropIndex", index): row for index, row in enumerate(rows)}
+            return result
+        flow.request = resource_rows
+        result, _ = run_sky(flow, "700301", 2)
+        stage = flow.by_mid[700301]
+        cons = next(pid for pid in sorted(stage["rewards"]) if stage["classes"][pid] == 1)
+        norm = next(pid for pid in sorted(stage["rewards"]) if stage["classes"][pid] == 0)
+        self.assertEqual(result["completed"], 2)
+        self.assertEqual(result["gained"], {cons: 4, norm: 6})
+        self.assertEqual((flow.count(CREATE), flow.count(SYNC), flow.count(FINISH)), (4, 6, 2))
+        self.assertEqual([p["mid"] for r, p in flow.requests if r == CREATE], [700301, 700302] * 2)
+        self.assertEqual(flow.info["dungeon"]["700301"]["dailyCount"], 2)
+        self.assertEqual(flow.wallet, {"ticket": 88, "yuanbao": 77})
+        self.assertFalse(flow.halted)
+
+    def test_official_feather_resources_only_skip_in_matching_tier(self):
+        first, second, third = sky._policy()["stages"]
+        self.assertEqual({x for x in first["scene_resources"] if x[0] == "feather"},
+                         {("feather", "160000001"), ("feather", "160000002")})
+        self.assertEqual({x for x in second["scene_resources"] if x[0] == "feather"},
+                         {("feather", "160000002")})
+        self.assertFalse(any(x[0] == "feather" for x in third["scene_resources"]))
+        for mid, feather in ((700101, 160000001), (700201, "160000002")):
+            with self.subTest(mid=mid):
+                flow = FakeSkyFlow()
+                original = flow.request
+                def wrapped(route, params, original=original, flow=flow, feather=feather):
+                    result = original(route, params)
+                    if route == CREATE:
+                        row = {"type": "feather", "subType": feather, "dropIndex": 12, "count": 1}
+                        result["drops"].append(row)
+                        flow.available[12] = row
+                    return result
+                flow.request = wrapped
+                result, _ = run_sky(flow, str(mid), 1)
+                self.assertEqual((result["completed"], flow.count(SYNC), flow.count(FINISH)), (1, 3, 1))
+                self.assertFalse(flow.halted)
+
+    def test_unknown_or_invalid_scene_resources_still_fail_closed_before_pickup(self):
+        drops = [
+            {"type": "coin", "subType": "ticket", "count": 1},
+            {"type": "coin", "subType": "yuanbao", "count": 1},
+            {"type": "coin", "subType": "spirit", "count": -1},
+            {"type": "coin", "subType": "exp", "count": True},
+            {"type": "feather", "subType": "160000001", "count": 1},  # 第三档无羽毛配置
+            {"type": "petAttr", "subType": "unexpected", "count": 1},
+            {"type": "equipment", "subType": "99999999", "count": 1},
+        ]
+        for drop in drops:
+            with self.subTest(drop=drop):
+                flow = FakeSkyFlow()
+                original = flow.request
+                def wrapped(route, params, original=original, flow=flow, drop=drop):
+                    result = original(route, params)
+                    if route == CREATE and flow.count(CREATE) == 1:
+                        result["drops"].append(drop)
+                    return result
+                flow.request = wrapped
+                with self.assertRaisesRegex(RuntimeError, "未识别的场景掉落|掉落数量格式异常"):
+                    run_sky(flow, "700301", 1)
+                self.assertEqual((flow.count(CREATE), flow.count(SYNC), flow.count(FINISH)), (1, 0, 0))
+                self.assertTrue(flow.halted)
+
+    def test_unknown_scene_drop_diagnostic_has_room_and_safe_scalar_fields(self):
+        flow = FakeSkyFlow()
+        row = {"type": "coin", "subType": "unknown", "count": 1}
+        with self.assertRaisesRegex(RuntimeError, r"关卡 700302，掉落序号 0，类型 'coin'，子类型 'unknown'"):
+            sky._picks([row], flow.by_mid[700301], flow, 700302)
+
     def test_unexpected_non_item_drop_and_tampered_give_stop(self):
         for drop in ({"type": "coin", "subType": "unknown", "dropIndex": 9, "count": 1},
                      {"type": "item", "subType": "123456789", "dropIndex": 9, "count": 1},

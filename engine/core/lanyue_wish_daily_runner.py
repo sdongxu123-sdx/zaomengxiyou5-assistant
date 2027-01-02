@@ -128,8 +128,14 @@ def _read_current(flow,info,slot,table,common):
             raise ValueError("许愿池存档身份缺失")
     except (TypeError,ValueError,KeyError,AttributeError) as exc:
         _fail(flow,"许愿池配置或存档格式异常："+str(exc)[:80])
+    bag=info.get("bag")
+    if not isinstance(bag,dict) or not isinstance(bag.get("item"),dict):
+        _fail(flow,"许愿前后背包资料缺失，停止且不重发")
+    # The authoritative entry refresh must account for goods as well as coins.
+    # Preserve the whole bag (including non-item sections) for exact comparison.
     return {"key":key,"identity":identity,"positions":positions,"cells":cells,
             "maximum":maximum,"spirit":spirit,"wallet":_wallet(flow),
+            "bag":copy.deepcopy(bag),
             "records":copy.deepcopy((info.get("everyWeekSetting") or {}).get("wish",{}))}
 
 
@@ -164,6 +170,32 @@ def _select_targets(state,mode,count,rng=random):
     else:
         rng.shuffle(new)
     return [(pos,wid,goal) for _,pos,wid,goal in existing+new[:max(0,state["maximum"]-len(positions))]]
+
+
+def _validate_wish_effect_reply(flow,reply,cost):
+    """The reference wish protocol allows omitted consume detail. A successful
+    status is not by itself proof of purchase: the caller always verifies the
+    actual spirit debit, exact selected-slot increase, wallet and bag readback.
+    Explicit contradictory or malformed nonempty details are still fatal.
+    """
+    given=reply.get("give")
+    if given not in (None,[]):
+        _fail(flow,"许愿回包含非空奖励或格式异常，停止且不重发")
+    consume=reply.get("consume")
+    if consume is None or (type(consume) is list and not consume):
+        return False
+    if not isinstance(consume,list) or len(consume)!=1 or not isinstance(consume[0],dict):
+        _fail(flow,"许愿消耗回包不是唯一明确记录，停止且不重发")
+    row=consume[0]
+    if row.get("type")!="coin" or row.get("subType")!="spirit":
+        _fail(flow,"许愿回包包含非灵魂消耗，停止且不重发")
+    try:
+        amount=_natural(row.get("count"),True)
+    except ValueError:
+        _fail(flow,"许愿回包消耗数量格式异常，停止且不重发")
+    if amount!=cost:
+        _fail(flow,"许愿回包灵魂消耗与官方费用不一致（应扣%d，回包%d），停止且不重发" % (cost,amount))
+    return True
 
 
 def run_wish_daily(flow,info,record_index,mode="claim",count="1",*,sleep=time.sleep):
@@ -204,20 +236,24 @@ def run_wish_daily(flow,info,record_index,mode="claim",count="1",*,sleep=time.sl
                 _fail(flow,"许愿结果不明，停止且不重发")
             if not isinstance(reply,dict) or reply.get("code")!=200 or reply.get("error"):
                 _fail(flow,"许愿回包未确认成功，停止且不重发")
-            consume=reply.get("consume")
-            if (not isinstance(consume,list) or len(consume)!=1 or not isinstance(consume[0],dict)
-                    or consume[0].get("type")!="coin" or consume[0].get("subType")!="spirit"
-                    or type(consume[0].get("count")) is not int or consume[0]["count"]!=cost
-                    or reply.get("give") not in (None,[])):
-                _fail(flow,"许愿出现非预期消耗或奖励回包，停止且不重发")
+            has_consume_detail=_validate_wish_effect_reply(flow,reply,cost)
             after=_read_current(flow,info,record_index,table,common)
             expected=dict(state["positions"]);expected[pos]=used+1
             prior_except={k:v for k,v in state["records"].items() if k!=key}
             after_except={k:v for k,v in after["records"].items() if k!=key}
-            if (after["identity"]!=identity or after["key"]!=key or after["positions"]!=expected
-                    or after["wallet"]!=state["wallet"] or after["spirit"]!=state["spirit"]-cost
-                    or prior_except!=after_except):
-                _fail(flow,"许愿次数、期次、钱包或灵魂变化不一致，停止且不重发")
+            if after["identity"]!=identity or after["key"]!=key:
+                _fail(flow,"许愿后存档或期次变化，停止且不重发")
+            if after["positions"]!=expected or prior_except!=after_except:
+                _fail(flow,"许愿后格位计数或往期记录与预期不符，停止且不重发")
+            if after["wallet"]!=state["wallet"]:
+                _fail(flow,"许愿后点券或元宝变化，停止且不重发")
+            if after["spirit"]!=state["spirit"]-cost:
+                _fail(flow,"许愿后实际灵魂扣除与官方费用不符（应扣%d，实扣%d），停止且不重发" %
+                      (cost,state["spirit"]-after["spirit"]))
+            if after["bag"]!=state["bag"]:
+                _fail(flow,"许愿后背包变化与仅扣灵魂预期不符，停止且不重发")
+            if not has_consume_detail:
+                print("[许愿池] 本次回包未列消耗明细，已通过存档回读核对次数、灵魂、点券、元宝与背包",flush=True)
             done+=1;spent+=cost;state=after
             print("[许愿池] %s已许愿%d/%d次，灵魂-%d" % (cell["pool"],used+1,target,cost),flush=True)
             if used+1<target:

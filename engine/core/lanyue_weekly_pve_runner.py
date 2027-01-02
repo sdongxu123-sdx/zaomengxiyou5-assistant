@@ -297,7 +297,13 @@ def run_tower(flow, info, record_index, rounds, *, target_layer="best", sleep=ti
         raise ValueError("镇妖塔：配置资料无效")
     import teacher_trial
 
+    initial_uid = info.get("uid")
+    initial_role = info.get("_id") or info.get("rid")
+    if initial_uid is not None and (type(initial_uid) not in (str,int) or not initial_uid):
+        _fail(flow, "镇妖塔当前存档身份格式异常，停止")
+
     def refresh():
+        nonlocal initial_uid, initial_role
         try:
             fresh = teacher_trial.enter(flow, record_index)
         except Exception:
@@ -306,6 +312,16 @@ def run_tower(flow, info, record_index, rounds, *, target_layer="best", sleep=ti
             _fail(flow, "刷新存档失败，停止且不重发")
         if not isinstance(fresh, dict) or not fresh.get("uid"):
             _fail(flow, "刷新存档回包格式异常，停止")
+        fresh_role = fresh.get("_id") or fresh.get("rid")
+        if type(fresh["uid"]) not in (str,int):
+            _fail(flow, "镇妖塔刷新后账号身份格式异常，停止且不重发")
+        if ((initial_uid is not None and fresh["uid"] != initial_uid)
+                or (initial_role is not None and fresh_role != initial_role)):
+            _fail(flow, "镇妖塔刷新后账号或存档身份变化，停止且不重发")
+        if initial_uid is None:
+            initial_uid = fresh["uid"]
+        if initial_role is None:
+            initial_role = fresh_role
         info.clear()
         info.update(fresh)
         return info
@@ -321,8 +337,19 @@ def run_tower(flow, info, record_index, rounds, *, target_layer="best", sleep=ti
     if target_layer not in ("current","best",*(str(i) for i in TOWER_LAYERS)):
         raise ValueError("镇妖塔：无效层段")
     goal = highest if target_layer=="best" else state["layer"] if target_layer=="current" else int(target_layer)
-    if goal > highest or state["index"] != -1 or (target_layer=="best" and state["layer"] != goal):
-        print("[镇妖塔] 层段未解锁、已有中途进度或未在最高纪录起点，跳过")
+    if goal > highest:
+        print("[镇妖塔] 所选层段未解锁：%s；服务器最高纪录%s，跳过，未开局" %
+              (tower_layer_name(goal), tower_layer_name(highest)))
+        return {"completed": 0, "battles": 0, "gains": {}}
+    if 0 <= state["index"] < TOWER_BATTLES - 1:
+        print("[镇妖塔] 当前%s已有中途进度（已完成%d/%d场），今日剩余免费次数%d；保留未完成进度，跳过，不切层" %
+              (tower_layer_name(state["layer"]), state["index"]+1, TOWER_BATTLES, state["count"]))
+        return {"completed": 0, "battles": 0, "gains": {}}
+    if state["index"] not in (-1, TOWER_BATTLES - 1):
+        _fail(flow, "镇妖塔当前进度格式异常，未确认整轮完成或起点，停止")
+    if target_layer=="best" and state["layer"] != goal:
+        print("[镇妖塔] 当前%s，最高纪录%s；已选最高纪录模式（不切层），未在最高纪录起点，跳过" %
+              (tower_layer_name(state["layer"]), tower_layer_name(goal)))
         return {"completed": 0, "battles": 0, "gains": {}}
     chosen = layers[str(goal)]
     totals, free = _inventory(current, flow)
@@ -334,15 +361,57 @@ def run_tower(flow, info, record_index, rounds, *, target_layer="best", sleep=ti
         print("[镇妖塔] 普通栏空位不足以保留该层段全部物品奖励，跳过，不自动出售")
         return {"completed": 0, "battles": 0, "gains": {}}
     wallet = _wallet(flow)
+    switched = reselected = 0
+
+    def select_step(step):
+        """Official client layer selection; never replay an uncertain write.
+
+        A terminal index is a completed five-battle round, not a mid-round
+        save. The reference client selects the same layer to start a fresh
+        round. This is not a quota reset or purchase: only the exact verified
+        -1 start state, unchanged quota/marker/bag/wallet may proceed.
+        """
+        nonlocal state, current, switched, reselected
+        same_group = (step == state["layer"])
+        stage = "同层重新选组" if same_group else "指定层段切层"
+        if (state["count"] <= 0 or state["index"] not in (-1, TOWER_BATTLES-1)
+                or step > state["target"]
+                or (same_group and state["index"] != TOWER_BATTLES-1)
+                or (not same_group and state["index"] != -1)):
+            _fail(flow, "镇妖塔选组前次数、层段或完成状态不符合要求，停止")
+        before_items = totals.copy()
+        before_runes = copy.deepcopy(runes_before)
+        _same_wallet(flow, wallet, stage+"前")
+        result = _read(flow, "scene.demonTowerHandler.switchToLayer", {"layer":step},
+                       stage+"回包未确认，停止且不重发")
+        _no_consume(flow, result, stage)
+        if result.get("give") not in (None, []) or result.get("drops") not in (None, []):
+            _fail(flow, stage+"出现意外奖励回包，停止且不重发")
+        _same_wallet(flow, wallet, stage)
+        fresh_info = refresh()
+        fresh = _tower_state(fresh_info, flow)
+        if fresh != dict(state, layer=step, index=-1):
+            _fail(flow, stage+"后未到起点或层段、免费次数、重置标记发生变化，停止且不重发")
+        if (_inventory(fresh_info, flow) != (before_items, free)
+                or _rune_bag(fresh_info, flow) != (before_runes, rune_max)):
+            _fail(flow, stage+"后背包物品、灵符或容量发生变化，停止且不重发")
+        _same_wallet(flow, wallet, stage+"核验后")
+        current, state = fresh_info, fresh
+        if same_group:
+            reselected += 1
+            print("[镇妖塔] %s此前五场已全部通关；同层重新选组已确认到起点，免费次数仍%d，不购买、不重置次数" %
+                  (tower_layer_name(step), state["count"]))
+        else:
+            switched += 1
+            print("[镇妖塔] 已核对切换至%s起点，免费次数仍%d" % (tower_layer_name(step), state["count"]))
+
+    # Explicit target only: normalize the completed group to a verified
+    # fresh start before the existing stepwise selection. No mid-round reset.
+    if state["layer"] != goal and state["index"] == TOWER_BATTLES-1:
+        select_step(state["layer"])
     while state["layer"] != goal:
         step = state["layer"] + (1 if goal > state["layer"] else -1)
-        result = _read(flow, "scene.demonTowerHandler.switchToLayer", {"layer":step}, "切层未确认，停止")
-        _no_consume(flow,result,"切层")
-        _same_wallet(flow,wallet,"切层")
-        fresh = _tower_state(refresh(),flow)
-        if fresh != dict(state,layer=step):
-            _fail(flow,"切层后进度、次数或重置标记变化，停止")
-        state = fresh
+        select_step(step)
     completed = 0
     total_items, total_runes = Counter(), Counter()
     for number in range(rounds):
@@ -353,8 +422,8 @@ def run_tower(flow, info, record_index, rounds, *, target_layer="best", sleep=ti
             print("[镇妖塔] 次数不足，已停止")
             break
         if number:
-            if (state["layer"], state["index"]) != (goal, -1):
-                print("[镇妖塔] 上一轮后进度不在目标层段的起点；提前停止，不切层")
+            if state["layer"] != goal or state["index"] not in (-1, TOWER_BATTLES-1):
+                print("[镇妖塔] 上一轮后服务器推进层段或进度不符合目标；提前停止，不切层")
                 break
             chosen = layers[str(goal)]
             if rune_max - len(runes_before) < chosen["required_runes"] or not _has_room(
@@ -362,6 +431,8 @@ def run_tower(flow, info, record_index, rounds, *, target_layer="best", sleep=ti
                 print("[镇妖塔] 剩余背包空位不足；提前停止，不自动出售")
                 break
             _same_wallet(flow, wallet, "下一轮开始前")
+        if state["index"] == TOWER_BATTLES-1:
+            select_step(goal)
         items_before, rune_before = totals.copy(), copy.deepcopy(runes_before)
         round_items, round_runes = Counter(), Counter()
         for battle in range(TOWER_BATTLES):
@@ -431,11 +502,13 @@ def run_tower(flow, info, record_index, rounds, *, target_layer="best", sleep=ti
         print("[镇妖塔·%s] 完成第%d轮5场；奖励：%s；今日剩余免费次数%d；当前%s（%s），最高纪录所在层段%s" % (
             tower_layer_name(goal), completed, rewards, state["count"],
             tower_layer_name(state["layer"]), progress, tower_layer_name(state["target"])))
-        if (state["layer"], state["index"]) != (goal, -1) and completed < rounds:
-            print("[镇妖塔] 本轮已完成，服务器保留末场或推进层段；不盲目开启下一轮。")
+        if state["layer"] != goal and completed < rounds:
+            print("[镇妖塔] 本轮已完成，服务器已推进层段；保留当前记录，不跨层开启下一轮。")
             break
-    print("[镇妖塔] 结束：完成%d轮，共%d场；今日剩余免费次数%d，未购买、未切层" % (
-        completed, completed * TOWER_BATTLES, state["count"]))
+    print("[镇妖塔] 结束：完成%d轮，共%d场；今日剩余免费次数%d；%s，%s，未购买、未重置次数" % (
+        completed, completed * TOWER_BATTLES, state["count"],
+        "逐段切层%d次" % switched if switched else "未跨层",
+        "同层重新选组%d次" % reselected if reselected else "未重新选组"))
     return {"completed": completed, "battles": completed * TOWER_BATTLES,
             "items": dict(sorted(total_items.items())), "runes": dict(sorted(total_runes.items()))}
 
@@ -515,21 +588,31 @@ def _man_state(info, flow=None):
     return {"remain": remain, "marker": marker, "day": day}
 
 
+def _manhuang_record_state(dungeon, mid, flow=None):
+    """Validate first-clear evidence, accepting the same count shapes as first-clear."""
+    from lanyue_first_clear import stage_state
+    if not isinstance(dungeon, dict):
+        _fail(flow, "蛮荒通关资料缺失，停止")
+    key = str(mid)
+    if key in dungeon and mid in dungeon:
+        if (dungeon[key] != dungeon[mid]
+                or stage_state({key: dungeon[key]}, mid) != stage_state({key: dungeon[mid]}, mid)):
+            _fail(flow, "蛮荒同关卡的通关记录冲突，停止")
+    present = key in dungeon or mid in dungeon
+    row = dungeon.get(key, dungeon.get(mid))
+    state = stage_state({key: row} if present else {}, mid)
+    if state == "invalid":
+        _fail(flow, "蛮荒通关记录格式异常，停止")
+    return state
+
+
 def _choose_manhuang(info, p, flow=None):
     dungeon = info.get("dungeon")
     if not isinstance(dungeon, dict):
         _fail(flow, "蛮荒通关资料缺失，停止")
     target = None
     for multi in MULTI_IDS:
-        record = dungeon.get(str(multi))
-        if record is None:
-            continue
-        if not isinstance(record, dict):
-            _fail(flow, "蛮荒通关记录格式异常，停止")
-        passed = record.get("passNum", 0)
-        if type(passed) is not int or passed < 0:
-            _fail(flow, "蛮荒通关次数格式异常，停止")
-        if passed > 0:
+        if _manhuang_record_state(dungeon, multi, flow) == "cleared":
             target = multi
     return p["stages"][str(target)] if target is not None else None
 
@@ -581,18 +664,14 @@ def run_manhuang(flow, info, record_index, rounds, *, sleep=time.sleep, policy=N
     if state["remain"] > p["max"]:
         _fail(flow, "蛮荒共享宝箱次数超过官方上限，停止")
     chosen = _choose_manhuang(current, p, flow)
-    if chosen is None:
-        print("[蛮荒·单人版] 没有已通关的官方关卡记录，跳过")
-        return {"completed": 0, "gains": {}}
     if target_mid is not None:
-        selected = current["dungeon"].get(str(target_mid))
-        passed = selected.get("passNum", 0) if isinstance(selected, dict) else 0
-        if type(passed) is not int or passed < 0:
-            _fail(flow, "所选蛮荒关卡的通关记录格式异常，未开局")
-        if passed <= 0:
-            print("[蛮荒·单人版] 所选关卡“%s”尚无通关记录，未开局；请先在游戏内通关，不自动切换其他关卡" % p["stages"][str(target_mid)]["name"])
+        if _manhuang_record_state(current["dungeon"], target_mid, flow) != "cleared":
+            print("[蛮荒·单人版] 所选关卡“%s”尚无通关记录，未开局；请先在「一键刷图 → 副本首通」完成对应首通或在游戏内通关，不自动切换其他关卡" % p["stages"][str(target_mid)]["name"])
             return {"completed": 0, "gains": {}}
         chosen = p["stages"][str(target_mid)]
+    elif chosen is None:
+        print("[蛮荒·单人版] 没有已通关的官方关卡记录，跳过")
+        return {"completed": 0, "gains": {}}
     totals, free = _inventory(current, flow)
     if not _has_room(chosen["classes"], totals, free, flow):
         print("[蛮荒·单人版] 普通背包空位不足以保留该关全部配置奖励，跳过，不自动出售")

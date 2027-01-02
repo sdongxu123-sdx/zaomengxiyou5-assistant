@@ -28,6 +28,7 @@ WALLET = "connector.roleHandler.getUserInfo"
 BEGIN = "scene.demonTowerHandler.beginChallenge"
 END = "scene.demonTowerHandler.endChallenge"
 RUNES = "scene.demonTowerHandler.getReward"
+SELECT = "scene.demonTowerHandler.switchToLayer"
 CREATE = "scene.copyHandler.createSinglePlayerCopy"
 CHEST = "scene.copyHandler.getDungeonTreasureDrop"
 REWARD = "scene.copyHandler.getDungeonTreasureReward"
@@ -120,10 +121,23 @@ class FakeTowerFlow(FakeBase):
         common = self.common(route, params)
         if common is not None:
             return common
-        name = {BEGIN: "begin", END: "end", RUNES: "reward"}[route]
+        name = {BEGIN: "begin", END: "end", RUNES: "reward", SELECT: "select"}[route]
         failed = self.failure(name)
         if failed is not None:
             return failed
+        if name == "select":
+            cur=self.info["demonTower"]["cur"]
+            target=params.get("layer")
+            if set(params)!={"layer"} or type(target) is not int:
+                raise AssertionError("bad layer selection")
+            if target==cur["layer"] and cur["index"]!=4:
+                raise AssertionError("same-group reselect requires completed terminal")
+            if target!=cur["layer"] and (cur["index"]!=-1 or abs(target-cur["layer"])!=1):
+                raise AssertionError("cannot discard progress or jump groups")
+            cur.update(layer=target,index=-1)
+            if name in self.hooks:
+                self.hooks[name](self)
+            return self.reply(name)
         if name == "begin":
             if params != {"type": 0}:
                 raise AssertionError("bad tower begin")
@@ -217,11 +231,11 @@ class FakeManFlow(FakeBase):
         return self.reply(name)
 
 
-def run_tower(flow, rounds=1, slot=0, policy=None):
+def run_tower(flow, rounds=1, slot=0, policy=None, target_layer="best"):
     sleeps = []
     with redirect_stdout(io.StringIO()):
         result = weekly.run_tower(flow, flow.info, slot, rounds, sleep=sleeps.append,
-                                  policy=TOWER_POLICY if policy is None else policy)
+                                  policy=TOWER_POLICY if policy is None else policy, target_layer=target_layer)
     return result, sleeps
 
 
@@ -575,7 +589,10 @@ class TowerBehaviorTests(unittest.TestCase):
                 self.assertTrue(flow.halted)
 
     def test_confirmed_five_battles_with_terminal_or_unlocked_progress(self):
-        for cur, target in (({"layer":3,"index":4}, 3), ({"layer":4,"index":-1}, 4)):
+        # Same-group terminal records allow a distinct next requested round;
+        # automatic progression to another group still never crosses back.
+        for cur, target, done, selects in (({"layer":3,"index":4}, 3, 2, 1),
+                                          ({"layer":4,"index":-1}, 4, 1, 0)):
             with self.subTest(cur=cur, target=target):
                 flow = FakeTowerFlow()
                 def advance(f):
@@ -584,9 +601,157 @@ class TowerBehaviorTests(unittest.TestCase):
                         f.info["demonTower"]["bestRecord"]["layer"] = target
                 flow.hooks["reward"] = advance
                 result, _ = run_tower(flow, 2)
-                self.assertEqual((result["completed"], result["battles"], flow.info["demonTower"]["count"]), (1,5,2))
-                self.assertEqual([flow.count(r) for r in (BEGIN, END, RUNES)], [5,5,5])
+                self.assertEqual((result["completed"], result["battles"], flow.info["demonTower"]["count"]),
+                                 (done, done*5, 3-done))
+                self.assertEqual([flow.count(r) for r in (BEGIN, END, RUNES, SELECT)], [done*5]*3+[selects])
                 self.assertFalse(flow.halted)
+
+    def test_completed_highest_group_with_new_free_attempt_no_false_skip(self):
+        # Jan 2 real logs: the previous full round finished group 16 (151–155),
+        # later current/explicit modes had free count but refused index=4.
+        from my_daily_execution import classify_task_output
+        for goal in ("16","current","best"):
+            with self.subTest(goal=goal):
+                flow=FakeTowerFlow(count=1)
+                flow.info["demonTower"].update(cur={"layer":16,"index":4},bestRecord={"layer":16})
+                guard=TaskFlow(flow,{},flow.uid)
+                output=io.StringIO()
+                with redirect_stdout(output):
+                    result=weekly.run_tower(guard,flow.info,0,1,target_layer=goal,sleep=lambda _:None,policy=TOWER_POLICY)
+                # Four is the completed previous round, not a partly completed round.
+                self.assertEqual(result["completed"],1)
+                self.assertEqual(flow.count(SELECT),1)
+                self.assertEqual(next(p for r,p in flow.requests if r==SELECT),{"layer":16})
+                self.assertLess(next(i for i,(r,_) in enumerate(flow.requests) if r==SELECT),
+                                next(i for i,(r,_) in enumerate(flow.requests) if r==BEGIN))
+                self.assertEqual([flow.count(r) for r in (BEGIN, END, RUNES)],[5,5,5])
+                self.assertEqual(flow.info["demonTower"]["count"],0)
+                self.assertEqual(flow.wallet,{"ticket":88,"yuanbao":77})
+                self.assertIn("同层重新选组已确认到起点",output.getvalue())
+                self.assertEqual(classify_task_output(output.getvalue(),guard.writes,guard.errors,guard.skips)["status"],"complete")
+
+    def test_terminal_select_never_repeats_or_starts_after_unconfirmed_state(self):
+        # Any failure, unchanged terminal, quota/currency/marker or bag drift
+        # must prevent all new challenges; no automatic reselect retry.
+        mutations=(
+            lambda f:f.info["demonTower"]["cur"].update(index=4),
+            lambda f:f.info["demonTower"].update(count=0),
+            lambda f:f.info["demonTower"]["bestRecord"].update(layer=15),
+            lambda f:f.info["everyDaySetting"].update(demonTowerResetTime=1797724800001),
+            lambda f:f.info["bag"]["item"]["existing"].update(count=3),
+            lambda f:f.info["bag"]["rune"].update(new={"id":"333333"}),
+            lambda f:f.wallet.update(ticket=87),
+        )
+        for mutate in mutations:
+            with self.subTest(mutate=mutations.index(mutate)):
+                flow=FakeTowerFlow(count=1)
+                flow.info["demonTower"].update(cur={"layer":16,"index":4},bestRecord={"layer":16})
+                flow.hooks["select"]=mutate
+                with self.assertRaises(RuntimeError):
+                    run_tower(flow,target_layer="current")
+                self.assertEqual([flow.count(r) for r in (SELECT,BEGIN,END,RUNES)],[1,0,0,0])
+                self.assertTrue(flow.halted)
+        for kind in ("code","transport","malformed","consume"):
+            with self.subTest(kind=kind):
+                flow=FakeTowerFlow(count=1)
+                flow.info["demonTower"]["cur"]["index"]=4
+                if kind=="consume":
+                    flow.consume["select"]=[{"count":1}]
+                else:
+                    flow.errors["select"]=kind
+                with self.assertRaises(RuntimeError):
+                    run_tower(flow,target_layer="current")
+                self.assertEqual([flow.count(r) for r in (SELECT,BEGIN,END,RUNES)],[1,0,0,0])
+                self.assertTrue(flow.halted)
+
+    def test_terminal_or_mid_progress_protections_before_selection(self):
+        from my_daily_execution import classify_task_output
+        for index,count,goal,rune_max,reason in ((4,0,"current",10,"次数不足"),
+                                               (2,1,"current",10,"已有中途进度"),
+                                               (4,1,"4",10,"层段未解锁"),
+                                               (4,1,"current",4,"灵符背包空位不足")):
+            with self.subTest(index=index,count=count,goal=goal,rune_max=rune_max):
+                flow=FakeTowerFlow(count=count,rune_max=rune_max)
+                flow.info["demonTower"]["cur"]["index"]=index
+                guard=TaskFlow(flow,{},flow.uid)
+                output=io.StringIO()
+                with redirect_stdout(output):
+                    result=weekly.run_tower(guard,flow.info,0,1,target_layer=goal,sleep=lambda _:None,policy=TOWER_POLICY)
+                self.assertEqual(result["completed"],0)
+                self.assertIn(reason,output.getvalue())
+                self.assertEqual([flow.count(r) for r in (SELECT,BEGIN,END,RUNES)],[0,0,0,0])
+                status=classify_task_output(output.getvalue(),guard.writes,guard.errors,guard.skips)["status"]
+                self.assertEqual(status,"failed" if "背包" in reason else "skipped")
+
+    def test_all_modes_preserve_real_mid_round_and_do_not_select(self):
+        from my_daily_execution import classify_task_output
+        for goal in ("best","current","16","15"):
+            for index in (0,1,2,3):
+                with self.subTest(goal=goal,index=index):
+                    flow=FakeTowerFlow(count=1)
+                    flow.info["demonTower"].update(cur={"layer":16,"index":index},bestRecord={"layer":16})
+                    guard=TaskFlow(flow,{},flow.uid)
+                    output=io.StringIO()
+                    with redirect_stdout(output):
+                        result=weekly.run_tower(guard,flow.info,0,1,target_layer=goal,sleep=lambda _:None,policy=TOWER_POLICY)
+                    self.assertEqual(result["completed"],0)
+                    self.assertEqual([flow.count(r) for r in (SELECT,BEGIN,END,RUNES)],[0,0,0,0])
+                    self.assertEqual(flow.info["demonTower"]["cur"]["index"],index)
+                    self.assertIn("已有中途进度（已完成%d/5场）" % (index+1),output.getvalue())
+                    self.assertEqual(classify_task_output(output.getvalue(),guard.writes,guard.errors,guard.skips)["status"],"skipped")
+
+    def test_explicit_unlocked_different_layer_from_verified_start_selects_only_needed_steps(self):
+        flow=FakeTowerFlow(count=1)
+        flow.info["demonTower"]["cur"]["layer"]=1
+        result,_=run_tower(flow,target_layer="3")
+        self.assertEqual(result["completed"],1)
+        self.assertEqual([p for r,p in flow.requests if r==SELECT],[{"layer":2},{"layer":3}])
+        self.assertEqual([flow.count(r) for r in (BEGIN,END,RUNES)],[5,5,5])
+        self.assertEqual(flow.info["demonTower"]["count"],0)
+
+    def test_explicit_terminal_switches_only_after_verified_reselection(self):
+        for goal, expected in (("15", [16,15]), ("14", [16,15,14])):
+            with self.subTest(goal=goal):
+                flow=FakeTowerFlow(count=1)
+                flow.info["demonTower"].update(cur={"layer":16,"index":4},bestRecord={"layer":16})
+                result,_=run_tower(flow,target_layer=goal)
+                self.assertEqual(result["completed"],1)
+                self.assertEqual([p["layer"] for r,p in flow.requests if r==SELECT],expected)
+                self.assertEqual([flow.count(r) for r in (BEGIN,END,RUNES)],[5,5,5])
+                self.assertEqual(flow.info["demonTower"]["count"],0)
+                self.assertEqual(flow.wallet,{"ticket":88,"yuanbao":77})
+                self.assertLess(max(i for i,(r,_) in enumerate(flow.requests) if r==SELECT),
+                                next(i for i,(r,_) in enumerate(flow.requests) if r==BEGIN))
+
+    def test_explicit_terminal_identity_change_blocks_further_write(self):
+        for field,value in (("uid","other-account"),("_id","other-save")):
+            with self.subTest(field=field):
+                flow=FakeTowerFlow(count=1)
+                flow.info["demonTower"].update(cur={"layer":16,"index":4},bestRecord={"layer":16})
+                flow.hooks["select"]=lambda f:f.info.update({field:value})
+                with self.assertRaisesRegex(RuntimeError,"身份变化"):
+                    run_tower(flow,target_layer="15")
+                self.assertEqual([p["layer"] for r,p in flow.requests if r==SELECT],[16])
+                self.assertEqual([flow.count(r) for r in (BEGIN,END,RUNES)], [0,0,0])
+
+    def test_best_mode_never_crosses_current_layer_even_if_already_finished(self):
+        for index in (-1,4):
+            with self.subTest(index=index):
+                flow=FakeTowerFlow(count=1)
+                flow.info["demonTower"]["cur"].update(layer=2,index=index)
+                result,_=run_tower(flow,target_layer="best")
+                self.assertEqual(result["completed"],0)
+                self.assertEqual([flow.count(r) for r in (SELECT,BEGIN,END,RUNES)],[0,0,0,0])
+
+    def test_terminal_selection_transport_loss_halts_taskflow_without_replay(self):
+        flow=FakeTowerFlow(count=1)
+        flow.info["demonTower"]["cur"]["index"]=4
+        flow.errors["select"]="transport"
+        guard=TaskFlow(flow,{},flow.uid)
+        with redirect_stdout(io.StringIO()),self.assertRaises(BatchFatal):
+            weekly.run_tower(guard,flow.info,0,1,target_layer="current",sleep=lambda _:None,policy=TOWER_POLICY)
+        self.assertTrue(guard.halted)
+        self.assertEqual([flow.count(r) for r in (SELECT,BEGIN,END,RUNES)],[1,0,0,0])
 
     def test_changed_existing_rune_is_rejected(self):
         flow = FakeTowerFlow(initial_runes={"old": {"id": "333333", "count": 1}})
@@ -649,6 +814,48 @@ class ManhuangBehaviorTests(unittest.TestCase):
                 self.assertEqual([flow.count(r) for r in (CREATE, CHEST, REWARD, FINISH)], [0, 0, 0, 0])
                 self.assertEqual(sleeps, [])
                 self.assertFalse(flow.halted)
+
+    def test_explicit_uncleared_stage_reports_exact_verified_skip(self):
+        from my_daily_execution import classify_task_output
+        for records in ({"1400101": {"passNum": 1}, "1400103": {"passNum": 0}},
+                        {"1400101": {"passNum": 1}}, {}, {1400103: {"passNum": "0"}}):
+            with self.subTest(records=records):
+                flow = FakeManFlow()
+                flow.info["dungeon"] = records
+                guard = TaskFlow(flow, {}, flow.uid)
+                log = io.StringIO()
+                with redirect_stdout(log):
+                    result = weekly.run_manhuang(guard, flow.info, 0, 2, sleep=lambda _:None,
+                                                 policy=MAN_POLICY, target_mid=1400103)
+                self.assertEqual(result, {"completed": 0, "gains": {}})
+                self.assertEqual([flow.count(r) for r in (CREATE, CHEST, REWARD, FINISH)], [0,0,0,0])
+                self.assertEqual(guard.writes, 0)
+                status=classify_task_output(log.getvalue(),guard.writes,guard.errors,guard.skips)
+                self.assertEqual(status["status"],"skipped",status)
+                self.assertIn("离线周常2",status["message"])
+                self.assertIn("副本首通",status["message"])
+
+    def test_explicit_pass_record_shapes_do_not_mistake_valid_clear_for_missing(self):
+        for dungeon in ({"1400103":{"passNum":"2"}},{1400103:{"passNum":2}}):
+            with self.subTest(dungeon=dungeon):
+                flow=FakeManFlow()
+                flow.info["dungeon"]=dungeon
+                result,_=run_man(flow,target_mid=1400103)
+                self.assertEqual(result,{"completed":1,"gains":{MAT:2}})
+                self.assertEqual([p["mid"] for r,p in flow.requests if r==CREATE],[1410103])
+
+    def test_malformed_or_conflicting_selected_record_fails_before_write(self):
+        for dungeon in ({"1400103":[]},{"1400103":{"passNum":"wrong"}},
+                        {"1400103":{"passNum":True}},{1400103:{"passNum":-1}},
+                        {"1400103":{"passNum":0},1400103:{"passNum":1}},
+                        {"1400103":{"passNum":1},1400103:{"passNum":True}}):
+            with self.subTest(dungeon=dungeon):
+                flow=FakeManFlow()
+                flow.info["dungeon"]=dungeon
+                with self.assertRaises(RuntimeError):
+                    run_man(flow,target_mid=1400103)
+                self.assertEqual([flow.count(r) for r in (CREATE,CHEST,REWARD,FINISH)],[0,0,0,0])
+                self.assertTrue(flow.halted)
 
     def test_invalid_explicit_stage_is_rejected_before_any_request(self):
         flow = FakeManFlow()

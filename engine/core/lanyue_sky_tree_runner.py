@@ -10,8 +10,7 @@ ENTRIES = (700101, 700201, 700301)
 BOSSES = {700101: 700102, 700201: 700202, 700301: 700302}
 MAX_ROUNDS = 2
 SLEEP = 1.2
-# 场景只放行天树王官方掉落中出现的经验/宠物经验资源；未知货币、羽毛或装备不猜拾取规则。
-NON_ITEM_DROPS = frozenset(("exp", "petAttr"))
+# 场景的非物品资源由官方掉落表建立白名单，绝不拾取。
 
 
 def _fail(flow, message):
@@ -66,7 +65,7 @@ def _policy_from_tables(dungeons, drops, props):
                     or br.get("consume_type") != "-1"
                     or br.get("consume_count") != -1):
                 raise ValueError
-            classes = {}
+            classes, scene_resources = {}, set()
             for token in (x.strip() for x in (str(er.get("dropId") or "") + ";" + str(br.get("dropId") or "")).split(";") if x.strip()):
                 for did in (x.strip() for x in token.split(",")):
                     if did in ("", "-1"):
@@ -76,6 +75,23 @@ def _policy_from_tables(dungeons, drops, props):
                     drop = drops[did]
                     if drop.get("id") != int(did) or drop.get("type") not in (0, 1):
                         raise ValueError
+                    # ObjectType 声明角色经验及灵魂为 coin.exp / coin.spirit。
+                    # 场景返回这些合法非物品资源时，应识别并跳过，绝不发送拾取。
+                    for field in ("exp", "spirit"):
+                        value = str(drop.get(field) or "0")
+                        if value.isascii() and value.isdigit() and int(value) > 0:
+                            scene_resources.add(("coin", field))
+                            if field == "exp":
+                                # 旧版开局回包也会仅返回 type=exp（没有 subType）。
+                                scene_resources.update((("exp", None), ("exp", "exp")))
+                    pet_exp = str(drop.get("petEXP") or "0")
+                    if pet_exp.isascii() and pet_exp.isdigit() and int(pet_exp) > 0:
+                        scene_resources.add(("petAttr", "petEXP"))
+                    # 前两档的官方 featherId 是独立羽毛资源，并非背包物品。
+                    for feather in str(drop.get("featherId") or "-1").split(";"):
+                        feather = feather.strip()
+                        if feather.isascii() and feather.isdigit() and int(feather) > 0:
+                            scene_resources.add(("feather", feather))
                     raw = drop.get("itemId")
                     if not isinstance(raw, str):
                         raise ValueError
@@ -99,7 +115,7 @@ def _policy_from_tables(dungeons, drops, props):
             stages.append({
                 "mid": entry, "name": str(er["name"]), "boss_mid": boss,
                 "boss_name": str(br["name"]), "rewards": frozenset(classes),
-                "classes": classes,
+                "classes": classes, "scene_resources": frozenset(scene_resources),
             })
         return {"daily_max": MAX_ROUNDS, "stages": stages}
     except (KeyError, TypeError, ValueError, AttributeError):
@@ -227,7 +243,7 @@ def _gain(drop, flow=None):
     return count
 
 
-def _picks(drops, stage, flow):
+def _picks(drops, stage, flow, scene_mid=None):
     if drops is None:
         return []
     if not isinstance(drops, list):
@@ -236,11 +252,19 @@ def _picks(drops, stage, flow):
     for ordinal, drop in enumerate(drops):
         if not isinstance(drop, dict):
             _fail(flow, "场景掉落项格式异常，停止")
-        kind = drop.get("type")
-        if kind in NON_ITEM_DROPS:
+        kind, subtype = drop.get("type"), drop.get("subType")
+        # 不领取经验、灵魂或羽毛，只允许已证实的官方资源表示。
+        # 非物品仍留在原始数组里，不能改变其他实际掉落的索引。
+        if (isinstance(kind, str) and (subtype is None or type(subtype) in (str, int))
+                and (kind, None if subtype is None else str(subtype)) in stage.get("scene_resources", ())):
+            _gain(drop, flow)  # 不以资源回包放宽现有数量有效性和物品入包校验。
             continue
-        if kind != "item" or str(drop.get("subType")) not in stage["rewards"]:
-            _fail(flow, "出现未识别的场景掉落，停止且不拾取")
+        if kind != "item" or str(subtype) not in stage["rewards"]:
+            # 只显示必要的类型/编号，不倾倒服务器整个回包。
+            label = lambda value: repr(value)[:48] if type(value) in (str, int) else "<格式异常>"
+            _fail(flow, "出现未识别的场景掉落，停止且不拾取（关卡 %s，掉落序号 %d，类型 %s，子类型 %s）"
+                  % (scene_mid if scene_mid is not None else stage["mid"], ordinal,
+                     label(kind), label(subtype)))
         position = drop.get("dropIndex", ordinal)
         if type(position) is not int or position < 0:
             _fail(flow, "掉落索引格式异常，停止")
@@ -366,7 +390,7 @@ def run(flow, info, record_index, stage, rounds, *, sleep=time.sleep, policy=Non
         xor = server_rnd ^ rnd
         _same_wallet(flow, baseline, "入口开局")
         attempt_gains, attempt_reported = Counter(), Counter()
-        pickup(_picks(created.get("drops"), chosen, flow), xor, rnd, chosen, attempt_gains)
+        pickup(_picks(created.get("drops"), chosen, flow, chosen["mid"]), xor, rnd, chosen, attempt_gains)
 
         brnd = random.randint(0, 9999)
         boss_created = _read(flow, "scene.copyHandler.createSinglePlayerCopy",
@@ -377,7 +401,7 @@ def run(flow, info, record_index, stage, rounds, *, sleep=time.sleep, policy=Non
             _fail(flow, "首领房开局回包随机数异常，停止且不结算")
         boss_xor = boss_rnd ^ brnd
         _same_wallet(flow, baseline, "首领房开局")
-        pickup(_picks(boss_created.get("drops"), chosen, flow), boss_xor, brnd, chosen, attempt_gains)
+        pickup(_picks(boss_created.get("drops"), chosen, flow, chosen["boss_mid"]), boss_xor, brnd, chosen, attempt_gains)
 
         finished = _read(flow, "scene.copyHandler.finishSingleCopy",
                          {"win": 1, "rnd": boss_xor, "star": 3}, "首领房结算未成功或回包异常，停止且不重发")

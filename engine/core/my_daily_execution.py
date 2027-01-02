@@ -57,6 +57,11 @@ def is_expected_skip(message):
     # Advanced elite requires a verified first-clear record before repetition.
     if re.fullmatch(r"(?:\[真实\] )?\[绝煞\]\s*绝煞尚未首通，跳过(?:；请先在一键绝煞中核对首通记录)?", msg):
         return True
+    # An explicit Manhuang choice may be valid but not yet cleared. This
+    # exact runner message follows a validated save read; never treat a
+    # generic missing/unknown record or an arbitrary "skip" as success.
+    if re.fullmatch(r"(?:\[真实\] )?\[(?:上古)?蛮荒·单人版\] 所选关卡“[^”\r\n]+”尚无通关记录，未开局；请先在(?:游戏内通关|「一键刷图 → 副本首通」完成对应首通或在游戏内通关)，不自动切换其他关卡", msg):
+        return True
     for pattern, zero_allowed in _QUOTA_SKIP_PATTERNS:
         match=pattern.fullmatch(msg)
         if match:
