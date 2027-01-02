@@ -1,15 +1,15 @@
 {
-  "tag_name": "v1.0-build11065",
+  "tag_name": "v1.0-build11071",
   "draft": false,
   "prerelease": false,
-  "body": "v1.0 补丁：修复上古蛮荒未首通误报、天树王合法掉落资源识别、许愿池消费回包兼容与实扣核对；镇妖塔三种选层方式支持已完成层段续打，指定层段可核验逐段切换，保留中途进度。1595 项离线回归通过；原有账号、存档及方案保留。Android 安装签名与原版一致。",
-  "published_at": "2027-01-02T05:15:00Z",
+  "body": "**【Android · build 11071】修复副本首通与一键刷图，并完善 BOSS 自定义输出。**\n\n- 绝煞及同类高级精英关卡不再用配置表推荐战力在本地拦截；保留存档身份、前置、次数、钱包等核对，以服务端回包与存档回读为准。\n- 副本支持首通后继续挑战已有免费额度的重复场次，也可对已通关副本仅执行重复；未首通且未勾选首通时不会用预设胜利代替首次战斗。每场单独确认，额度用尽或结果未确认时保留实际完成数并停止，不自动重发。\n- 世界 BOSS、联盟 BOSS 新增“固定伤害”模式：成功提交的每个伤害包均为填写的正整数，不经面板模型、随机倍率或达标挂机切换。自定义期望模式明确为随机区间：以填写的每秒期望值为中心，每包为 25%～175%，不是固定值。需先在界面主动选择“固定伤害”并填写目标值。\n- 保留账号、存档、方案等既有内容。**1,614 项离线回归通过。** Android 安装签名与既有版本一致，可覆盖升级。\n\n如实说明：副本首通、重复刷图及联盟固定输出已做协议离线验证，尚未逐个在正式服完成写入验收；世界 BOSS 固定模式已用测试账号在正式服确认提交被接受且服务器累计计伤按固定值增长。结算奖励与排行结果以实际服务器回读为准。原有角色面板、随机自定义、达标挂机等策略仍保留。",
+  "published_at": "2027-01-02T06:23:21Z",
   "assets": [
     {
       "name": "Lanyue-Android.apk",
-      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11065/Lanyue-Android.apk",
-      "digest": "sha256:a98426a409d5080fcd5bf0c917caa0772f7029793e49cdf6f60b9771e04c7f34",
-      "size": 36549895
+      "browser_download_url": "https://github.com/sdongxu123-sdx/zaomengxiyou5-assistant/releases/download/v1.0-build11071/Lanyue-Android.apk",
+      "digest": "sha256:f97ca655cb14ec14b4d74095e1ec7e74485581be0567a2187998b275c8762c9f",
+      "size": 36553991
     }
   ]
 }
