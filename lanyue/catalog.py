@@ -2084,6 +2084,12 @@ _timing_visible = {
     'RUN_FREE_MAZE': [{'key':'action','in':['auto','play']}],
     'RUN_ELITE_FREE': [{'key':'mode','in':['card','stone']}],
 }
+# Field-specific visibility: the unified Beast Realm view offers first-clear,
+# repeat challenge and sweep; only show waiting controls for the selected path.
+_dungeon_timing_visible = {
+    ('RUN_PET_PVE_DAILY','round_seconds'): [{'key':'mode','in':['manual','first','first_then_manual','first_then_sweep']}],
+    ('RUN_PET_PVE_DAILY','sweep_round_seconds'): [{'key':'mode','in':['sweep','first_then_sweep']}],
+}
 for _key, _timings in TIMINGS.items():
     for _field, _title, _default, _minimum, _, _attr in _timings:
         _ms = _field.endswith('_ms')
@@ -2091,8 +2097,19 @@ for _key, _timings in TIMINGS.items():
         _hint = f'默认 {_default} {_unit}。只调整工作台等待时间，不改变游戏限制。'
         if _field == 'layer_limit':
             _hint = '游戏冷却按服务器计时。剩余时间超过上限就保留进度并停止；填 0 表示遇到冷却不等待。'
+        _visible = _dungeon_timing_visible.get((_key,_field), _timing_visible.get(_key))
+        if _field == 'round_ms' and _key in ('RUN_ELITE_FREE','RUN_ADVANCED_ELITE'):
+            _visible = None
+            _hint = '默认 1200 毫秒（1.2 秒）。只调整已核对完成后的轮次节奏，保留原有结算与回读等待。'
+        if _field == 'settle_extra_seconds':
+            if _key == 'RUN_ADVANCED_ELITE':
+                _visible = [{'key':'mode','in':['manual','card','stone']}]
+                _hint = '仅通关固定等待 25 秒，拾取/翻牌固定结算等待 1.2 秒。此项为额外等待，默认 0 秒，保留原有等待和核对。'
+            elif _key == 'RUN_ELITE_FREE':
+                _visible = [{'key':'mode','in':['manual']}]
+                _hint = '仅通关固定等待 2 秒。此项为额外等待，默认 0 秒，保留原有等待和核对。'
         TASKS[_key]['options'].append(_number(_field, _title, _default, _minimum,
-            60000 if _ms else 600, 1, _unit, _hint, visible_if=_timing_visible.get(_key)))
+            60000 if _ms else 600, 1, _unit, _hint, visible_if=_visible))
 
 
 BOSS_KEYS = frozenset(k for k in TASKS if k.startswith("RUN_ACT_X") and k!="RUN_ACT_XINGTIAN") | {"RUN_ACT_DRAGON","RUN_ACT_FIGHT_GM","RUN_ACT_CHRISTMAS"}

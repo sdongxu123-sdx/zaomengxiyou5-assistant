@@ -2662,14 +2662,14 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
     if(hit.hasAttribute('data-add-row'))$('[data-add-id]').focus({preventScroll:true});
     return true;
   }
-  const eliteLabel={stage:'起始关卡',end:'目标关卡',times:'每关次数',mode:'执行方式'};
+  const eliteLabel={stage:'起始关卡',end:'目标关卡',times:'每关次数',mode:'执行方式',pickup_seconds:'拾取前等待（秒）',round_ms:'两轮间隔（毫秒）',settle_extra_seconds:'结算前额外等待（秒）'};
   function eliteChoicesForField(o,v){
     if(o.key!=='end')return o.choices;
     return o.choices.filter(c=>c.value==='same'||(v.stage!=='auto'&&Number(c.value)>=Number(v.stage)));
   }
   function eliteFields(t,v){
     const sweep=t.key==='RUN_ELITE_FREE'&&v.mode==='sweep',list=sweep?sweepRows(t,v):[],custom=list.length>0;
-    const visible=fields(t,v).filter(o=>custom?o.key==='mode':o.key in eliteLabel);
+    const visible=fields(t,v).filter(o=>custom?['mode','round_ms'].includes(o.key):o.key in eliteLabel);
     const items=visible.map(o=>{
       const choices=eliteChoicesForField(o,v);
       return `<label class="v-field"><span>${eliteLabel[o.key]}</span>${picker(t,{...o,choices},v[o.key],true)}</label>`;
@@ -2680,7 +2680,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   }
   function eliteSummary(t,d){
     const custom=d.mode==='sweep'&&String(d.sweep_list||'').trim();
-    if(custom)return [['执行方式','逐关扫荡'],['清单',sweepRows(t,d).map(r=>r.name+' × '+r.n).join('、')],['速通能量预算',d.sweep_budget+' 点']];
+    if(custom)return [['执行方式','逐关扫荡'],['清单',sweepRows(t,d).map(r=>r.name+' × '+r.n).join('、')],['速通能量预算',d.sweep_budget+' 点'],['两轮间隔',d.round_ms+' 毫秒']];
     return fields(t,d).filter(o=>o.key in eliteLabel&&!(d.stage==='auto'&&o.key==='end')).map(o=>[eliteLabel[o.key],describe(o,d[o.key])]);
   }
 
@@ -3761,7 +3761,7 @@ window.lyAsk = (message,title='确认操作',ok='确认') => new Promise(resolve
   }
   function softwareUpdateRow(){
     const u=softwareUpdate.info, disabledAttr=softwareUpdate.busy?'disabled':'';
-    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.0 · 11070';
+    const text=softwareUpdate.busy?(softwareUpdate.step||'正在检查版本…'):u?.available?'新版本 '+u.latest+' · '+(u.size/1048576).toFixed(1)+' MB':u?.message||'当前软件 v1.0 · 11072';
     const action='<button type="button" class="lx-btn outline sm" data-software-update="check" '+disabledAttr+'>检查更新</button>'+
       (u?.available?'<button type="button" class="lx-btn primary sm" data-software-update="install" '+disabledAttr+'>立即更新</button>':'');
     return infoRow('软件更新',text,action)+(softwareUpdate.error?'<p role="status" style="color:var(--muted);font-size:13px;line-height:1.6">'+esc(softwareUpdate.error)+'</p>':'')+(u?.available&&u.notes?'<details><summary>更新内容</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(u.notes)+'</p></details>':'');

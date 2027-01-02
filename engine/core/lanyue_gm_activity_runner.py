@@ -9,6 +9,8 @@ ACTIVITY_ID = 2090
 ACTIVITY_CONFIG_ID = 1296
 MAX_ATTEMPTS = 2
 SLEEP = 1.2
+PICKUP_DELAY = SLEEP
+ROUND_DELAY = SLEEP
 MODES = ("normal", "hard")
 
 
@@ -328,7 +330,7 @@ def run(flow, info, record_index, mode, rounds, *, sleep=time.sleep, policy=None
             _same_wallet(flow, baseline_wallet, "拾取")
             attempt_gains.update(_gains(flow, picked, policy, picks))
             if number + 1 < len(picks):
-                sleep(SLEEP)
+                sleep(PICKUP_DELAY)
         finished = _read(flow, "scene.copyHandler.finishSingleCopy",
                          {"win": 1, "rnd": xor, "star": 3},
                          "结算未成功或回包异常，停止且不重发")
@@ -358,7 +360,7 @@ def run(flow, info, record_index, mode, rounds, *, sleep=time.sleep, policy=None
             print("[GM切磋·%s] 第%d场未出现可拾取活动物品，已核对免费次数%d/%d" % (
                 chosen["name"], completed, used, maximum))
         if used < maximum and attempt + 1 < rounds:
-            sleep(SLEEP)
+            sleep(ROUND_DELAY)
     print("[GM切磋] 结束：完成%d场，今日共享%d/%d；保留全部活动奖励，未拾取经验，未购买次数" % (
         completed, used, maximum))
     return {"completed": completed, "gained": dict(sorted(total_gained.items()))}

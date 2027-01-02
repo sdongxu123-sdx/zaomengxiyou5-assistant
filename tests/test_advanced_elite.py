@@ -78,6 +78,14 @@ class AdvancedEliteTests(unittest.TestCase):
         self.assertEqual(f.info["sweepEnergy"],0)
         self.assertEqual([r for r,_ in f.writes],[a.ROUTE]*6)
         self.assertTrue(all(p["mid"]==a.MID and p["type"]==0 for _,p in f.writes))
+    def test_round_interval_setting_keeps_readback_buffer(self):
+        from lanyue.task_timing import apply_timings
+        f=Flow()
+        sleeps=[]
+        with patch.object(a,"ROUND_DELAY",1.2), patch("teacher_trial.enter",lambda flow,idx:flow.enter(idx)):
+            apply_timings(["RUN_ADVANCED_ELITE"],{"RUN_ADVANCED_ELITE":{"round_ms":3500}})
+            self.assertEqual(a.run_rounds(f,copy.deepcopy(f.info),0,a.MID,"sweep",1,sleep=sleeps.append),1)
+        self.assertEqual(sleeps,[1.2,3.5])
     def test_each_manual_mode_and_first_card_only(self):
         for mode in ("card","stone","manual"):
             with self.subTest(mode=mode):

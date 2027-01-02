@@ -10,6 +10,7 @@ import re
 
 SCORE_CHOICES = (1000, 3000)
 MAX_ROUNDS = 5
+ROUND_DELAY = 2
 
 
 def run_rounds(flow, info, record_index, target_score, times, *, runner=None, sleep=time.sleep):
@@ -81,5 +82,5 @@ def run_rounds(flow, info, record_index, target_score, times, *, runner=None, sl
                     print("[十绝阵] 已用完服务器奖励次数，本次实际完成%d局" % (index + 1))
                     return True
                 continue
-            sleep(2)
+            sleep(ROUND_DELAY)
     return True

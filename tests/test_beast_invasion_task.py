@@ -166,8 +166,8 @@ class BeastCatalogPolicyTests(unittest.TestCase):
         self.assertEqual(task["label"], "凶兽入侵 · 免费主线寻宝箱")
         self.assertEqual(task["group_id"], "limited-events")
         self.assertFalse(task["paid"])
-        self.assertEqual(default_options(KEY), {"stage": "auto", "attempts": "6", "pickup_seconds": 5})
-        stage_options, attempt_options, timing = task["options"]
+        self.assertEqual(default_options(KEY), {"stage": "auto", "attempts": "6", "pickup_seconds": 5, "round_ms": 1200})
+        stage_options, attempt_options, timing, round_timing = task["options"]
         self.assertEqual(timing["key"], "pickup_seconds")
         self.assertEqual(len(stage_options["choices"]), 39)
         self.assertEqual(len(attempt_options["choices"]), 12)

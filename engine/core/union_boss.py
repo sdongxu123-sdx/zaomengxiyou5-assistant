@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 import lanyue_boss_telemetry as telemetry
 from lanyue_boss_live_control import LiveControl
+from world_boss_model import ModelFailure, ModelUnavailable, WorldBossModel, _table, model_failure
 
 def _connect():
     from main_farm import _connect as connect
@@ -183,7 +184,6 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
         model_state = None
         if real_damage and not finish_at_end and fixed_damage is None:
             try:
-                from world_boss_model import WorldBossModel, _table
                 monster = _table('Monster').get(str(expected['monsterId'])) or {}
                 boss_data = {
                     'name': '九灵元圣',
@@ -195,21 +195,26 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
                     'guardian': monster.get('guardian'),
                 }
                 model = WorldBossModel(info, 0, boss=boss_data, cd_field='cd')
-                model_state = {
-                    'pending': 0.0,
-                    'next_report': time.monotonic() + model.REPORT_INTERVAL,
-                    'alive_until': time.monotonic() + model.alive_seconds(),
-                    'revive_at': 0.0,
-                    'model_time': 0.0,
-                    'started_at': time.monotonic(),
-                }
-                log('[联盟Boss] 面板估算模型：面板攻击 %.0f，Boss等级 %s，暴击 %.0f%%，爆伤 %.2f，预计存活 %.0f 秒' % (
-                    model.panel.get('atk') or 0, model.boss_level,
-                    model.crit_rate * 100, model.crit_mult, model.alive_seconds()), flush=True)
-            except Exception as exc:
+            except ModelUnavailable as exc:
                 model = None
-                model_state = None
-                log('[联盟Boss] 面板估算模型不可用（%s），改用每秒期望伤害' % exc, flush=True)
+                log('[联盟Boss] 面板估算模型缺少必要数据（%s）；本次使用随机期望兜底，其他模型异常会停止上报' % exc, flush=True)
+            except Exception as exc:
+                raise model_failure(exc, '初始化') from exc
+            if model is not None:
+                try:
+                    model_state = {
+                        'pending': 0.0,
+                        'next_report': time.monotonic() + model.REPORT_INTERVAL,
+                        'alive_until': time.monotonic() + model.alive_seconds(),
+                        'revive_at': 0.0,
+                        'model_time': 0.0,
+                        'started_at': time.monotonic(),
+                    }
+                    log('[联盟Boss] 面板估算模型：面板攻击 %.0f，Boss等级 %s，暴击 %.0f%%，爆伤 %.2f，预计存活 %.0f 秒' % (
+                        model.panel.get('atk') or 0, model.boss_level,
+                        model.crit_rate * 100, model.crit_mult, model.alive_seconds()), flush=True)
+                except Exception as exc:
+                    raise model_failure(exc, '初始化检查') from exc
 
         def advance_model(now):
             """按实际流逝时间推进面板估算，每 2 秒返回累计伤害。"""
@@ -306,7 +311,10 @@ def run(level, percent_per_minute=0.2, max_seconds=0,
                         next_finish_log=time.monotonic()+30
             else:
                 if model and not idle:
-                    hurt = advance_model(time.monotonic())
+                    try:
+                        hurt = advance_model(time.monotonic())
+                    except Exception as exc:
+                        raise model_failure(exc, '运行') from exc
                 else:
                     hurt = random.uniform(0, 10000) if idle else sample_expected_hurt(rate)
             if done.is_set() or not flow.game._running or (state["hp"] is not None and state["hp"] <= 0):
@@ -378,9 +386,14 @@ if __name__ == "__main__":
     if options.batch_file:
         from union_boss_batch import run_batch
         sys.exit(0 if run_batch(options) else 1)
-    sys.exit(0 if run(options.level, options.percent_per_minute,
-                      options.max_seconds, options.expected_dps,
-                      options.target_percent, options.idle_only,
-                      not options.no_target, options.idle_mode,
-                      real_damage=not options.mock_damage,cap_wait=options.cap_wait,
-                      fixed_damage=options.fixed_damage) else 1)
+    try:
+        ok = run(options.level, options.percent_per_minute,
+                 options.max_seconds, options.expected_dps,
+                 options.target_percent, options.idle_only,
+                 not options.no_target, options.idle_mode,
+                 real_damage=not options.mock_damage, cap_wait=options.cap_wait,
+                 fixed_damage=options.fixed_damage)
+    except ModelFailure as exc:
+        print("[联盟Boss] 已停止：%s" % exc, flush=True)
+        sys.exit(1)
+    sys.exit(0 if ok else 1)

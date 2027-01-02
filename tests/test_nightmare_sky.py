@@ -141,7 +141,8 @@ class NightmareSkyRunTests(unittest.TestCase):
 class CatalogTests(unittest.TestCase):
     def test_public_option_and_engine_bounds(self):
         task = TASKS["RUN_NIGHTMARE_SKY"]
-        self.assertEqual(default_options("RUN_NIGHTMARE_SKY"), {"times": "2"})
+        self.assertEqual(default_options("RUN_NIGHTMARE_SKY"),
+                         {"times": "2", "pickup_wait_seconds": 25, "pickup_interval_seconds": 1})
         self.assertEqual(task["options"][0]["choices"][0]["value"], "1")
         self.assertIn("免费", " ".join(task["rules"]))
         engine = LegacyEngine(data_dir=ROOT / "tests" / "_unused_fixture")

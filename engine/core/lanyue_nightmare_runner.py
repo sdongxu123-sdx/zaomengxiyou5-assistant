@@ -15,6 +15,7 @@ FLIP_CHOICES = ("free", "none")
 MAX_ROUNDS = 99
 TREASURE_ID = 1400200
 SETTLE_DELAY = 25
+ROUND_DELAY = 1.2
 
 
 def _fail(flow, message):
@@ -284,7 +285,7 @@ def run_rounds(flow, info, record_index, mid, flip, times, *, sleep=time.sleep):
             details.append("未翻牌")
         print("[%s] 第%d次协议通关已核对；宝箱领取%d项；%s；剩余共享次数%d"
               % (tag, completed, claimed_count, "；".join(details), left))
-        sleep(1.2)
+        sleep(ROUND_DELAY)
     if completed:
         print("[噩梦] 已核对完成%d轮；本段只用已有共享次数，未使用翡翠钥匙" % completed)
     return completed

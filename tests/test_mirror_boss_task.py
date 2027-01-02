@@ -211,8 +211,8 @@ class MirrorCatalogPolicyTests(unittest.TestCase):
                 self.assertEqual(task["label"], title + " · 镜像首领免费挑战")
                 self.assertEqual(task["label"], task["original_name"])
                 self.assertFalse(task["paid"])
-                self.assertEqual(default_options(key), {"difficulty": "normal", "rounds": "1"})
-                self.assertEqual([(o["key"], o["default"], [c["value"] for c in o["choices"]]) for o in task["options"]],
+                self.assertEqual(default_options(key), {"difficulty": "normal", "rounds": "1", "pickup_ms": 1200, "round_ms": 1200})
+                self.assertEqual([(o["key"], o["default"], [c["value"] for c in o["choices"]]) for o in task["options"] if "choices" in o],
                                  [("difficulty", "normal", ["normal", "hard"]), ("rounds", "1", ["1"])])
                 self.assertEqual(summarize_options(task, {"difficulty": "normal"}), "普通 · 每日共享次数按官方配置 · 每次运行最多1场 · 只拾取活动掉落并保留")
                 self.assertEqual(summarize_options(task, {"difficulty": "hard"}), "噩梦 · 每日共享次数按官方配置 · 每次运行最多1场 · 只拾取活动掉落并保留")

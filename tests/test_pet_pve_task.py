@@ -81,7 +81,8 @@ class PetPveCatalogTests(unittest.TestCase):
         first, daily = TASKS["RUN_PET_PVE_FIRST"], TASKS["RUN_PET_PVE_DAILY"]
         self.assertEqual(default_options("RUN_PET_PVE_FIRST"), {})
         # 第6关日常新增「本次通关数」times，默认 all（全部可用）。
-        self.assertEqual(default_options("RUN_PET_PVE_DAILY"), {"mode": "manual", "stage":"auto", "times": "all"})
+        self.assertEqual(default_options("RUN_PET_PVE_DAILY"),
+                         {"mode": "manual", "stage":"auto", "times": "all", "round_seconds": 3, "sweep_round_seconds": 2})
         self.assertIn("首通", summarize_options(first, {}))
         self.assertIn("协议挑战", summarize_options(daily, default_options("RUN_PET_PVE_DAILY")))
         self.assertIn("耗能扫荡", summarize_options(daily, normalize_options("RUN_PET_PVE_DAILY", {"mode": "sweep"})))
@@ -102,7 +103,7 @@ class PetPveCatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             normalize_options("RUN_PET_PVE_DAILY", {"mode": "buy"})
         self.assertEqual(normalize_options("RUN_PET_PVE_DAILY", {"mode": "manual", "attempts": 99}),
-                         {"mode": "manual", "stage":"auto", "times": "all"})
+                         {"mode": "manual", "stage":"auto", "times": "all", "round_seconds": 3})
 
     def test_policy_enables_requested_pet_task_without_enabling_other_switches(self):
         module = types.SimpleNamespace(

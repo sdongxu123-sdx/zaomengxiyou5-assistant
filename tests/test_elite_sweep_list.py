@@ -114,9 +114,9 @@ class ParseAndConfigurationTests(unittest.TestCase):
         task = TASKS["RUN_ELITE_FREE"]
         self.assertEqual(default_options("RUN_ELITE_FREE"), {
             "stage": "auto", "end": "same", "mode": "card", "times": "1",
-            "sweep_list": "", "sweep_budget": 0, "pickup_seconds": 25})
+            "sweep_list": "", "sweep_budget": 0, "pickup_seconds": 25, "round_ms": 1200, "settle_extra_seconds": 0})
         self.assertNotIn("RUN_ELITE_FREE", REAL_TASK_KEYS[:5])
-        self.assertTrue(task["options"][-2]["visible_if"] == [
+        self.assertTrue(next(o for o in task["options"] if o["key"] == "sweep_budget")["visible_if"] == [
             {"key": "mode", "in": ["sweep"]}])
         card = normalize_options("RUN_ELITE_FREE", {"mode": "card", "sweep_list": "30010:1"})
         self.assertNotIn("sweep_list", card)
@@ -267,6 +267,22 @@ class SweepExecutionContractTests(unittest.TestCase):
         self.assertEqual([r for r, _ in flow.calls].count(WALLET), 12)
         self.assertTrue(all(r in (WALLET, ROUTE) for r, _ in flow.calls))
         self.assertEqual(flow.denied, [])
+
+    def test_extra_round_pacing_preserves_readback_delays_and_fixed_plan(self):
+        import lanyue_elite_runner as elite
+        from lanyue.task_timing import apply_timings
+        flow=FakeSweepFlow(energy=50)
+        sleeps=[]
+        with patch.object(elite, "ROUND_DELAY", 1.2), patch("teacher_trial.enter",side_effect=flow.enter):
+            apply_timings(["RUN_ELITE_FREE"], {"RUN_ELITE_FREE":{"round_ms":3500}})
+            with contextlib.redirect_stdout(io.StringIO()):
+                result=run_custom_sweep(flow,flow.info,0,"30010:2",20,sleep=sleeps.append)
+        self.assertEqual(result["completed"],2)
+        self.assertEqual(len(sleeps),3)
+        self.assertAlmostEqual(sleeps[0],1.2)
+        self.assertAlmostEqual(sleeps[1],2.3)
+        self.assertAlmostEqual(sleeps[2],1.2)
+        self.assertEqual(len(flow.sweeps),2)
 
     def test_energy_boundary_rejects_shortfall_and_accepts_exact_two_rounds(self):
         flow = FakeSweepFlow(energy=15)

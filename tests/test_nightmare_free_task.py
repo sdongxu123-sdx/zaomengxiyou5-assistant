@@ -132,7 +132,7 @@ class NightmareCatalogPolicyTests(unittest.TestCase):
         self.assertNotIn("RUN_DEMON_TOWER", REAL_TASK_KEYS)
         task = TASKS["RUN_NIGHTMARE_FREE"]
         self.assertEqual(default_options("RUN_NIGHTMARE_FREE"),
-                         {"stage": "auto", "flip": "free", "times": "1", "settle_seconds": 25})
+                         {"stage": "auto", "flip": "free", "times": "1", "settle_seconds": 25, "round_ms": 1200})
         stage = task["options"][0]
         self.assertEqual(len(stage["choices"]), 28)
         self.assertEqual({c["value"] for c in stage["choices"]} - {"auto"},

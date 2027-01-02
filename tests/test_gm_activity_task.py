@@ -178,8 +178,8 @@ class GmCatalogPolicyTests(unittest.TestCase):
         self.assertEqual(task["label"], task["original_name"])
         self.assertEqual(task["label"], "GM切磋 · 免费挑战与活动道具")
         self.assertFalse(task["paid"])
-        self.assertEqual(default_options(KEY), {"difficulty": "normal", "rounds": "2"})
-        self.assertEqual([(o["key"], o["default"], [c["value"] for c in o["choices"]]) for o in task["options"]],
+        self.assertEqual(default_options(KEY), {"difficulty": "normal", "rounds": "2", "pickup_ms": 1200, "round_ms": 1200})
+        self.assertEqual([(o["key"], o["default"], [c["value"] for c in o["choices"]]) for o in task["options"][:2]],
                          [("difficulty", "normal", ["normal", "hard"]), ("rounds", "2", ["2", "1"])])
         self.assertEqual(summarize_options(task, default_options(KEY)), "普通 · 最多2场 · 只拾取活动道具并保留")
         self.assertEqual(summarize_options(task, {"difficulty": "hard", "rounds": "1"}),

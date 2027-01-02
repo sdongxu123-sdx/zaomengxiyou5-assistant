@@ -275,6 +275,12 @@ def run_custom_sweep(flow, info, record_index, rows, budget, *, sleep=time.sleep
                 _fail(flow, "后续预算核对失败，停止且不重发：" + type(exc).__name__)
             if plan.steps != expected[completed:]:
                 _fail(flow, "后续计划与已保存顺序不一致，停止且不重发")
+            # Keep fixed post-sweep readback buffer intact. Only add the
+            # user's extra pacing after confirmation, before the next round.
+            from lanyue_elite_runner import ROUND_DELAY
+            extra = ROUND_DELAY - 1.2
+            if extra > 0:
+                sleep(extra)
 
     print(LABEL + "完成 %d/%d 轮，实际速通能量共消耗%d点" % (completed, len(expected), completed * COST))
     return {"status": "completed" if completed else "blocked", "planned": len(expected),

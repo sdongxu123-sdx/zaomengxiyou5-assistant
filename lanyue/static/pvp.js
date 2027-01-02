@@ -208,9 +208,9 @@
     const fixed=c.damage_mode==='fixed';
     const amount=fixed
       ? field('每包固定伤害（整数）',`<input class="pvp-input" type="number" inputmode="numeric" min="1" max="2147483647" step="1" required data-pvp-field="fixed_damage" value="${esc(c.fixed_damage)}">`,'每个伤害数据包提交同一整数值，不受随机倍率影响。')
-      : field(c.damage_mode==='custom'?'每秒期望伤害（随机均值）':'面板估算的兜底期望',`<input class="pvp-input" type="number" inputmode="decimal" min="0.000001" max="1000000000000000" step="any" data-pvp-field="expected_dps" value="${esc(c.expected_dps)}" ${union?'placeholder="按当前阶数自动计算"':'required'}>`,c.damage_mode==='custom'?(union?'留空则按当前阶数血量自动计算均值；实际每包在均值的 25%–175% 间随机。':'仅决定随机区间：实际每包在均值的 25%–175% 间随机，不是每包固定值。'):'仅在估算模型不可用时作为随机期望兜底。');
+      : field(c.damage_mode==='custom'?'每秒期望伤害（随机均值）':'随机兜底期望（仅缺少必要模型数据时使用）',`<input class="pvp-input" type="number" inputmode="decimal" min="0.000001" max="1000000000000000" step="any" data-pvp-field="expected_dps" value="${esc(c.expected_dps)}" ${union?'placeholder="按当前阶数自动计算"':'required'}>`,c.damage_mode==='custom'?(union?'留空则按当前阶数血量自动计算均值；实际每包在均值的 25%–175% 间随机。':'仅决定随机区间：实际每包在均值的 25%–175% 间随机，不是每包固定值。'):'仅当缺少客户端模型配置或角色面板 atk 时随机兜底；其他模型异常会停止上报并显示原因。');
     return [
-      field('伤害策略',`<select class="pvp-input" data-pvp-field="damage_mode">${options([['model','面板估算模型'],['custom','自定义期望（随机区间）'],['fixed','固定伤害（每包同值）']],c.damage_mode)}</select>`,fixed?'固定模式优先于模型与随机期望。':''),
+      field('伤害策略',`<select class="pvp-input" data-pvp-field="damage_mode">${options([['model','面板估算模型'],['custom','自定义期望（随机区间）'],['fixed','固定伤害（每包同值）']],c.damage_mode)}</select>`,fixed?'固定模式优先于模型与随机期望。':c.damage_mode==='model'?'正常按面板估算；仅缺配置或 atk 时随机兜底，其他异常停止上报。':''),
       amount,
       field('目标伤害占比（%）',`<input class="pvp-input" type="number" inputmode="decimal" min="0.000001" max="100" step="any" required data-pvp-field="target_percent" value="${esc(c.target_percent)}">`,union?'原默认 0.2%，并非 20%。':'大于 0，不超过 100。')
     ];
@@ -446,8 +446,8 @@
       const selected = list.find(x => String(x.id) === String(c.boss_id));
       const rows = [
         ['目标 Boss', c.auto_boss ? '自动推荐档位（备选：' + (selected ? selected.name : c.boss_id) + '）' : (selected ? selected.name + '（' + c.boss_id + '）' : '编号 ' + c.boss_id)],
-        ['伤害策略', c.damage_mode === 'fixed' ? '固定伤害（每包同值）' : c.damage_mode === 'custom' ? '自定义期望（每包随机）' : '面板估算模型（兜底期望伤害）'],
-        ...(c.damage_mode === 'fixed' ? [['每包固定伤害', String(c.fixed_damage)]] : [['每秒期望伤害' + (c.damage_mode === 'custom' ? '（随机均值）' : '（兜底）'), c.expected_dps]]),
+        ['伤害策略', c.damage_mode === 'fixed' ? '固定伤害（每包同值）' : c.damage_mode === 'custom' ? '自定义期望（每包随机）' : '面板估算模型（仅缺少必要数据时随机兜底）'],
+        ...(c.damage_mode === 'fixed' ? [['每包固定伤害', String(c.fixed_damage)]] : [['每秒期望伤害' + (c.damage_mode === 'custom' ? '（随机均值）' : '（仅缺少必要数据时使用的随机兜底值）'), c.expected_dps]]),
         ['目标占最大血量', c.target_percent + ' %'],
         ['目标切换点', c.damage_mode === 'fixed' ? '固定模式不按目标切换，持续提交固定值' : c.attack_target ? '以目标占比为切换点' : '不按目标切换'],
         ['挂机模式', c.damage_mode === 'fixed' ? '不适用（固定模式持续提交）' : c.idle_mode ? '开启' : '关闭'],
@@ -457,8 +457,8 @@
     }
     if (kind === 'union') return [
       ['联盟阶数', '进入时自动识别'],
-      ['伤害策略', c.damage_mode === 'fixed' ? '固定伤害（每包同值）' : c.damage_mode === 'custom' ? '自定义期望（每包随机）' : '面板估算模型'],
-      ...(c.damage_mode === 'fixed' ? [['每包固定伤害', String(c.fixed_damage)]] : [['每秒期望伤害' + (c.damage_mode === 'custom' ? '（随机均值）' : ''), c.expected_dps === '' ? '留空，按当前阶数自动计算' : c.expected_dps]]),
+      ['伤害策略', c.damage_mode === 'fixed' ? '固定伤害（每包同值）' : c.damage_mode === 'custom' ? '自定义期望（每包随机）' : '面板估算模型（仅缺少必要数据时随机兜底）'],
+      ...(c.damage_mode === 'fixed' ? [['每包固定伤害', String(c.fixed_damage)]] : [['每秒期望伤害' + (c.damage_mode === 'custom' ? '（随机均值）' : '（仅缺少必要数据时使用的随机兜底值）'), c.expected_dps === '' ? '留空，按当前阶数自动计算' : c.expected_dps]]),
       ['目标占最大血量', c.target_percent + ' %'],
       ['目标切换点', c.damage_mode === 'fixed' ? '固定模式不按目标切换，持续提交固定值' : c.attack_target ? '以目标伤害为切换点' : '不设切换点'],
       ['挂机模式', c.damage_mode === 'fixed' ? '不适用（固定模式持续提交）' : c.idle_mode ? '开启' : '关闭'],

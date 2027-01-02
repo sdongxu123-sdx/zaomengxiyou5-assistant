@@ -23,6 +23,8 @@ def is_stone_drop(drop):
             and code.isascii() and code.isdigit() and code[-3:] != "000")
 MAX_ROUNDS = 2
 CARD_DELAY = 25
+ROUND_DELAY = 1.2
+SETTLE_EXTRA_DELAY = 0
 
 
 def _fail(flow, message):
@@ -314,7 +316,6 @@ def _run_checked(flow, info, record_index, mid, mode, times, end, sleep):
             if type(left) is not int or left != energy - 10:
                 _fail(flow, "扫荡后能量扣除与预期不符，停止且不重发")
             action = "耗能扫荡完成，剩余速通能量%d；扫荡奖励：%s" % (left, _reward_summary(reply.get("give")))
-            settle_sleep = 1.2
         else:
             # card 与 manual 都只提交协议通关参数，由服务器判定胜负与掉落。
             rnd = random.randint(0, 9999)
@@ -389,7 +390,7 @@ def _run_checked(flow, info, record_index, mid, mode, times, end, sleep):
                     "useMagicWeaponCnt": 0, "useBossCardCnt": 0,
                 }
             else:
-                sleep(2)
+                sleep(2 + SETTLE_EXTRA_DELAY)
                 finish_params = {"win": 1, "rnd": xor, "star": 3, "starInfo": 7}
             finished = flow.request("scene.copyHandler.finishSingleCopy", finish_params)
             if not isinstance(finished, dict):
@@ -442,12 +443,11 @@ def _run_checked(flow, info, record_index, mid, mode, times, end, sleep):
                 action = "协议通关已核对，未翻牌"
             if details:
                 action += "；" + "；".join(details)
-            settle_sleep = 1.2
         current = updated
         spent[chosen] = spent.get(chosen, 0) + 1
         completed += 1
         print("[%s] 第%d次%s" % (tag, completed, action))
-        sleep(settle_sleep)
+        sleep(ROUND_DELAY)
     if completed:
         print("[精英] 已核对完成%d轮；点券和元宝未变化，未购买次数或能量" % completed)
     return completed

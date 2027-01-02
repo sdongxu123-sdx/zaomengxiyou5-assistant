@@ -115,7 +115,7 @@ class EliteCatalogPolicyTests(unittest.TestCase):
         task = TASKS["RUN_ELITE_FREE"]
         self.assertEqual(default_options("RUN_ELITE_FREE"),
                          {"stage": "auto", "end": "same", "mode": "card", "times": "1",
-                          "sweep_list": "", "sweep_budget": 0, "pickup_seconds": 25})
+                          "sweep_list": "", "sweep_budget": 0, "pickup_seconds": 25, "round_ms": 1200, "settle_extra_seconds": 0})
         stage = task["options"][0]
         self.assertEqual(len(stage["choices"]), 81)
         self.assertEqual({c["value"] for c in stage["choices"]} - {"auto"},
@@ -191,6 +191,13 @@ class EliteBehaviorTests(unittest.TestCase):
         ])
         sweep = [p for route, p in flow.requests if route.endswith(".sweep")][0]
         self.assertEqual(sweep, {"mid": 30010, "type": 0, "passNum": 1})
+
+    def test_round_interval_setting_is_used_for_verified_sweep(self):
+        from lanyue.task_timing import apply_timings
+        flow = FakeEliteFlow()
+        with patch.object(elite, "ROUND_DELAY", 1.2):
+            apply_timings(["RUN_ELITE_FREE"], {"RUN_ELITE_FREE": {"round_ms": 3500}})
+            self.assertEqual(run_elite(flow), (1, [3.5]))
 
     def test_two_rounds_refresh_between_requests_and_auto_skips_unpassed_or_exhausted(self):
         flow = FakeEliteFlow()

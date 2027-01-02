@@ -26,7 +26,7 @@ class HaloOptionTests(unittest.TestCase):
         self.assertNotIn("RUN_HALO", REAL_TASK_KEYS)
         self.assertEqual(REAL_TASK_KEYS[-21:-9], ("RUN_LIVENESS", "RUN_ARENA", "RUN_PET_ARENA", "RUN_ACCEPT_DAILY_TASKS", "RUN_GROWTH_DAN", "RUN_GROWTH_HALO", "RUN_WHITE_DRAGON", "RUN_CELEBRATION", "RUN_TIME_ENERGY", "RUN_LANDING_NEW", "RUN_FAIRY_FEED", "RUN_PET_COLLECT"))
         task = TASKS["RUN_HALO_SOLO"]
-        self.assertEqual(default_options("RUN_HALO_SOLO"), {"score": "3000", "attempts": "1"})
+        self.assertEqual(default_options("RUN_HALO_SOLO"), {"score": "3000", "attempts": "1", "round_seconds": 2})
         self.assertEqual(summarize_options(task, default_options("RUN_HALO_SOLO")),
                          "单人协议结算 · 3000分档 · 本次最多1局")
         chosen = normalize_options("RUN_HALO_SOLO", {"score": "1000", "attempts": "5"})
@@ -60,7 +60,7 @@ class HaloOptionTests(unittest.TestCase):
                 normalize_options("RUN_HALO_SOLO", bad)
         # Unknown keys are intentionally ignored by the shared option validator.
         self.assertEqual(normalize_options("RUN_HALO_SOLO", {"unexpected": 1}),
-                         {"score": "3000", "attempts": "1"})
+                         {"score": "3000", "attempts": "1", "round_seconds": 2})
 
     def test_alias_enables_only_the_verified_legacy_flag(self):
         module = types.SimpleNamespace(RUN_HALO=False, RUN_VIP_GIFT=True, RUN_LIVENESS=True,

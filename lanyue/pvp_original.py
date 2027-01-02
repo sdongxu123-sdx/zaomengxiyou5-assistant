@@ -40,6 +40,12 @@ def _counts(text, pattern, count=3):
 def _friendly(kind, line):
     """Return (human progress, terminal reason hint) without echoing a line."""
     if kind in {"world", "union"}:
+        if line.startswith(("[世界Boss] 已停止：", "[联盟Boss] 已停止：")):
+            detail = line.split("：", 1)[1].strip()
+            if detail.startswith("面板估算模型"):
+                return "面板估算模型异常，已停止且未改用随机伤害。", detail[:180]
+        if "面板估算模型缺少必要数据" in line:
+            return "面板估算模型缺少必要数据，本次使用随机期望兜底。", ""
         if "退出回包未确认" in line:
             return "退出回包未确认，未自动重发。", "退出回包未确认，未重发；实际结算请核对。"
         if "结算成功标志未确认" in line:

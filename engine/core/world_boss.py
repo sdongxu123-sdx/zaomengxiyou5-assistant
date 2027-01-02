@@ -11,7 +11,7 @@ import daily_auto as da
 
 
 from world_boss_damage import sample_hurt, sample_expected_hurt
-from world_boss_model import WorldBossModel, build_panel
+from world_boss_model import ModelFailure, ModelUnavailable, WorldBossModel, build_panel, model_failure
 import lanyue_boss_telemetry as telemetry
 from lanyue_boss_live_control import LiveControl
 
@@ -20,7 +20,14 @@ def pick_boss(info, fallback=960101, ratio=1.2):
     """按合成面板战力选档：取门槛不超过战力 ratio 倍的最高 Boss。"""
     stages = json.loads((Path(__file__).with_name('world_boss_stages.json')
                          ).read_text(encoding='utf-8-sig'))
-    panel = build_panel(info) or {}
+    try:
+        panel = build_panel(info) or {}
+    except ModelUnavailable:
+        # Auto-selection can use its fallback boss; the actual model decision
+        # is made separately and only known missing inputs may use random data.
+        panel = {}
+    except Exception as exc:
+        raise model_failure(exc, '选档') from exc
     power = float(panel.get('_power') or 0)
     if power <= 0:
         return int(fallback), stages[0], 0.0
@@ -199,13 +206,19 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
         if real_damage and not idle and fixed_damage is None:
             try:
                 model = WorldBossModel(before, boss_id)
-                print('[世界Boss] 面板估算伤害：%s' % model.summary(), flush=True)
-                for line in model.skill_lines():
-                    print('[世界Boss]   %s' % line, flush=True)
-                print('[世界Boss] 预计存活 %.0f 秒；每 %.0f 秒累计上报' %
-                      (model.alive_seconds(), model.REPORT_INTERVAL), flush=True)
+            except ModelUnavailable as exc:
+                print('[世界Boss] 面板估算模型缺少必要数据（%s）；本次使用随机期望兜底，其他模型异常会停止上报' % exc, flush=True)
             except Exception as exc:
-                print('[世界Boss] 面板估算伤害模型不可用（%s），改用随机伤害' % exc, flush=True)
+                raise model_failure(exc, '初始化') from exc
+            if model is not None:
+                try:
+                    print('[世界Boss] 面板估算伤害：%s' % model.summary(), flush=True)
+                    for line in model.skill_lines():
+                        print('[世界Boss]   %s' % line, flush=True)
+                    print('[世界Boss] 预计存活 %.0f 秒；每 %.0f 秒累计上报' %
+                          (model.alive_seconds(), model.REPORT_INTERVAL), flush=True)
+                except Exception as exc:
+                    raise model_failure(exc, '初始化检查') from exc
         real = model is not None
         live=LiveControl(expected_dps,target_percent,mode="fixed_range" if fixed_damage is not None else "idle" if idle else "model" if real else "expected" if expected_dps is not None else "fixed_range",target_enabled=attack_to_target and idle_mode and not idle and fixed_damage is None)
         pending = 0.0
@@ -276,8 +289,11 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
                     continue
                 if revive_at:
                     revive_at = 0.0
-                    model.reset_after_revive()
-                    alive_until = now + model.alive_seconds()
+                    try:
+                        model.reset_after_revive()
+                        alive_until = now + model.alive_seconds()
+                    except Exception as exc:
+                        raise model_failure(exc, '复活阶段') from exc
                     print('[世界Boss] 复活，满蓝继续输出', flush=True)
                 if now >= alive_until:
                     if pending > 0 and not send(pending):
@@ -287,11 +303,17 @@ def run(boss_id=960101, hurt_min=100000, hurt_max=500000,
                     print('[世界Boss] 模拟死亡，%.0f 秒后满蓝复活' %
                           (revive_at - now), flush=True)
                     continue
-                skill_id = model.choose(now)
+                try:
+                    skill_id = model.choose(now)
+                except Exception as exc:
+                    raise model_failure(exc, '运行') from exc
                 if skill_id is None:
                     done.wait(0.15)
                     continue
-                damage, gap = model.cast(skill_id, now)
+                try:
+                    damage, gap = model.cast(skill_id, now)
+                except Exception as exc:
+                    raise model_failure(exc, '运行') from exc
                 pending += damage
                 wait = min(gap, 0.6)
                 if next_report > now:
@@ -375,10 +397,15 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if args.slot is not None:
         da.RECORD_INDEX = args.slot
-    sys.exit(0 if run(args.boss_id, args.hurt_min, args.hurt_max,
-                      args.target_percent, args.max_seconds,
-                      args.keepalive_min, args.keepalive_max, args.room_id,
-                      args.expected_dps, args.idle_only,
-                      not args.no_target, args.idle_mode,
-                      not args.mock_damage, args.auto_boss, cap_wait=args.cap_wait,
-                      fixed_damage=args.fixed_damage) else 1)
+    try:
+        ok = run(args.boss_id, args.hurt_min, args.hurt_max,
+                 args.target_percent, args.max_seconds,
+                 args.keepalive_min, args.keepalive_max, args.room_id,
+                 args.expected_dps, args.idle_only,
+                 not args.no_target, args.idle_mode,
+                 not args.mock_damage, args.auto_boss, cap_wait=args.cap_wait,
+                 fixed_damage=args.fixed_damage)
+    except ModelFailure as exc:
+        print('[世界Boss] 已停止：%s' % exc, flush=True)
+        sys.exit(1)
+    sys.exit(0 if ok else 1)

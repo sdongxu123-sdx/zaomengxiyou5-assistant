@@ -254,7 +254,7 @@ class WeeklyCatalogPolicyTests(unittest.TestCase):
         self.assertEqual(engine.validate([MAN], {MAN: {"rounds":"2"}})["MANHUANG_MANUAL_GOAL"], 0)
         for goal, name in (("1410101","九江穴"),("1410113","北冥")):
             saved = catalog.normalize_options(MAN, {"goal":goal,"rounds":"4"})
-            self.assertEqual(saved, {"goal":goal,"rounds":"4"})
+            self.assertEqual(saved, {"goal":goal,"rounds":"4","pickup_ms":1200,"round_ms":1200})
             self.assertIn(name, summarize_options(TASKS[MAN],saved))
             cfg = engine.validate([MAN], {MAN:saved})
             self.assertEqual(cfg["MANHUANG_MANUAL_GOAL"],int(goal))
@@ -352,13 +352,13 @@ class WeeklyCatalogPolicyTests(unittest.TestCase):
                 self.assertEqual((task["label"], task["original_name"]), (label, original))
                 self.assertFalse(task["paid"])
                 if key == TOWER:
-                    self.assertEqual(default_options(key), {"layer": "best", "rounds": "1"})
-                    self.assertEqual([(o["key"], o["default"], [c["value"] for c in o["choices"]]) for o in task["options"]],
+                    self.assertEqual(default_options(key), {"layer": "best", "rounds": "1", "pickup_ms":1200,"battle_wait_ms":1200})
+                    self.assertEqual([(o["key"], o["default"], [c["value"] for c in o["choices"]]) for o in task["options"][:2]],
                                      [("layer", "best", ["best", "current"] + [str(i) for i in range(1, 17)]),
                                       ("rounds", "1", ["1", "2", "3", "4", "5"])])
                 else:
-                    self.assertEqual(default_options(key), {"rounds": "1", "goal": "auto"})
-                    self.assertEqual([(o["key"], o["default"], [c["value"] for c in o["choices"]]) for o in task["options"]],
+                    self.assertEqual(default_options(key), {"rounds": "1", "goal": "auto", "pickup_ms":1200,"round_ms":1200})
+                    self.assertEqual([(o["key"], o["default"], [c["value"] for c in o["choices"]]) for o in task["options"][:2]],
                                      [("rounds", "1", ["1", "2", "3", "4", "5"]),
                                       ("goal", "auto", ["auto"] + [str(i) for i in range(1410101, 1410114)])])
                 for n in range(1, 6):

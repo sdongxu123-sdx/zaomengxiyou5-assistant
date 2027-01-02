@@ -10,6 +10,8 @@ ENTRIES = (700101, 700201, 700301)
 BOSSES = {700101: 700102, 700201: 700202, 700301: 700302}
 MAX_ROUNDS = 2
 SLEEP = 1.2
+PICKUP_DELAY = SLEEP
+ROUND_DELAY = SLEEP
 # 场景的非物品资源由官方掉落表建立白名单，绝不拾取。
 
 
@@ -357,7 +359,7 @@ def run(flow, info, record_index, stage, rounds, *, sleep=time.sleep, policy=Non
             _same_wallet(flow, baseline, "拾取")
             attempt_gains.update(_sync_gains(flow, picked, chosen, pid, count))
             if number + 1 < len(picks):
-                sleep(SLEEP)
+                sleep(PICKUP_DELAY)
 
     current = refresh()
     counts, reset_marker = _counts(current, policy, flow)
@@ -435,7 +437,7 @@ def run(flow, info, record_index, stage, rounds, *, sleep=time.sleep, policy=Non
         else:
             print("[天树王·%s] 第%d场无物品入包，已核对免费次数%d/%d" % (chosen["name"], completed, used, maximum))
         if used < maximum and attempt + 1 < rounds:
-            sleep(SLEEP)
+            sleep(ROUND_DELAY)
     print("[天树王] 结束：完成%d场，今日共享%d/%d；未拾取非物品掉落，未购买次数，未自动出售" % (
         completed, used, maximum))
     return {"completed": completed, "gained": dict(sorted(total_gained.items())),

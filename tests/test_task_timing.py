@@ -35,6 +35,27 @@ class TimingTests(unittest.TestCase):
                     finally:
                         target[name] = before
 
+    def test_elite_round_pacing_visible_in_all_modes_and_preserves_defaults(self):
+        for key in ('RUN_ELITE_FREE','RUN_ADVANCED_ELITE'):
+            for mode in ('card','stone','manual','sweep'):
+                self.assertEqual(normalize_options(key, {'mode':mode})['round_ms'],1200)
+                self.assertEqual(normalize_options(key, {'mode':mode,'round_ms':3500})['round_ms'],3500)
+                with self.assertRaises(ValueError):
+                    normalize_options(key, {'mode':mode,'round_ms':1199})
+        self.assertNotIn('pickup_seconds',normalize_options('RUN_ELITE_FREE',{'mode':'manual'}))
+
+    def test_settlement_extra_wait_is_nonnegative_and_mode_specific(self):
+        for key, modes in [('RUN_ELITE_FREE', ('manual',)), ('RUN_ADVANCED_ELITE', ('manual','card','stone'))]:
+            for mode in ('manual','card','stone','sweep'):
+                values=normalize_options(key,{'mode':mode,'settle_extra_seconds':3})
+                if mode in modes:
+                    self.assertEqual(values['settle_extra_seconds'],3)
+                    self.assertEqual(normalize_options(key,{'mode':mode})['settle_extra_seconds'],0)
+                    with self.assertRaises(ValueError):
+                        normalize_options(key,{'mode':mode,'settle_extra_seconds':-1})
+                else:
+                    self.assertNotIn('settle_extra_seconds',values)
+
     def test_star_claim_does_not_expose_timers(self):
         key = 'RUN_STAR_MAZE'
         self.assertEqual(normalize_options(key, {'mode':'claim'}), {'mode':'claim'})

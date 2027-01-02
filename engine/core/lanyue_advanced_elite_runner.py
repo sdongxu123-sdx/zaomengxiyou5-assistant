@@ -15,6 +15,8 @@ MAX_DAILY=6
 COST=10
 MODES=("card","stone","manual","sweep")
 LABEL="[绝煞]"
+ROUND_DELAY=1.2
+SETTLE_EXTRA_DELAY=0
 ROUTE="scene.copyHandler.sweep"
 
 def _fail(flow, message):
@@ -134,7 +136,7 @@ def _battle(flow,mode,wallet,sleep,mid=MID):
         if not _natural(index):_fail(flow,"共享宝箱索引异常")
         r=_checked(flow,"scene.copyHandler.getDungeonTreasureReward",{"i":index})
         _items_from_reply(flow,r,gains)
-    sleep(25 if mode=="manual" else 1.2)
+    sleep((25 if mode=="manual" else 1.2) + SETTLE_EXTRA_DELAY)
     r=_checked(flow,"scene.copyHandler.finishSingleCopy",{"win":1,"rnd":xor,"star":3,"starInfo":7,
         "sceneBuffScore":0,"maxCombo":0,"killMonsterCnt":0,"useMagicWeaponCnt":0,"useBossCardCnt":0})
     _items_from_reply(flow,r,gains);_same_wallet(flow,wallet)
@@ -203,5 +205,5 @@ def run_rounds(flow,info,record_index,mid,mode,times,*,sleep=time.sleep,folder=N
             raise
         completed+=1
         print(LABEL+"%s：已核对%d轮，剩余共享宝箱%d；奖励：%s"%(stage_name(mid),completed,state["remain"],format_items("item", gains) or "无"))
-        sleep(1.2)
+        sleep(ROUND_DELAY)
     return completed

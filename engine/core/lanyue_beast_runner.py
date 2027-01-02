@@ -14,6 +14,7 @@ MAX_ATTEMPTS = 2_147_483_647
 # 最新参考在拾取后等待 5 秒再结算（实测口径：过早已结算可能不推进活动计数）。
 # 这只是等待策略，不把服务器计数当成已确认，仍逐场 enter 回读。
 PICKUP_WAIT = 5
+ROUND_DELAY = 1.2
 COUNT_FIELD = "dungeonActivityCnt"
 
 
@@ -324,7 +325,7 @@ def run(flow, info, record_index, stage, attempts, *, sleep=time.sleep, policy=N
             print("[%s] 第%d场未出现本期活动宝箱，已核对计数不变（%d/%d）"
                   % (tag, completed, used, maximum))
         if used < maximum and index + 1 < attempts:
-            sleep(1.2)
+            sleep(ROUND_DELAY)
     print("[凶兽入侵] 结束：尝试%d场，拾取并核对%s×%d，今日%d/%d；未拾取普通掉落、未开箱、未购买"
           % (completed, reward_name("item", policy["reward"]), picks, used, maximum))
     return picks

@@ -3,6 +3,9 @@ from teacher_trial import enter
 import time
 from collections import Counter
 
+PICKUP_WAIT = 25
+PICKUP_INTERVAL = 1
+
 
 def _weekly_gate(info):
     """只读存档核对参考周常门槛；无法确认时跳过，不猜测可挑战。"""
@@ -94,7 +97,7 @@ def run(flow, info, slot, times=2):
         listed = started.get('drop')
         if not isinstance(listed, list):
             raise RuntimeError('未返回专用宝箱掉落，停止')
-        time.sleep(25)
+        time.sleep(PICKUP_WAIT)
         drops = Counter()
         for index, item in enumerate(listed):
             reply = checked(flow.request('scene.copyHandler.getDungeonWingReward',
@@ -102,7 +105,7 @@ def run(flow, info, slot, times=2):
             for given in reply.get('give') or []:
                 if isinstance(given, dict) and given.get('type') == 'item':
                     drops[str(given['subType'])] += int(given['count'])
-            time.sleep(1)
+            time.sleep(PICKUP_INTERVAL)
         ended = checked(flow.request('scene.copyHandler.endDungeonWing',
             # ExitBattleServerCmd的isNewSkyTree专用分支固定为0，不能套用普通副本胜利值1。
             {'win': 0, 'maxCombo': 0, 'killMonsterCnt': {700601: 3, 700602: 2, 700603: 3}[mid],

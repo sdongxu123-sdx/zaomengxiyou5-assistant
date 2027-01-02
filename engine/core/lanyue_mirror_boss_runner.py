@@ -24,6 +24,9 @@ BOSSES = {
     "christmas": {"key": "RUN_ACT_CHRISTMAS", "mids": (500101, 500130), "title": "圣诞魔人"},
 }
 
+# Each selected boss retains its own pacing when one plan selects several.
+KINDS = {boss: {"pickup_wait": SLEEP, "round_wait": SLEEP} for boss in BOSSES}
+
 
 def _fail(flow, message):
     if flow is not None and hasattr(flow, "deny"):
@@ -401,7 +404,7 @@ def run(flow, info, record_index, boss, difficulty, rounds=1, *, sleep=time.slee
             _same_wallet(flow, baseline_wallet, "拾取")
             attempt_gains.update(_gains(flow, picked, chosen, picks))
             if number + 1 < len(picks):
-                sleep(SLEEP)
+                sleep(KINDS[boss]['pickup_wait'])
         finished = _read(flow, "scene.copyHandler.finishSingleCopy",
                          {"win": 1, "rnd": xor, "star": 3},
                          "结算未成功或回包异常，停止且不重发")
@@ -432,7 +435,7 @@ def run(flow, info, record_index, boss, difficulty, rounds=1, *, sleep=time.slee
             print("[%s·%s] 第%d场未出现可拾取活动物品，已核对免费次数%d/%d" % (
                 title, chosen["name"], completed, used, maximum))
         if used < maximum and attempt + 1 < attempts:
-            sleep(SLEEP)
+            sleep(KINDS[boss]['round_wait'])
     print("[%s] 结束：完成%d场，今日共享%d/%d；保留全部活动掉落，未拾取经验，未购买次数" % (
         title, completed, used, maximum))
     return {"completed": completed, "gained": dict(sorted(total_gained.items()))}

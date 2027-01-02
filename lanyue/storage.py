@@ -489,9 +489,18 @@ class Storage:
 
     @staticmethod
     def _compact_plan(state):
-        return {"plan":[k for k in state["plan"] if k not in RETIRED],
-                "task_options":{k:copy.deepcopy(v) for k,v in state["task_options"].items()
-                                if k not in RETIRED and v!=default_options(k)}}
+        # Never retain conditionally hidden controls in a saved snapshot. The
+        # live form may still hold their defaults; inactive tabs are normalized
+        # on load, so comparing raw values here would make export/import change
+        # the saved tab (for example RUN_PET_PVE_DAILY's sweep-only wait).
+        options = {}
+        for key, value in state["task_options"].items():
+            if key in RETIRED:
+                continue
+            normalized = normalize_options(key, value)
+            if normalized != normalize_options(key):
+                options[key] = normalized
+        return {"plan":[k for k in state["plan"] if k not in RETIRED], "task_options":options}
 
     @classmethod
     def plan_tabs(cls,state):

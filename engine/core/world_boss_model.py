@@ -12,6 +12,21 @@ _TABLES = {}
 _CONFIG_DIR = None
 
 
+class ModelUnavailable(RuntimeError):
+    """Known missing model inputs: the caller may use its explicit documented fallback."""
+
+
+class ModelFailure(RuntimeError):
+    """Unexpected model failure: stop and report it, never replace it with random output."""
+
+
+def model_failure(exc, stage='初始化'):
+    """Build a bounded, single-line failure reason without hiding the original exception."""
+    detail = ' '.join(str(exc).split())[:180]
+    label = type(exc).__name__ + (': ' + detail if detail else '')
+    return ModelFailure('面板估算模型%s异常（%s）；已停止，不改用随机输出' % (stage, label))
+
+
 def _config_dir():
     global _CONFIG_DIR
     if _CONFIG_DIR is None:
@@ -21,14 +36,19 @@ def _config_dir():
                 _CONFIG_DIR = path
                 break
         else:
-            raise FileNotFoundError('未找到 cg_config_out_cg1_* 配置目录')
+            raise ModelUnavailable('缺少客户端模型配置目录（需要含 Skill.json 和 Monster.json）')
     return _CONFIG_DIR
 
 
 def _table(name):
     if name not in _TABLES:
         path = _config_dir() / (name + '.json')
-        _TABLES[name] = json.loads(path.read_text(encoding='utf-8-sig'))
+        try:
+            text = path.read_text(encoding='utf-8-sig')
+        except FileNotFoundError as exc:
+            raise ModelUnavailable('缺少客户端模型配置表：%s.json' % name) from exc
+        # Malformed JSON and other I/O failures are not "missing inputs": let them stop loudly.
+        _TABLES[name] = json.loads(text)
     return _TABLES[name]
 
 
@@ -74,16 +94,13 @@ def _panel_power(panel):
 
 
 def build_panel(info):
-    """合成 p1/p2 完整面板，取合成战力高者；失败返回原始角色属性。"""
+    """合成 p1/p2 完整面板并取战力高者；无可用 atk 时返回 None，不吞异常。"""
     best = None
     for key in ('p1', 'p2'):
         player = info.get(key) or {}
         if not isinstance(player, dict) or not player.get('atk'):
             continue
-        try:
-            panel = _build_panel(player, info)
-        except Exception:
-            panel = dict(player)
+        panel = _build_panel(player, info)
         panel['_pk'] = key
         panel['_power'] = _panel_power(panel)
         if best is None or panel['_power'] > best['_power']:
@@ -245,7 +262,7 @@ class WorldBossModel:
         self.cd_field = cd_field
         self.panel = build_panel(info)
         if not self.panel:
-            raise ValueError('角色面板缺少 atk')
+            raise ModelUnavailable('角色面板缺少有效的 atk 攻击属性')
         if boss:
             self.boss_name = boss.get('name') or str(boss_id)
             self.boss_level = int(boss.get('level') or 0)

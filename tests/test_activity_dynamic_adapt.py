@@ -368,7 +368,9 @@ class BridgeAndPolicyWiringTests(unittest.TestCase):
         }
         for key, field in expected_fields.items():
             with self.subTest(key=key):
-                self.assertEqual(default_options(key), {"difficulty": "normal", "rounds": "1"})
+                self.assertEqual(default_options(key), {
+                    "difficulty": "normal", "pickup_ms": 1200, "round_ms": 1200, "rounds": "1",
+                })
                 self.assertEqual(engine.validate([key], {key: {"difficulty": "hard"}})[field], "hard")
                 self.assertEqual(engine.validate([key], {})[field], "normal")
                 with self.assertRaisesRegex(ValueError, "难度只能选普通或噩梦"):

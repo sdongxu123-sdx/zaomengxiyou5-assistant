@@ -171,9 +171,10 @@ class PetTowerCatalogPolicyTests(unittest.TestCase):
         self.assertEqual(task["group_id"], "daily-dungeons")
         self.assertFalse(task["paid"])
         # 新增「本次通关数」times：默认 all（全部可用），也可填正整数；按通过的关数计数。
-        self.assertEqual(default_options(KEY), {"rounds": "2", "times": "all", "settle_seconds": 2})
+        self.assertEqual(default_options(KEY), {"rounds": "2", "times": "all", "settle_seconds": 2, "round_ms": 1200})
         self.assertEqual([(o["key"], o["default"], [c["value"] for c in o.get("choices", [])]) for o in task["options"]],
-                         [("rounds", "2", ["2", "1"]), ("times", "all", ["all"]), ("settle_seconds", 2, [])])
+                         [("rounds", "2", ["2", "1"]), ("times", "all", ["all"]), ("settle_seconds", 2, []),
+                          ("round_ms", 1200, [])])
         self.assertEqual(summarize_options(task, default_options(KEY)), "今日剩余 → 可核实免费重置再一轮 · 全部可用")
         self.assertEqual(summarize_options(task, {"rounds": "1", "times": "3"}), "只打今日剩余六关 · 本次最多3关")
         rules = "\n".join(task["rules"])

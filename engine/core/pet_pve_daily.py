@@ -7,6 +7,7 @@ from teacher_trial import enter,checked
 from game_version import latest_config_folder
 from lanyue_wire_values import wire_uint
 ROOT=Path(__file__).resolve().parent
+ROUND_DELAY=3
 
 def pet_progress(reply):
     pve=reply.get('petPve') if isinstance(reply,dict) else None
@@ -105,7 +106,7 @@ def run(flow,slot,mode='daily',*,report_dir=None,sleep=time.sleep,max_runs=None,
                 if row.get('phase')=='returned':row['phase']='confirmed'
             save()
             print('[万兽秘境] %s完成；奖励%s；今日已用%s/%s'%(tables[str(mid)]['name'],format_reward_rows(result.get('give')),current.get('count',0),limit),flush=True)
-            sleep(3)
+            sleep(ROUND_DELAY)
         final=query();pet_progress(final);final_wallet=wallet()
         if final_wallet!=money:raise RuntimeError('万兽秘境结束时点券或元宝变化，停止')
         report.update(status='complete',after=final,after_wallet=final_wallet);save()

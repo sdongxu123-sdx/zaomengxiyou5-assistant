@@ -6,6 +6,7 @@ from datetime import datetime
 from teacher_trial import enter,checked
 from game_version import config_table_path
 ROOT=Path(__file__).resolve().parent
+PET_ROUND_DELAY=2
 
 def run(flow,slot,mid,*,report_dir=None,sleep=time.sleep,max_runs=None):
     mid=int(mid)
@@ -70,7 +71,7 @@ def run(flow,slot,mid,*,report_dir=None,sleep=time.sleep,max_runs=None):
             after=snapshot()
             if after[1]!=money or after[4]!=remain-1 or int(after[0].get('sweepEnergy',-1))!=energy-cost:raise RuntimeError('扫荡余额、能量或次数核对不符')
             report['rounds'].append({'give':reply.get('give',[]),'after':after});row['phase']='confirmed';save()
-            print('[扫荡] %s完成；免费剩余%s，能量%s；奖励%s'%(cfg['name'],after[4],after[0]['sweepEnergy'],format_reward_rows(reply.get('give'))),flush=True);sleep(2)
+            print('[扫荡] %s完成；免费剩余%s，能量%s；奖励%s'%(cfg['name'],after[4],after[0]['sweepEnergy'],format_reward_rows(reply.get('give'))),flush=True);sleep(PET_ROUND_DELAY if pve else 2)
         report['status']='complete';save();return report
     except Exception:
         report['status']='stopped'

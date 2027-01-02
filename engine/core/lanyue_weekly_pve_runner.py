@@ -13,6 +13,10 @@ import time
 
 ROUND_CHOICES = (1, 2, 3, 4, 5)
 SLEEP = 1.2
+TOWER_PICKUP_DELAY = SLEEP
+TOWER_BATTLE_DELAY = SLEEP
+MANHUANG_PICKUP_DELAY = SLEEP
+MANHUANG_ROUND_DELAY = SLEEP
 TOWER_BATTLES = 5
 TOWER_LAYERS = tuple(range(1, 17))
 SOUL_ID = "101026006"
@@ -467,8 +471,8 @@ def run_tower(flow, info, record_index, rounds, *, target_layer="best", sleep=ti
                 round_items.update(items)
                 round_runes.update(runes)
                 if position + 1 < len(indices):
-                    sleep(SLEEP)
-            sleep(SLEEP)
+                    sleep(TOWER_PICKUP_DELAY)
+            sleep(TOWER_BATTLE_DELAY)
         current = refresh()
         after = _tower_state(current, flow)
         if after["marker"] != state["marker"]:
@@ -727,7 +731,7 @@ def run_manhuang(flow, info, record_index, rounds, *, sleep=time.sleep, policy=N
             items, _ = _gains(reward, chosen["classes"], None, flow, "蛮荒宝箱")
             gained.update(items)
             if position + 1 < len(indices):
-                sleep(SLEEP)
+                sleep(MANHUANG_PICKUP_DELAY)
         finished = _read(flow, "scene.copyHandler.finishSingleCopy",
                          {"win": 1, "rnd": xor, "star": 3},
                          "蛮荒单人结算未成功或回包异常，停止且不重试")
@@ -750,7 +754,7 @@ def run_manhuang(flow, info, record_index, rounds, *, sleep=time.sleep, policy=N
         total.update(gained)
         print("[蛮荒·单人版·%s] 完成第%d轮；奖励：%s；共享宝箱剩余%d" % (
             chosen["name"], completed, format_items("item", gained) or "奖励明细未展示", state["remain"]))
-        sleep(SLEEP)
+        sleep(MANHUANG_ROUND_DELAY)
     print("[蛮荒·单人版] 结束：完成%d轮；共享宝箱剩余%d，未邀请队友、未购买次数" % (
         completed, state["remain"]))
     return {"completed": completed, "gains": dict(sorted(total.items()))}
